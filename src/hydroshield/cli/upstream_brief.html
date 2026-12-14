@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Hackberry Bay · Upstream comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f6;color:#132c3a;font:16px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#112e3b;color:white;padding:18px 0}main,.head{width:min(1080px,92%);margin:auto}
+.head,nav{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}.head{justify-content:space-between}
+.head strong{letter-spacing:-.5px;font-size:19px}.head span{font-size:14px;color:#d2e4e7}
+main{padding:30px 0}h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,42px);line-height:1.1;letter-spacing:-1px}h2{font-size:20px;line-height:1.3}
+h1+p{font-size:17px;max-width:900px;margin:12px 0 22px}small,.sub,nav,summary{font-size:14px;color:#465f69}
+section{background:white;border:1px solid #d2dcdf;border-radius:12px;padding:clamp(14px,2.5vw,26px);margin:16px 0}
+.filters,.row{display:grid;gap:16px;align-items:center}.filters{grid-template-columns:2fr 1fr 1fr 1.4fr}
+label{font-size:13px;font-weight:600;min-width:0}select{background:white;border:1px solid #a8b9bd;border-radius:6px;font:inherit;font-size:14px;color:inherit;padding:10px 5px;width:100%;margin-top:5px}
+#scope{margin:12px 0 22px}#table{margin-top:16px}.row{grid-template-columns:1.7fr 1.9fr repeat(4,.85fr);padding:14px 0;border-top:1px solid #dee5e6;text-align:right}
+.col{color:#49616b;font-size:14px;border:0;padding:0 0 8px}.row>*:first-child,.row>*:nth-child(2){text-align:left}.row strong{font-size:16px}.row b{font-size:19px}
+.row i{display:none}.row .counts{display:grid;grid-template-columns:4.4rem minmax(0,1fr);align-items:center}.bar{display:block;background:#e2eaeb;height:9px;width:100%}
+.bar span{display:block;height:100%;background:#527080}.focus .bar span{background:#00796d}.focus{color:#00645a}
+#decision{border-left:3px solid #00796d;padding:12px 15px;background:#edf7f5;margin:9px 0 15px;font-weight:550}
+details{padding:10px 0}summary,a{font-weight:600;color:#00665e;cursor:pointer}details p,.sub{margin-top:7px}
+#events{max-height:340px;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;margin-top:12px;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid #e2eaeb}th{background:#f4f6f6;position:sticky;top:0}td:not(:first-child),th:not(:first-child){text-align:right}
+nav{margin:18px 0}a{text-underline-offset:3px}a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #00897d;outline-offset:2px}
+@media(max-width:850px){.filters{grid-template-columns:1fr 1fr}.row{grid-template-columns:repeat(4,1fr);gap:8px;text-align:left}.row>*:first-child,.row>*:nth-child(2){grid-column:span 2}.row i{display:block;font-style:normal;font-size:12px;color:#486069}.col{display:none}.row b{font-size:17px}}
+@media(max-width:530px){.filters{gap:10px}.filters label:first-child,.filters label:last-child{grid-column:1/-1}.row>*:first-child,.row>*:nth-child(2){grid-column:1/-1}table{font-size:12px}td,th{padding:6px 2px}.row i{font-size:11px}main{padding:20px 0}.head{gap:2px}}
+</style></head>
+<body><header><div class="head"><strong>HydroShield</strong><span>Hackberry Bay · Louisiana · 2025 UTC · Research only</span></div></header>
+<main><h1>Did upstream readings catch more jumps?</h1>
+<p>Level and flow helped LoRA at 30 minutes, but current turbidity produced fewer false reviews. No addition beat both controls across the monthly tests. Keep LoRA frozen.</p>
+<section><div class="filters">
+<label>Added to LoRA<select id="arm"><option value="hydro">Perot level + Davis Pond flow</option><option value="level">Bayou Perot level</option><option value="mud">Mud Lake level</option><option value="flow">Davis Pond flow</option><option value="gao">Galliano rain</option><option value="nbg">New Orleans NAS rain</option><option value="all_gao">Level + flow + Galliano rain</option><option value="all_nbg">Level + flow + NAS rain</option><option value="hydro_guard">Level + flow, range check</option><option value="flow_guard">Flow, range check</option><option value="all_gao_guard">With Galliano rain, range check</option><option value="all_nbg_guard">With NAS rain, range check</option></select></label>
+<label>Forecast<select id="horizon_min"><option value="30">30 minutes</option><option value="120">2 hours</option></select></label>
+<label>Min. input age<select id="lag_h"><option value="1">1 hour</option><option value="4">4 hours</option></select></label>
+<label>Match reviews<select id="match"><option value="monthly">Equal per month</option><option value="shared_days">Same days only</option></select></label></div>
+<div class="sub" id="scope"></div>
+<div aria-live="polite"><h2 id="size"></h2><div id="table"></div><p id="decision"></p></div>
+<p class="sub">The bars run from 0 to 41 sudden jumps. Early means at least 60 minutes before crossing, before the visible step. Total rises include the jumps. A complete window with no crossing counts as false. Gaps leave the outcome unknown.</p>
+<details id="detail"><summary>Check individual jumps</summary><p class="sub">First warning in minutes before crossing. A dash means missed. The crossing date and time are UTC.</p><div id="events"></div></details></section>
+<section><h2>Why the extra catches need another test</h2>
+<p class="sub">The two extra 30-minute detections on 10 March and 19 April relied on flow above 5,470 ft³/s, the highest value used for fitting. Both disappeared with the flow range check. No airport rainfall input consistently helped. Use the four-hour setting to test stale data.</p>
+<p class="sub">A jump here is a step of at least 10 FNU between the last two low readings. The next reading crosses 60.3 FNU after at least four readings at or below it. We replayed 10,351 eligible checks. Each method could select its first qualifying check per UTC day per forecast. These decisions use historical readings. Actual arrival times and operator judgements are unknown.</p>
+<nav><a href="Station-replay/upstream/monthly/README.md">Monthly results</a><a href="Station-replay/upstream/monthly/audit/README.md">Same-day check</a><a href="Station-replay/upstream/monthly/audit/review_times.csv">Review times</a><a href="Station-replay/upstream/aligned.csv">Aligned readings</a><a href="Station-replay/upstream/methods.md">Sources</a><a href="HydroShield-product-demo.html#timing">Delivery delays</a></nav></section>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const by=id=>document.getElementById(id);
+const [results,cases]=JSON.parse(by('data').textContent);
+const methods={current:'Current turbidity',lora:'Frozen LoRA',candidate:'LoRA + inputs'};
+const fields={early_jumps:'Early jumps',all_rises:'All rises',false:'False',unknown:'Unknown'};
+function node(tag,value,cls=''){const n=document.createElement(tag);n.textContent=value;n.className=cls;return n}
+const selects=Array.from(document.querySelectorAll('select'));
+function draw(){
+ const matches=r=>selects.every(s=>r[s.id]===s.value);
+ const r=results.find(matches), rows=cases.filter(matches);
+ const shared=r.match==='shared_days';
+ by('scope').textContent=(shared?'Only dates when all three methods called for review. This drops days of disagreement and can change the result.':'Keep the first common number of reviews each month. Dates may differ. Months without a shared review drop out.')+(r.arm.endsWith('_guard')?' Outside the fitted flow range the score reverts to LoRA.':'');
+ by('size').textContent=r.reviews_each+' reviews per method';
+ const table=by('table'),head=node('div','','row col');
+ for(const label of ['Method','Jumps caught',...Object.values(fields)])head.append(node('span',label));
+ table.replaceChildren(head);
+ for(const [id,name] of Object.entries(methods)){
+  const get=k=>Number(r[id+'_'+k]), line=node('div','','row'+(id==='candidate'?' focus':''));
+  const title=node('strong',name), repeat=get('repeat');
+  if(repeat)title.append(node('small',' · '+repeat+' repeat'));
+  const num=node('b',get('jumps')+' / 41','counts'),bar=node('span','','bar'),fill=node('span','');
+  fill.style.width=(100*get('jumps')/41)+'%';bar.append(fill);num.append(bar);line.append(title,num);
+  for(const [key,txt] of Object.entries(fields)){const cell=node('span','');cell.append(node('i',txt),node('b',get(key)));line.append(cell)}
+  table.append(line);
+ }
+ const diff=(n,noun)=>n===0?'equal '+noun:Math.abs(n)+(n>0?' more ':' fewer ')+(Math.abs(n)===1?noun.slice(0,-1):noun);
+ const deltas=['current','lora'].map(k=>'Compared with '+(k==='current'?'current turbidity':'frozen LoRA')+', '+diff(r.candidate_jumps-r[k+'_jumps'],'jumps')+' and '+diff(r.candidate_false-r[k+'_false'],'false reviews')+'.');
+ by('decision').textContent=(r.passes_lora==='True'&&r.passes_current==='True'?'Both comparisons pass on this subset only. ':'')+deltas.join(' ');
+ by('detail').hidden=!rows.length;
+ const grid=node('table',''),tr=node('tr','');
+ for(const label of ['Crossing','Current','LoRA','Added'])tr.append(node('th',label));
+ grid.append(tr);
+ for(const win of rows){const line=node('tr','');line.append(node('td',win.crossing_utc.slice(5,16).replace('T',' ')));for(const k of Object.keys(methods))line.append(node('td',win[k+'_lead_min']||'—'));grid.append(line)}
+ by('events').replaceChildren(grid);
+}
+selects.forEach(s=>s.addEventListener('change',draw));draw();
+</script></body></html>

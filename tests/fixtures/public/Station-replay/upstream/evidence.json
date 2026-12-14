@@ -1,0 +1,44 @@
+{
+  "deployment_authorized": false,
+  "frozen_sha256": "16283fb8f268b17000f3415e53ec57681d346aff25b26c41170ae68279292f16",
+  "neural_weights_changed": false,
+  "prior_misses_sha256": "89fc8450d91ec28baa4ff3f8ba81865fdf50637532d4dc12f8e67e1f2fde3808",
+  "raw_sha256": "bc203d0cc504bccc9a0e1de39ad059894b7806cb33f559991df8c97fefe513f0",
+  "row_counts": {
+    "aligned": 20702,
+    "comparison": 400,
+    "coverage": 32,
+    "flow_guard": 64,
+    "jumps": 16400,
+    "pair_jumps": 2624,
+    "pairwise": 128,
+    "ranges": 90,
+    "reviews": 53567,
+    "scores": 82808
+  },
+  "sha256": {
+    "aligned.csv": "a10cd37fe226177bde5cea88a54bdb59b459bc5f19595309f9b3a81721a9094f",
+    "comparison.csv": "1b055549b05b1bb3d6cec09ff43576458ee782b94a1f617a6c67ec1b6e8216a5",
+    "coverage.csv": "844f126e7796831ace87daaa348ebf6447b7316d234f1152687d7aeaa0956f28",
+    "explore.html": "8032d972b2af4fe9de1f42116f41b8dc17ed39431591989552c50b33518169d9",
+    "fits.json": "66a7b7bfc3be815876b2d1e567785f8601f7fdfa6b2a87fc09a40a139e5165bf",
+    "flow_guard.csv": "38307c19f3d3577160ec6b5016da40619fc8d757a41d515d60ef57d8e90588ec",
+    "join_validation.json": "413a0427fb19cc0c473575bc3a109364b2f2e082a35fa01968f88c76c419c586",
+    "jumps.csv": "edd737998ba2cb3deeecbc5327da15017bf38ba08dc572d3c7f5d0f114e774fa",
+    "ledger_validation.json": "1274e57053a116ff3748f6b62e6bea94f49142d5d8a48ca4154ad8ab195514a5",
+    "pair_jumps.csv": "0438f552aa8759173fe5464afb028cdab831f3686fb8b761d0d9bbfd830f626c",
+    "pair_validation.json": "39ef46c9aba1970b2e505c8c9d0b896463a266e2866c7ca906295055efb323fb",
+    "pairwise.csv": "5922306d563c32c633e393120215dad943e1f2753f66226e362e7b07f9dbc9d4",
+    "plan.md": "7f7eee01ad987c60b4b43dd84fac49fba8e3369dbc20570cd2cbc1668fff40c9",
+    "ranges.csv": "5f45955425d860c6d79343b752b8e07e53d8c271f6ee48850583053df369da32",
+    "reviews.csv": "6ffc66428478afb7d223a32915bdbe3e2c033f75ee7d4aa31fea5a9741868807",
+    "scores.csv": "656d57234e23f54f36cc86c72bc229f14dc44dd9fa27acffcf8b7aeba9a9073c",
+    "verification.json": "b00c7a014a20dd7f1c2e650876ec858b9ebfec845091bf4128d502e758442bf1"
+  },
+  "trace_sha256": "a5934087b356c1b090a188c6523835b1155613a05abb5b92143ec80c9b00e9a3",
+  "triggers": {
+    "120": 0.3063361421227455,
+    "30": 0.12822569906711578,
+    "current": 47.349999999999994
+  }
+}

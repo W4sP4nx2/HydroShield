@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HydroShield · Local research review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#122f3b;font:16px/1.5 system-ui,sans-serif}
+header{background:#102d3b;color:white}nav,main{width:min(1100px,94%);margin:auto}
+nav,.line{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav{padding:1rem 0}nav a{color:#d4ede9;margin-right:.65rem;font-size:.93rem}
+a{color:#09685e;text-underline-offset:3px}main{padding:2rem 0}small,.note{font-size:.9rem;color:#49616b}
+h1,h2,p,figure,blockquote{margin:0 0 .7rem}h1{font-size:clamp(1.7rem,4vw,2.42rem);letter-spacing:-.04em;line-height:1.17}
+h2{font-size:1.16rem}article,figure{background:white;border:1px solid #ccd9d9;border-radius:14px;padding:clamp(.8rem,2vw,1.4rem);min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem;margin:1rem 0}
+.eyebrow{color:#086d61;font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-size:.76rem}
+.value{font-size:1.42rem;font-weight:670;line-height:1.25;display:block;margin:.55rem 0}
+label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.3rem;font-weight:650;max-width:100%}select{min-width:0;font:inherit;padding:.56rem;border-radius:7px;color:inherit;background:white;border:1px solid #8ba3a9;max-width:100%}
+canvas{width:100%;display:block;image-rendering:pixelated;margin:.7rem auto}
+section{overflow-wrap:anywhere}blockquote{border-left:3px solid #167870;padding-left:1rem;font-size:1.1rem;max-width:70ch}
+summary{cursor:pointer;font-weight:625}details{margin:.7rem 0}details p{padding-top:.4rem}
+.num{font-variant-numeric:tabular-nums}.hint{background:#faefd6;color:#764a0b;padding:.3rem .65rem;border-radius:.4rem;font-weight:620}
+a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e58931;outline-offset:3px}
+</style>
+<header><nav><b>HydroShield &nbsp; / &nbsp; Local research</b><div><a href="public/review.html">Public sample</a> <a href="#review">Human review</a>
+<a href="#water">Satellite comparison</a><a href="../HydroShield-product-demo.html#capacity">Daily workload</a></div></nav></header>
+<main class="num">
+<section id="review">
+<div class="line"><p class="eyebrow">Synthetic station · 1 January 2026 UTC</p><span class="hint">Pending human review</span></div>
+<h1 tabindex="-1">Check the two sensor readings</h1>
+<p>Only the sensor sequence triggered this drill. Check its timing and rule, then compare the proposed wording with the retrieved procedure.</p>
+<div class="grid">
+<article><h2>Station 1 · turbidity</h2><div id="observations"></div><p id="rule"></p>
+<small>Normal control · 1.0 → 1.1 NTU. No generation.</small></article>
+<article><h2>Camera · simulated</h2><strong class="value" id="mask"></strong><p>00:04 UTC · A fixed ONNX test output exercises the camera path. No local visual precedent was available.</p><small>No detection claim. Camera review remains open.</small></article>
+<article><h2>Sentinel‑2 · historical</h2><strong class="value">Blumenau, Brazil</strong>
+<p id="context"></p><small>Different basin and year. Excluded from the trigger and proposed record.</small></article>
+</div>
+<article><h2>Proposed note · Ollama</h2><blockquote id="proposal"></blockquote>
+<p class="note" id="match"></p><details><summary>Compare the source procedure and citation</summary><p id="excerpt"></p>
+<p class="note" id="source"></p></details>
+<p>A request for another basin was denied. Retrieval tested one synthetic procedure with constrained wording.</p>
+<b>No human decision recorded.</b> This saved view cannot submit an approval.
+</article>
+<p class="note" style="margin-top:1rem"><a href="pending.json">Inspect saved evidence</a> · <a href="README.md">Local rerun instructions</a> · Missing laboratory, SCADA and climate data.</p>
+</section>
+<section id="water" hidden>
+<p class="eyebrow">Separate study · Copernicus Sentinel‑2 · FloodPlanet</p>
+<h1 tabindex="-1">Where did the water mask fail?</h1>
+<p>Across ten eligible tiles, the MNDWI rule reached 48.92% water IoU. The network reached 41.46%. Inspect a tile to see each method on the same pixels.</p>
+<div class="line"><label>Location and tile<select id="tile"></select></label>
+<label>Comparison rule<select id="index"><option value="0">MNDWI · green and SWIR</option><option value="2">NDWI · green and near infrared</option></select></label>
+<label>Show<select id="view"><option value="all">Water masks</option><option value="miss">Missed water</option><option value="extra">False water</option></select></label></div>
+<p class="note" style="margin-top:.7rem" id="description"></p>
+<div class="grid" id="panels" aria-live="polite"></div>
+<p id="coverage"></p><p class="note">Water IoU measures overlap divided by the union of the predicted and reference water. These event samples have no verified link to the synthetic station or Hackberry Bay. They cannot establish whether neighbouring water bodies were merged.</p>
+<p class="note"><a href="../Sentinel-test/README.md">Results and limits</a> · <a href="../Sentinel-test/chips.csv">Tile results</a> · Derived from modified Copernicus Sentinel‑2 data and FloodPlanet reference masks, Zhang et al. <a href="../Sentinel-test/SOURCES.md">Sources</a></p>
+</section>
+</main>
+<script type="application/json" id="evidence">__PACKET__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),pct=n=>(n*100).toFixed(2)+'%';
+const {review, chips, models}=JSON.parse(el('evidence').textContent);
+const {sensors,detector,mask,satellite}=review.packet, ref=review.retrieval.excerpt;
+function add(parent,tag,text,cls=''){const child=document.createElement(tag); child.textContent=text; child.className=cls; parent.append(child); return child}
+for(const r of sensors) add(el('observations'),'span',r.observed_at_utc.slice(11,16)+' · '+r.value.toFixed(1)+' '+r.unit,'value');
+el('rule').textContent=detector.minimum_breaches+' of '+detector.required_observations+' readings met the rule. Robust z threshold '+detector.robust_z_threshold+' with a baseline median of '+detector.baseline_median.toFixed(1)+' NTU.';
+el('mask').textContent=(100*mask.water_fraction).toFixed(3)+'% mask coverage';
+el('context').textContent=satellite.acquired_utc.slice(0,10)+' · '+fmt(satellite.valid_pixels)+' of '+fmt(satellite.input_pixels)+' pixels passed the quality filter.';
+el('proposal').textContent=review.retrieval.formatter_output.text;
+el('match').textContent='Qdrant · '+ref.chunk_id+' · '+(el('proposal').textContent===ref.text?'Exact wording match':'Check wording');
+el('excerpt').textContent=ref.text;
+el('source').textContent=ref.chunk_id+' · MiniLM cosine similarity '+review.retrieval.score.toFixed(3)+' · '+review.ollama_model;
+for(const [i,c] of chips.entries())el('tile').add(new Option(c.event+' · '+c.chip,i));
+function render(){
+  const row=chips[Number(el('tile').value)],mode=el('view').value;
+  const [height,width]=row.shape, layers=row.planes.map(p=>atob(p));
+  const bit=(n,i)=>(layers[n].charCodeAt(i>>3)>>(7-(i%8)))&1;
+  el('panels').replaceChildren();
+  el('description').textContent='Reference water appears in teal. White pixels are excluded. '+({all:'Predictions also show water in teal.',miss:'Amber marks reference water the method missed.',extra:'Amber marks land the method called water.'})[mode];
+  for(const k of [-1, Number(el('index').value),1]){
+    const title=k<0?'Reference water':k===1?'OmniWaterMask v2':models[k];
+    const m=row.metrics[models[k<0?0:k]], parent=add(el('panels'),'figure','');
+    add(parent,'h2',title);
+    add(parent,'b',k<0?fmt(m.true_positive+m.false_negative)+' water pixels':pct(m.water_iou)+' water IoU');
+    const canvas=add(parent,'canvas','');canvas.width=width;canvas.height=height;
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',row.chip+' · '+title+' · '+(k<0?'Reference':el('view').selectedOptions[0].text));
+    const ctx=canvas.getContext('2d'), image=ctx.createImageData(width,height);
+    for(let i=0;i<width*height;i++){
+      const truth=bit(1,i), v=k<0?truth:bit(2+k,i);
+      const hit=k<0||mode==='all'?v:mode==='miss'?truth&&!v:v&&!truth;
+      const color=!bit(0,i)?[255,255,255]:!hit?[223,229,230]:k<0||mode==='all'?[6,105,103]:[188,83,10];
+      image.data.set([...color,255],4*i);
+    }
+    ctx.putImageData(image,0,0);
+    add(parent,'figcaption',k<0?fmt(m.valid_pixels)+' evaluated pixels':fmt(m.false_negative)+' missed · '+fmt(m.false_positive)+' false water pixels','note');
+  }
+  el('coverage').textContent=row.date+' · '+row.event+' · '+pct(row.common_fraction)+' usable area. Two of twelve tiles had less than 50% aligned coverage and were excluded.';
+}
+for(const id of ['tile','index','view']) el(id).addEventListener('change',render);
+function show(){const optical=location.hash==='#water';el('review').hidden=optical;el('water').hidden=!optical;if(optical)render();document.querySelector('section:not([hidden]) h1').focus({preventScroll:true});window.scrollTo(0,0)}
+window.addEventListener('hashchange',show);show();
+</script></html>

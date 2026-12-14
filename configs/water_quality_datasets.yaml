@@ -1,0 +1,135 @@
+version: 1
+
+sources:
+  kaggle_water_potability:
+    uri: kaggle://adityakadiwal/water-potability
+    version: 3
+    license: CC0-1.0
+    local_path: data/raw/kaggle/water_potability/water_potability.csv
+    sha256: 904004bde729bfe3d2e195f46343bceead09e32a0eb95bb8184e7e20e029b2bf
+    rows: 3276
+    role: exploratory_supervised_baseline
+    target: Potability
+    decision: include_with_blocking_provenance_warning
+    gaps:
+      - no_sample_timestamp
+      - no_site_or_facility_identifier
+      - no_measurement_units_in_file
+      - no_lab_method_or_detection_limits
+      - no_label_adjudication_record
+      - no_defensible_group_split
+
+  kaggle_water_and_air_quality:
+    uri: kaggle://patricklford/water-and-air-quality
+    version: 2
+    license: CC0-1.0
+    local_root: data/raw/kaggle/water_and_air_quality
+    role: contextual_eda_only
+    decision: exclude_from_drinking_water_model
+    reasons:
+      - Cities1 contains city-level AirQuality and WaterPollution indices, not lab measurements
+      - WHO_PM contains air particulate measurements, not water quality
+
+  kaggle_ot_ics_cybersecreason:
+    uri: kaggle://mahmoudrabie2004/ot-ics-cybersecreason
+    version: 1
+    license: CC0-1.0
+    local_root: data/raw/kaggle/ot_ics_cybersecreason
+    role: separate_security_assistant_candidate
+    decision: exclude_from_water_quality_and_operator_formatter
+    reasons:
+      - cybersecurity question-answer pairs have no water chemistry target
+      - exploit-heavy answers would shift a small operator formatter away from its mission
+      - security evaluation requires its own model card and safety review
+
+  nasa_clear_lake:
+    official_page: https://data.nasa.gov/dataset/water-quality-wq-monitoring-program-for-clear-lake-ca-99c8e
+    identifier: 10.5067/SeaBASS/ClearLake_WQ/DATA001
+    license: US-GOVERNMENT-WORKS
+    temporal_coverage: 2019-2023
+    role: auxiliary_environmental_representation_and_shift_evaluation
+    decision: catalog_then_ingest_pinned_official_release
+    note: Environmental lake monitoring is not a potable/non-potable label.
+
+  nasa_great_lakes:
+    official_page: https://data.nasa.gov/dataset/water-quality-measurements-from-the-great-lakes-a9b22
+    identifier: 10.5067/SeaBASS/GREAT_LAKES/DATA001
+    license: US-GOVERNMENT-WORKS
+    temporal_coverage: 2008-2026
+    role: auxiliary_geographic_holdout_candidate
+    decision: catalog_then_ingest_pinned_official_release
+    note: Great Lakes measurements do not establish drinking-water potability.
+
+  nasa_coastal_ancillary:
+    official_page: https://data.nasa.gov/dataset/indicators-of-coastal-water-quality-ancillary-data
+    identifier: C179002087-SEDAC
+    doi: 10.7927/H4J96490
+    license: REVIEW_REQUIRED
+    temporal_coverage: 1998-2007
+    role: geospatial_context_only
+    decision: exclude_until_license_and_value_are_justified
+    note: Grid cells, centroids, and EEZ buffers are ancillary geography, not drinking-water observations.
+
+  brisbane_council_recreational_enterococci:
+    official_page: https://data.brisbane.qld.gov.au/explore/dataset/waterway-health-recreational-enterococci-monitoring-results/
+    export_url: https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/waterway-health-recreational-enterococci-monitoring-results/exports/json
+    export_parameters:
+      select: index,site_no,site_name,date,value
+      order_by: date desc,index desc
+    attribution: © Brisbane City Council 2026
+    license: CC-BY-4.0
+    snapshot_date: "2026-12-11"
+    local_path: data/raw/brisbane/council-enterococci-2026-12-11.json
+    sha256: 54f884be2ad0c054ff06ccfde78567375d4279a3427b0b5d9b6dc005cc79bf57
+    rows: 3630
+    role: historical_recreational_lab_rehearsal
+    decision: profile_coverage_and_qualifiers
+    note: Sample dates have no time of day. This export has no validated pairing to a utility sensor or lab.
+
+  blumenau_public_surface_water_campaign:
+    official_page: https://servicos.blumenau.sc.gov.br/monitoramento-hidrico/
+    export_url: https://servicos.blumenau.sc.gov.br/monitoramento-hidrico/api/pontos/latest
+    attribution: Prefeitura de Blumenau, Secretaria do Meio Ambiente e Sustentabilidade
+    snapshot_date: "2026-12-11"
+    campaign_reference: "10/2026"
+    local_path: data/raw/blumenau/surface-water-campaign-2026-10.json
+    sha256: 2cfac053a9aa307d2adafdac796fe63d9a0a0ae8ef879aed6d406ac72fc7d341
+    rows: 21
+    source_crs: EPSG:31982
+    source_crs_reference: https://servicos.blumenau.sc.gov.br/monitoramento-hidrico/assets/main-Dn5fNNj0.js
+    source_crs_reference_sha256: daec9e35a86d8a52d356dde99e3219d9c5a66204ea48602a3001739a32b5da08
+    role: historical_surface_water_campaign_context
+    decision: compare_spatial_and_temporal_scope_with_satellite
+    note: Restrict to local source review pending confirmation of reuse terms. The source time refers to the campaign.
+
+  existing_brisbane_monitoring:
+    local_path: data/raw/brisbane/datasets/downshift/water-quality-monitoring-dataset/versions/1/brisbane_water_quality.csv
+    role: auxiliary_time_series_candidate
+    decision: audit_provenance_units_and_station_groups_before_use
+
+  existing_clear_lake_archive:
+    local_path: data/raw/clear_lake/clear_lake_repo.zip
+    sha256: 3b1e4b9a85277ee47156a9d789d89d4785d3bd3f4ee6b62649961ae21293f09b
+    role: unverified_local_archive
+    decision: do_not_train_until_mapped_to_official_revision
+
+  existing_batadal:
+    local_root: data/raw/batadal
+    role: separate_defensive_telemetry_track
+    decision: exclude_from_water_quality_model
+
+canonical_measurements:
+  - ph
+  - hardness
+  - total_dissolved_solids
+  - chloramines
+  - sulfate
+  - conductivity
+  - total_organic_carbon
+  - trihalomethanes
+  - turbidity
+
+split_policy:
+  required_for_release: group_by_facility_then_time_block
+  exploratory_fallback: five_fold_row_stratified
+  warning: Row-stratified results from Kaggle Water Potability are not evidence of geographic or facility transfer.

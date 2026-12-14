@@ -1,0 +1,123 @@
+schema_version: "1.0"
+as_of_date: "2026-11-27"
+scope: "Evidence available to the HydroShield thesis packet and local repository"
+
+evidence_vocabulary:
+  implemented_fixture_tested:
+    label: "Implemented and fixture-tested"
+    meaning: "Code exists and its declared local behavior passes deterministic tests using fixtures or public examples."
+    forbidden_inference: "Does not establish target-data suitability, model accuracy, deployment readiness, or field benefit."
+  exploratory_proxy_result:
+    label: "Exploratory proxy result"
+    meaning: "A measured result exists on a public dataset that does not represent the target utility evaluation unit."
+    forbidden_inference: "Does not establish site transfer, incident detection, drinking-water safety, or operator benefit."
+  target_site_validated:
+    label: "Target-site validated"
+    meaning: "A frozen target-site protocol, independent groups, held-out evidence, and revision-bound result exist."
+    forbidden_inference: "Does not by itself establish changed operator behavior or climate-resilience impact."
+  field_effect_measured:
+    label: "Field effect measured"
+    meaning: "A preregistered baseline and authorized shadow pilot contain complete operator outcomes and denominators."
+    forbidden_inference: "Causal service or health claims still require a traceable changed-action and outcome chain."
+
+evidence_claims:
+  - id: local_contracts
+    subject: "Contracts, metrics, API and failure paths"
+    current_level: implemented_fixture_tested
+    state: evidenced
+    value_source: "docs/research/evidence/implementation_test_receipt.public.json"
+    claim_ceiling: "The declared local behavior passes the current deterministic suite; real source semantics and field performance remain untested."
+  - id: public_proxy
+    subject: "Public Water Potability exploration"
+    current_level: exploratory_proxy_result
+    state: evidenced
+    source_workspace: external_data
+    value_source: "data/reports/water_quality/readiness.json"
+    value_source_sha256: afca511273dbba758105b17c1b305147640ee80b12e6191c0091531395191181
+    metric_source: "data/reports/water_quality/baseline_metrics.csv"
+    metric_source_sha256: 86e7749a7712f48884f6c580709e446ecaf03a7ef167ba38b65d82c326a510f1
+    claim_ceiling: "Useful for pipeline and plotting checks only; no site, time, units, methods, groups, or target adjudication."
+  - id: public_satellite_context
+    subject: "Public GPM and Sentinel climate-context branch"
+    current_level: implemented_fixture_tested
+    required_level: target_site_validated
+    state: partial
+    current_evidence: "A controlled receipt pins and processes bounded real Sentinel-1 RTC and Sentinel-2 L2A clips for itajai_blumenau_research_aoi_v1; 48 GPM CMR granules are pinned but pixel accumulation, independent quality review, calibrated thresholds, event ground truth and operator ablation remain missing."
+    proof_needed: "Earthdata-authorized GPM pixels, independent scene/alignment review, development-frozen thresholds, event reference, spatial-temporal split audit and satellite-hidden versus satellite-shown comparison."
+  - id: target_data
+    subject: "Authorized target-utility data"
+    required_level: target_site_validated
+    state: missing
+    current_evidence: "No private or permissioned utility training data, accepted authorization, schema sample, dictionary, or target manifest is available to the thesis packet."
+    proof_needed: "Written scope plus traceable native sample, dictionaries, units, clocks, methods, groups, outcomes, and frozen split."
+  - id: target_model
+    subject: "Trained detector and target holdout"
+    required_level: target_site_validated
+    state: missing
+    current_evidence: "No trained target candidate, target holdout result, calibration artifact, ONNX parity receipt, or failure-slice report."
+    proof_needed: "Revision-bound candidate and untouched grouped target result, including misses, hard negatives, calibration, and parity."
+  - id: rag_release
+    subject: "Approved RAG corpus and retrieval evaluation"
+    current_level: implemented_fixture_tested
+    required_level: target_site_validated
+    state: partial
+    current_evidence: "Release-matched SOP authority plus basin, jurisdiction, policy-ID and effective-date prefilters and citation/action gates have fixture tests; no approved corpus, ingestion receipt, retrieval ground truth, or index rebuild proof."
+    proof_needed: "Approved versioned corpus, authenticated ingestion, poisoning/injection tests, citation/action scorecard, revocation, and clean rebuild."
+  - id: edge_release
+    subject: "8 GB Mac service and recovery"
+    required_level: target_site_validated
+    state: missing
+    current_evidence: "No whole-path load, RSS, swap, outage, backup/restore, RTO, or RPO receipt."
+    proof_needed: "Named-device benchmark under declared station, corpus, and concurrency load plus fault and recovery exercises."
+  - id: field_outcomes
+    subject: "Operator and climate-resilience outcomes"
+    required_level: field_effect_measured
+    state: missing
+    current_evidence: "No authorized shadow-pilot cases, independently registered eligible station-days, or comparable baseline."
+    proof_needed: "Authenticated acknowledgements, adjudicated reviews and misses, baseline, station-day registry, actions, outages, slices, and stop-rule record."
+
+release_gates:
+  - id: data
+    gate: "Authority and target data"
+    state: missing
+    current_evidence: "Public proxy only"
+    release_decision: "Research plumbing only"
+  - id: protocol
+    gate: "Outcome protocol and replay"
+    state: missing
+    current_evidence: "Metric code and fixtures"
+    release_decision: "No effectiveness claim"
+  - id: satellite
+    gate: "Public satellite context"
+    state: partial
+    current_evidence: "Bounded real Sentinel receipt; GPM metadata only; no validated thresholds or ablation"
+    release_decision: "No satellite-performance or operator-value claim"
+  - id: model
+    gate: "Detector and target holdout"
+    state: missing
+    current_evidence: "Model/evaluation code only"
+    release_decision: "No model-working claim"
+  - id: rag_security
+    gate: "RAG and security"
+    state: partial
+    current_evidence: "Local authority/date/scope/citation/action gates"
+    release_decision: "RAG disabled for pilot"
+  - id: edge
+    gate: "Edge capacity and recovery"
+    state: missing
+    current_evidence: "Architecture target only"
+    release_decision: "No deployment claim"
+  - id: pilot
+    gate: "Shadow-pilot outcomes"
+    state: missing
+    current_evidence: "No field records"
+    release_decision: "No climate-impact claim"
+
+allowed_before_target_data:
+  - "Schema, validation, leakage, fail-closed, API, retrieval-scope, metric, signature, and notebook reproducibility tests using synthetic fixtures or correctly labelled public proxies."
+  - "Data-request design, protocol preregistration, threat modelling, and deterministic replay design."
+
+blocked_before_target_data:
+  - "Training or selecting a target detector."
+  - "Claiming data readiness, target accuracy, contamination detection, model transfer, deployment readiness, operator benefit, or climate impact."
+  - "Enabling policy RAG for a pilot without an approved corpus and retrieval evaluation."

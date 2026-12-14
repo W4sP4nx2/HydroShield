@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "scenario": "workload_replay",
+  "matched_cohort_sha256": "18a27713bb4c62e6b8188d75261e4d36ded68ee57b99e2f392bc4f0d859f5f85",
+  "comparison_sha256": "2f38ff539f9fe875c95f3c83bcfaadfd260652f07bd9109f9725f3996b435992",
+  "replay_sha256": "fbe6b64fbb06f50a2b7dce6b1bf0de46b1b0715a891d13d9bc112886dac4cd1b",
+  "decision": "READY_FOR_HUMAN_REVIEW",
+  "guardrail_failures": [],
+  "acknowledged_mature_cases": [8, 8],
+  "review_burden": {"false_review_count": 1, "total_review_count": 9, "station_days": 12},
+  "suppressed_review_ids": ["PILOT-false-1", "PILOT-false-2"],
+  "warranted_review_ids": [
+    "PILOT-1-review", "PILOT-2-review", "PILOT-3-review", "PILOT-4-review", "PILOT-5-review", "PILOT-6-review",
+    "REPLAY-PILOT-7-duty-review", "REPLAY-PILOT-8-duty-review"
+  ]
+}

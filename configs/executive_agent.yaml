@@ -1,0 +1,36 @@
+schema_version: 1
+enabled: false
+purpose: "Offline comparison of governance proposals on frozen executive evidence cases"
+execution:
+  mode: dry_run_only
+  external_state_changes: false
+  operational_tools: []
+  store_private_chain_of_thought: false
+providers:
+  gemini:
+    model_from_environment: HYDROSHIELD_GEMINI_MODEL
+    api_key_from_environment: GEMINI_API_KEY
+    tools: []
+  ollama:
+    model: "qwen2.5:1.5b"
+    endpoint: "http://127.0.0.1:11434/api/generate"
+    timeout_seconds: 60
+    num_ctx: 2048
+    keep_alive: "60s"
+governance_actions:
+  - STOP
+  - REQUEST_INDEPENDENT_REVIEW
+  - FUND_FURTHER_VALIDATION
+  - CONTINUE_RESEARCH
+benchmark_protocol:
+  status: DRAFT
+  case_count_rule: null
+  class_coverage_rule: null
+  adjudication_method: null
+  note: "Set only after the event-layer specification and independent review protocol are approved."
+claims:
+  performance_claim_permitted: false
+  operational_baseline_exists: false
+  future_authorised_pilot_indicators:
+    - "Median anomaly-onset-to-acknowledgement time in minutes"
+    - "False review cases per eligible station-day"

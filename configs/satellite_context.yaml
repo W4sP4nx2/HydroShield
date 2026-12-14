@@ -1,0 +1,101 @@
+schema_version: "1.0"
+status: "bounded_real_sentinel_receipt_available_product_value_pending"
+claim_ceiling: >-
+  Public satellite context may describe precipitation and surface-water change.
+  It cannot identify a drinking-water contaminant, confirm potability, or prove
+  that HydroShield improves utility outcomes.
+
+research_role:
+  core_question: >-
+    Does traceable public rainfall and surface-water context improve evidence
+    completeness or operator routing beyond the same read-only workflow without
+    satellite context, without increasing false-review burden?
+  unit_of_analysis: "named catchment or source-water AOI and UTC observation window"
+  comparison: "same frozen cases with satellite context hidden versus shown"
+  primary_product_outcomes:
+    - acknowledgement_delay
+    - false_reviews_per_eligible_station_day
+  satellite_metrics_are: "secondary explanatory and ablation variables"
+
+public_sources:
+  gpm_imerg:
+    product: "GPM IMERG Level 3 precipitation"
+    role: "precipitation accumulation and anomaly context"
+    official_page: "https://cmr.earthdata.nasa.gov/search/site/collections/directory/GES_DISC/gov.nasa.eosdis"
+    proposed_collection: "GPM_3IMERGHH"
+    spatial_resolution: "0.1 degree"
+    temporal_resolution: "half-hourly"
+    status: "48_real_granules_pinned_by_cmr_metadata_pixel_access_pending"
+  sentinel_1_grd:
+    product: "Sentinel-1 Level-1 Ground Range Detected SAR"
+    role: "cloud-robust surface-water extent context"
+    official_page: "https://documentation.dataspace.copernicus.eu/Data/Sentinel1.html"
+    proposed_processing: "terrain-corrected normalized backscatter, method frozen per experiment"
+    status: "bounded_real_rtc_clip_processed_research_aoi"
+  sentinel_2_l2a:
+    product: "Sentinel-2 Level-2A surface reflectance"
+    role: "clear-sky NDWI and MNDWI surface-water context"
+    official_page: "https://documentation.dataspace.copernicus.eu/Data/Sentinel2.html"
+    proposed_bands:
+      green: B03
+      nir: B08
+      swir: B11
+    status: "bounded_real_l2a_clip_processed_research_aoi"
+  stac:
+    product: "OGC STAC 1.1"
+    role: "item, collection, asset, geometry, time and processing provenance"
+    official_page: "https://www.ogc.org/standards/stac/"
+    status: "earth_search_and_planetary_computer_items_pinned_for_research_aoi"
+
+required_manifest_fields:
+  - sample_id
+  - provider
+  - collection_id
+  - item_id
+  - asset_key
+  - acquisition_time_utc
+  - processing_level
+  - processing_revision
+  - geometry_or_aoi_id
+  - crs
+  - spatial_resolution
+  - quality_mask_revision
+  - license_or_terms
+  - source_href_hash
+  - group_id
+  - split
+
+hard_gates:
+  - source_and_processing_provenance_complete
+  - aoi_and_utc_window_frozen
+  - crs_resolution_and_alignment_recorded
+  - quality_mask_and_valid_fraction_reported
+  - spatial_temporal_groups_do_not_cross_splits
+  - thresholds_selected_on_development_data_only
+  - optical_and_sar_disagreement_routes_to_review
+
+current_evidence:
+  implemented_fixture_tested:
+    - ndwi_and_mndwi_array_math
+    - precipitation_accumulation_with_coverage_counts
+    - quality_masked_water_fraction
+    - robust_baseline_anomaly
+    - water_fraction_change_and_cross_sensor_gap
+  bounded_real_public_run:
+    aoi_id: "itajai_blumenau_research_aoi_v1"
+    configuration: "configs/satellite_research_aoi.yaml"
+    controlled_receipt: "outside Git under the approved HydroShield-controlled root"
+    sentinel_2_item: "S2B_22JFR_20230916_0_L2A"
+    sentinel_1_item: "S1A_IW_GRDH_1SDV_20230909T084035_20230909T084100_050248_060C75_rtc"
+    gpm_status: "48 CMR records pinned; pixel accumulation not executed"
+    interpretation: >-
+      Proves the bounded public Sentinel cleaning and equation path executes. It
+      does not calibrate thresholds, establish an event, or show operator value.
+  missing:
+    - target_utility_pilot_aoi_and_authorization
+    - gpm_pixel_values_and_accumulation_receipt
+    - independent_cloud_sar_and_alignment_quality_review
+    - calibrated_water_thresholds
+    - target_event_ground_truth
+    - satellite_ablation_result
+    - operator_interpretation_study

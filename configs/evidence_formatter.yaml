@@ -1,0 +1,12 @@
+base_model: HuggingFaceTB/SmolLM2-135M-Instruct
+base_revision: 12fd25f77366fa6b3b4b768ec3050bf629380bac
+max_sequence_length: 512
+device: auto
+cpu_threads: 4
+seed: 20261204
+batch_size: 4
+eval_batch_size: 8
+epochs: 4
+learning_rate: 0.001
+lora_rank: 8
+lora_alpha: 16

@@ -1,0 +1,62 @@
+version: 1
+
+mission:
+  id: hydroshield_operator_formatter_v1
+  purpose: Format retrieved, authorized evidence into schema-valid cited operator cards.
+  not_authoritative_for:
+    - water measurements
+    - regulatory thresholds
+    - SOP applicability
+    - control commands
+  base_candidate: unsloth/Qwen2.5-3B-Instruct-bnb-4bit
+  edge_reason: A 1.5B-3B model is compatible with the 8 GB Mac target; a 7B Q4 model must earn promotion through whole-system RSS and latency tests.
+
+stage_1_open_data:
+  enabled: false
+  skip_by_default: true
+  enable_only_if: A reviewed open dataset matches the exact output schema, citation discipline, refusal rules, and operator tone and beats base-plus-RAG on held-out cases.
+  excluded_source: kaggle_ot_ics_cybersecreason
+
+stage_2_customer_data:
+  enabled: false
+  requirements:
+    - written_training_authorization
+    - approved_GPU_environment
+    - redaction_and_retention_policy
+    - case_grouped_train_eval_split
+    - no_secrets_or_live_credentials
+  rule: Keep changing facts and customer SOP content in RAG; fine-tune behavior and format only.
+
+learning_curve:
+  example_counts: [100, 250, 500, 1000]
+  rule: Quality and held-out behavior determine usefulness; no example count guarantees improvement.
+
+training:
+  runtime: Colab GPU
+  libraries: [unsloth, transformers, trl, peft, bitsandbytes]
+  method: QLoRA
+  output: adapter_model.safetensors
+  secrets: environment_or_colab_secret_only
+
+evaluation:
+  compare: [base_plus_rag, adapter_plus_rag, quantized_adapter_plus_rag]
+  metrics:
+    - json_schema_valid_rate
+    - citation_precision
+    - allowed_action_exact_match
+    - unsupported_numeric_claim_rate
+    - refusal_accuracy
+    - cross_basin_leakage_count
+    - p95_latency
+    - peak_whole_system_rss
+
+release:
+  merge_order: Train Stage 1 if justified, safe-merge it into the base, then train Stage 2 against that immutable merged revision.
+  merge_format: 16-bit safetensors
+  conversion: llama.cpp GGUF
+  first_quantization_candidate: Q4_K_M
+  serving: Ollama on localhost only
+  modelfile_parameters:
+    num_ctx: 2048
+    temperature: 0
+  keep_alive: 60s

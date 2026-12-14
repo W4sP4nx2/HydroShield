@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HydroShield — Intake rehearsal</title>
+  <link rel="stylesheet" href="/intake-assets/styles.css">
+  <script defer src="/intake-assets/intake-rehearsal.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header class="masthead">
+    <a class="brand" href="/#water" aria-label="Back to HydroShield Water evidence">
+      <span class="emblem" aria-hidden="true"></span><span>Hydro<span class="brand-accent">Shield</span></span>
+    </a>
+    <div class="masthead-actions">
+      <a class="text-button" href="/#indicators">Back to Indicators</a>
+    </div>
+  </header>
+  <main id="workspace">
+    <div class="page-intro">
+      <div><h1 id="rehearsal-title" tabindex="-1">Intake rehearsal</h1><p class="lede">Review turbidity, read-only SCADA and bench lab results. See how a stale sensor changes the case and who approves each handoff.</p></div>
+      <span class="pill amber">Synthetic · local</span>
+    </div>
+    <p id="rehearsal-status" class="muted" role="status">Loading case evidence…</p>
+    <button type="button" id="rehearsal-refresh" class="button subtle" hidden>Refresh case state</button>
+    <div id="rehearsal-cases" class="secondary-grid" aria-label="Intake cases"></div>
+    <article id="rehearsal-pilot" class="panel stacked" aria-labelledby="rehearsal-pilot-title" hidden>
+      <div class="panel-heading"><h2 id="rehearsal-pilot-title">Pilot cohort</h2><span class="pill rose" id="rehearsal-decision"></span></div>
+      <div id="rehearsal-metrics" class="metrics evidence-metrics" aria-live="polite"></div>
+      <p id="rehearsal-miss" class="muted"></p>
+      <p class="context-inline">The independent register includes both cases. The rehearsal uses a fixed 12-minute delay from qualification to operator acknowledgement and 60 minutes of follow-up.</p>
+    </article>
+    <article class="panel stacked">
+      <div class="panel-heading"><h2>Demo decision rules</h2></div>
+      <p class="muted">The fictional intake rule requires two scheduled, valid readings above 30 NTU. At the second slot, a last reading older than two minutes is stale. A duty operator acknowledges the qualifying case. The duty supervisor separately approves any simulated handoff.</p>
+      <p class="muted">The bench turbidity result describes the sampled raw water. Drinking-water safety decisions remain with the utility and its qualified laboratory.</p>
+    </article>
+    <footer class="workspace-footer"><span>HydroShield research prototype</span><span>Local demo roles · simulated decisions</span></footer>
+  </main>
+</body>
+</html>

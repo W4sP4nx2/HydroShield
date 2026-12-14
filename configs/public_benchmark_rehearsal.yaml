@@ -1,0 +1,106 @@
+schema_version: 1
+study_class: PUBLIC_DATA_REHEARSAL
+status: CONTRACT_FROZEN_MENDELEY_STAGED
+question: >-
+  Can HydroShield reproduce its data-quality, grouped-split, shift and
+  abstention contracts on public water datasets without making utility,
+  contamination, operator-outcome or climate-impact claims?
+
+sources:
+  - source_id: MENDELEY_WWY39N8P7Z_V1
+    provider: Mendeley Data
+    title: Dataset of Multiple Water Quality Parameters Measured in a Drinking Water Distribution System
+    landing_url: https://data.mendeley.com/datasets/wwy39n8p7z/1
+    persistent_id: doi:10.17632/wwy39n8p7z.1
+    revision: "1"
+    license_id: CC-BY-4.0
+    source_state: STAGED_HASH_VERIFIED
+    exact_export_required: true
+    exact_export_id: bd2378e3-6383-4e8e-aedb-2fe902896905
+    staged_relative_path: public-benchmarks/mendeley-wwy39n8p7z-v1/codes-and-datasets.zip
+    staged_sha256: 23d1a4a71050634cb927773dca5e3de3a12fdfd55cc85358c89841285d0e2e00
+    expected_contents:
+      - five dataset CSV files
+      - YSI maintenance log
+      - ATI maintenance log
+    grouping_keys:
+      - dataset_id
+      - monitoring_location
+      - sensor_system
+      - chronological_block
+    allowed_rehearsals:
+      - completeness_and_contract_validity
+      - chronological_and_location_group_leakage
+      - diagnostic_psi
+      - maintenance_window_routing_proxy
+    prohibited_claims:
+      - laboratory_confirmed_contamination_detection
+      - municipal_operator_time_reduction
+      - climate_impact
+
+  - source_id: ANA_RNQA_EXPORT_TBD
+    provider: Agência Nacional de Águas e Saneamento Básico
+    title: ANA surface-water quality and hydrological monitoring export
+    landing_url: https://dadosabertos.ana.gov.br/
+    persistent_id: null
+    revision: null
+    license_id: SOURCE_EXPORT_TERMS_NOT_YET_PINNED
+    source_state: EXACT_EXPORT_NOT_SELECTED
+    exact_export_required: true
+    exact_export_id: null
+    staged_sha256: null
+    expected_contents:
+      - station identifier
+      - basin identifier
+      - UTC or source-time field with timezone rule
+      - parameter value and unit
+      - quality or qualifier field
+      - sampling method or method revision where available
+    grouping_keys:
+      - basin_id
+      - station_id
+      - chronological_block
+    allowed_rehearsals:
+      - station_or_basin_group_leakage
+      - seasonal_missingness
+      - diagnostic_psi
+      - leave_one_station_or_basin_out_evaluation
+    prohibited_claims:
+      - drinking_water_potability
+      - municipal_operator_time_reduction
+      - climate_impact
+
+contracts:
+  - contract_id: COMPLETENESS_CJ
+    implementation: hydroshield.evaluation.data_quality.data_quality_rates
+    evidence_status: IMPLEMENTED_REQUIRES_INDEPENDENT_EXPECTED_REGISTRY
+  - contract_id: CONTRACT_VALIDITY_VJ
+    implementation: hydroshield.evaluation.data_quality.data_quality_rates
+    evidence_status: IMPLEMENTED_REQUIRES_SOURCE_DICTIONARY
+  - contract_id: ZERO_GROUP_LEAKAGE_L
+    implementation: hydroshield.evaluation.data_quality.group_split_leakage
+    evidence_status: IMPLEMENTED_REQUIRES_DEFENSIBLE_GROUPS
+  - contract_id: DIAGNOSTIC_PSI
+    implementation: hydroshield.evaluation.data_quality.population_stability_index
+    evidence_status: IMPLEMENTED_REQUIRES_FROZEN_REFERENCE_BINS
+  - contract_id: CONFORMAL_ABSTENTION
+    implementation: hydroshield.evaluation.metrics
+    evidence_status: REQUIRES_PRE_REGISTERED_ENDPOINT_AND_CALIBRATION_SPLIT
+  - contract_id: EDGE_RUNTIME
+    implementation: resource.getrusage_and_monotonic_clock
+    evidence_status: REQUIRES_FROZEN_PAYLOAD_AND_TARGET_MAC_PROFILE
+
+reserved_outcomes:
+  - outcome_id: FALSE_REVIEWS_PER_ELIGIBLE_STATION_DAY
+    study_class: FUTURE_UTILITY_STUDY
+    reason: Public datasets do not provide an independently registered utility review denominator and adjudicated operator dispositions.
+  - outcome_id: OPERATOR_ACKNOWLEDGEMENT_TIME_REDUCTION
+    study_class: FUTURE_UTILITY_STUDY
+    reason: Public datasets do not provide a comparable operational baseline or authenticated acknowledgement timestamps.
+
+claim_ceiling: >-
+  Pipeline rehearsal only. A future executed receipt may establish contract
+  arithmetic, source-specific grouped evaluation, diagnostic shift sensitivity,
+  abstention behavior for a pre-registered endpoint, and measured local runtime.
+  It cannot establish drinking-water safety, contamination detection, utility
+  generalization, operator benefit, service continuity or climate impact.

@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "evidence_class": "notebook_fixture",
+  "candidate_revision": "replace-with-git-commit",
+  "source_control": {
+    "repository_url": "replace-with-hydroshield-repository-url",
+    "candidate_revision": "replace-with-git-commit",
+    "working_tree_clean": false,
+    "evidence_manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "authorization": {
+    "status": "blocked",
+    "authorization_id": "replace-with-approved-record",
+    "compute_environments": [
+      "local_cpu"
+    ],
+    "max_training_cost_usd": 0.0
+  },
+  "data_readiness": {
+    "authorization_id": "REPLACE_WITH_APPROVED_RECORD",
+    "authorized_scope": {
+      "jurisdiction": "utility-1",
+      "basin_id": "basin-1",
+      "station_ids": [
+        "station-1"
+      ]
+    },
+    "source_contract_version": 1,
+    "source_reports": {
+      "iot": {
+        "status": "blocked",
+        "records_checked": 0,
+        "contract_errors": 1,
+        "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "group_count": 0,
+        "timezone_coverage": 0.0,
+        "unit_coverage": 0.0,
+        "time_start_utc": "",
+        "time_end_utc": ""
+      }
+    },
+    "split_strategy": "facility_then_time_block",
+    "outcome_definitions": {
+      "anomaly_onset": "protocol-v1",
+      "operator_acknowledgement": "protocol-v1",
+      "review_episode": "protocol-v1",
+      "station_day": "protocol-v1"
+    },
+    "blocking_gaps": [
+      "Example only; no authorized target-utility evidence is attached."
+    ]
+  },
+  "split_audit": {
+    "candidate_revision": "replace-with-git-commit",
+    "strategy": "facility_then_time_block",
+    "group_overlap_count": 1,
+    "duplicate_overlap_count": 0,
+    "pre_split_transform_count": 0,
+    "report_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "equation_receipt": null,
+  "training_mission": {
+    "task": "telemetry anomaly replay baseline",
+    "baseline": "operator limits plus station median/MAD",
+    "primary_metric": "event recall subject to false reviews per station-day",
+    "compute_environment": "local_cpu",
+    "estimated_cost_usd": 0.0,
+    "stop_conditions": [
+      "group leakage",
+      "missing authorization",
+      "operator workload budget exceeded"
+    ],
+    "output_artifacts": [
+      "calibration.json",
+      "evaluation.json"
+    ]
+  },
+  "capability_matrix": {
+    "data_steward": [
+      "read_config",
+      "read_report",
+      "hash_artifact",
+      "record_review"
+    ],
+    "leakage_auditor": [
+      "read_config",
+      "read_report",
+      "record_review"
+    ],
+    "model_risk_reviewer": [
+      "read_config",
+      "read_report",
+      "record_review"
+    ],
+    "release_manager": [
+      "read_config",
+      "read_report",
+      "hash_artifact",
+      "record_review"
+    ]
+  },
+  "human_approval": {
+    "status": "not_requested",
+    "candidate_revision": "replace-with-git-commit",
+    "approved_by": "",
+    "approved_at_utc": ""
+  }
+}

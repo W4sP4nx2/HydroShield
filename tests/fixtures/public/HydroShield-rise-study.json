@@ -1,0 +1,536 @@
+{
+  "schema_version": 1,
+  "frozen_sha256": "16283fb8f268b17000f3415e53ec57681d346aff25b26c41170ae68279292f16",
+  "protocol_sha256": "d53352cfb622b965dac77ce661dc1e4345ac87a10eca8bc96467a0a1428de4ea",
+  "status": "RESEARCH_ONLY",
+  "deployment_authorized": false,
+  "decision": "REQUEST_INDEPENDENT_REVIEW",
+  "training_sources": [
+    {
+      "source": "U.S. Geological Survey, Water Data for the Nation",
+      "station": "Empire Waterway south of Empire, LA",
+      "site_type": "Estuary",
+      "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07380260/",
+      "manifest_sha256": "5461a3112d23243666250aa780487a32a668b1a79330ceabbbefef0b0c5c9574",
+      "series": {
+        "monitoring_location_id": "USGS-07380260",
+        "time_series_id": "f086cf8dd4fd4aeca0f2aa94ddda7ce8",
+        "statistic_id": "00011",
+        "parameter_code": "63680",
+        "unit_of_measure": "_FNU",
+        "approval_status": "Approved"
+      },
+      "window_utc": [
+        "2023-01-01T00:00:00Z",
+        "2024-01-01T00:00:00Z"
+      ],
+      "first_utc": "2023-01-01T00:00:00+00:00",
+      "last_utc": "2023-12-31T23:45:00+00:00",
+      "slot_minutes": 30,
+      "scheduled": 17520,
+      "approved": 8974,
+      "approved_revised": 0,
+      "approved_unqualified": 8974,
+      "missing_slots": 8546,
+      "internal_gap_runs": 82,
+      "longest_internal_gap_slots": 6000
+    },
+    {
+      "source": "U.S. Geological Survey, Water Data for the Nation",
+      "station": "Empire Waterway south of Empire, LA",
+      "site_type": "Estuary",
+      "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07380260/",
+      "manifest_sha256": "2fabfe9b7805813300e9a5716bd759c5d3b741bd0f9795db2ff0d8c5f4352751",
+      "series": {
+        "monitoring_location_id": "USGS-07380260",
+        "time_series_id": "f086cf8dd4fd4aeca0f2aa94ddda7ce8",
+        "statistic_id": "00011",
+        "parameter_code": "63680",
+        "unit_of_measure": "_FNU",
+        "approval_status": "Approved"
+      },
+      "window_utc": [
+        "2024-01-01T00:00:00Z",
+        "2025-01-01T00:00:00Z"
+      ],
+      "first_utc": "2024-01-01T00:15:00+00:00",
+      "last_utc": "2024-12-31T23:45:00+00:00",
+      "slot_minutes": 30,
+      "scheduled": 17568,
+      "approved": 16281,
+      "approved_revised": 887,
+      "approved_unqualified": 15394,
+      "missing_slots": 1287,
+      "internal_gap_runs": 196,
+      "longest_internal_gap_slots": 420
+    }
+  ],
+  "test_source": {
+    "source": "U.S. Geological Survey, Water Data for the Nation",
+    "station": "Empire Waterway south of Empire, LA",
+    "site_type": "Estuary",
+    "url": "https://waterdata.usgs.gov/monitoring-location/USGS-07380260/",
+    "manifest_sha256": "c6ef40ddcee7ee642cbe16e1b6eb2fbe8913573a9096487b81e5972386023d23",
+    "series": {
+      "monitoring_location_id": "USGS-07380260",
+      "time_series_id": "f086cf8dd4fd4aeca0f2aa94ddda7ce8",
+      "statistic_id": "00011",
+      "parameter_code": "63680",
+      "unit_of_measure": "_FNU",
+      "approval_status": "Approved"
+    },
+    "window_utc": [
+      "2025-01-01T00:00:00Z",
+      "2026-01-01T00:00:00Z"
+    ],
+    "first_utc": "2025-01-01T00:15:00+00:00",
+    "last_utc": "2025-04-30T13:15:00+00:00",
+    "slot_minutes": 30,
+    "scheduled": 17520,
+    "approved": 3287,
+    "approved_revised": 0,
+    "approved_unqualified": 3287,
+    "missing_slots": 14233,
+    "internal_gap_runs": 67,
+    "longest_internal_gap_slots": 2091
+  },
+  "first_utc": "2025-01-01T00:15:00+00:00",
+  "last_utc": "2025-04-30T13:15:00+00:00",
+  "approved": 3287,
+  "cutoff_fnu": 60.3,
+  "target": "First observed transition strictly above cutoff within horizon from a low origin",
+  "policy": "First eligible score >= calibration p95 each UTC day per horizon and method",
+  "observed_crossings": 64,
+  "forecasts": {
+    "30": {
+      "trained_at_utc": "2026-12-13T06:24:34.702692+00:00",
+      "onnx_sha256": "6bff3d6159dbc89e56ecb783fb49da94bd81087101d55a1afd2585cf33a29640",
+      "parity": {
+        "samples": 2390,
+        "maximum_absolute_error": 8.66129994392395e-08,
+        "changed_decisions": 0
+      },
+      "partitions": {
+        "base": {
+          "first_observation": "2023-01-01T00:00:00+00:00",
+          "last_observation": "2023-12-31T23:45:00+00:00",
+          "observations": 8974,
+          "eligible_origins": 8238,
+          "known": 8173,
+          "positive_windows": 89,
+          "unknown": 65
+        },
+        "adapt": {
+          "first_observation": "2024-01-01T00:15:00+00:00",
+          "last_observation": "2024-09-30T23:45:00+00:00",
+          "observations": 11904,
+          "eligible_origins": 9240,
+          "known": 9138,
+          "positive_windows": 316,
+          "unknown": 102
+        },
+        "calibrate": {
+          "first_observation": "2024-10-01T00:15:00+00:00",
+          "last_observation": "2024-12-31T23:45:00+00:00",
+          "observations": 4377,
+          "eligible_origins": 3996,
+          "known": 3968,
+          "positive_windows": 42,
+          "unknown": 28
+        }
+      },
+      "eligible_origins": 2390,
+      "eligible_days": 75,
+      "unknown_windows": 27,
+      "positive_windows": 63,
+      "known_prevalence": 0.026661024121878967,
+      "observed_crossings": 64,
+      "eligible_crossings": 63,
+      "unreachable_crossings": 1,
+      "methods": {
+        "current": {
+          "trigger": 47.349999999999994,
+          "reviews": 41,
+          "detected": 9,
+          "missed": 54,
+          "false": 32,
+          "unknown": 0,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 30,
+          "positive_review_fraction_bounds": [
+            0.21951219512195122,
+            0.21951219512195122
+          ],
+          "ap": 0.3068359234020672,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 38,
+            "missed": 25,
+            "false": 81,
+            "unknown": 0,
+            "repeated_hits": 0,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.31932773109243695,
+              0.31932773109243695
+            ]
+          }
+        },
+        "slope": {
+          "trigger": 0.2728503051158618,
+          "reviews": 58,
+          "detected": 2,
+          "missed": 61,
+          "false": 56,
+          "unknown": 0,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 30.0,
+          "positive_review_fraction_bounds": [
+            0.034482758620689655,
+            0.034482758620689655
+          ],
+          "ap": 0.03644506537189304,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 6,
+            "missed": 57,
+            "false": 111,
+            "unknown": 2,
+            "repeated_hits": 0,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.05042016806722689,
+              0.06722689075630252
+            ]
+          }
+        },
+        "base": {
+          "trigger": 0.08393652178347111,
+          "reviews": 36,
+          "detected": 7,
+          "missed": 56,
+          "false": 29,
+          "unknown": 0,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 30,
+          "positive_review_fraction_bounds": [
+            0.19444444444444445,
+            0.19444444444444445
+          ],
+          "ap": 0.2264738638468133,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 30,
+            "missed": 33,
+            "false": 89,
+            "unknown": 0,
+            "repeated_hits": 0,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.25210084033613445,
+              0.25210084033613445
+            ]
+          }
+        },
+        "logistic": {
+          "trigger": 0.1147453658203061,
+          "reviews": 38,
+          "detected": 7,
+          "missed": 56,
+          "false": 31,
+          "unknown": 0,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 30,
+          "positive_review_fraction_bounds": [
+            0.18421052631578946,
+            0.18421052631578946
+          ],
+          "ap": 0.34100494975204726,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 39,
+            "missed": 24,
+            "false": 80,
+            "unknown": 0,
+            "repeated_hits": 0,
+            "median_first_lead_minutes": 30,
+            "positive_review_fraction_bounds": [
+              0.3277310924369748,
+              0.3277310924369748
+            ]
+          }
+        },
+        "lora": {
+          "trigger": 0.12822569906711578,
+          "reviews": 40,
+          "detected": 8,
+          "missed": 55,
+          "false": 32,
+          "unknown": 0,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 30.0,
+          "positive_review_fraction_bounds": [
+            0.2,
+            0.2
+          ],
+          "ap": 0.29752150713255454,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 40,
+            "missed": 23,
+            "false": 79,
+            "unknown": 0,
+            "repeated_hits": 0,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.33613445378151263,
+              0.33613445378151263
+            ]
+          }
+        }
+      },
+      "paired_crossing_differences": {
+        "current": {
+          "difference": -1,
+          "interval_95": [
+            -4,
+            2
+          ]
+        },
+        "logistic": {
+          "difference": 1,
+          "interval_95": [
+            -2,
+            4
+          ]
+        }
+      },
+      "meets_additional_trial_criteria": false,
+      "example": {
+        "at": "2025-04-30T00:45:00+00:00",
+        "current_fnu": 60.0,
+        "score": 0.24711158871650696
+      }
+    },
+    "120": {
+      "trained_at_utc": "2026-12-13T06:24:36.085798+00:00",
+      "onnx_sha256": "7951d829f45cfb6fc0cecbb25144dbab3fe6cf599051b12d2755ad719c32b340",
+      "parity": {
+        "samples": 2390,
+        "maximum_absolute_error": 9.941868484020233e-08,
+        "changed_decisions": 0
+      },
+      "partitions": {
+        "base": {
+          "first_observation": "2023-01-01T00:00:00+00:00",
+          "last_observation": "2023-12-31T23:45:00+00:00",
+          "observations": 8974,
+          "eligible_origins": 8238,
+          "known": 7986,
+          "positive_windows": 238,
+          "unknown": 252
+        },
+        "adapt": {
+          "first_observation": "2024-01-01T00:15:00+00:00",
+          "last_observation": "2024-09-30T23:45:00+00:00",
+          "observations": 11904,
+          "eligible_origins": 9240,
+          "known": 8862,
+          "positive_windows": 916,
+          "unknown": 378
+        },
+        "calibrate": {
+          "first_observation": "2024-10-01T00:15:00+00:00",
+          "last_observation": "2024-12-31T23:45:00+00:00",
+          "observations": 4377,
+          "eligible_origins": 3996,
+          "known": 3888,
+          "positive_windows": 123,
+          "unknown": 108
+        }
+      },
+      "eligible_origins": 2390,
+      "eligible_days": 75,
+      "unknown_windows": 91,
+      "positive_windows": 186,
+      "known_prevalence": 0.08090474119182253,
+      "observed_crossings": 64,
+      "eligible_crossings": 63,
+      "unreachable_crossings": 1,
+      "methods": {
+        "current": {
+          "trigger": 47.349999999999994,
+          "reviews": 41,
+          "detected": 20,
+          "missed": 43,
+          "false": 20,
+          "unknown": 1,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 60.0,
+          "positive_review_fraction_bounds": [
+            0.4878048780487805,
+            0.5121951219512195
+          ],
+          "ap": 0.4168330870362288,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 42,
+            "missed": 21,
+            "false": 56,
+            "unknown": 0,
+            "repeated_hits": 21,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.5294117647058824,
+              0.5294117647058824
+            ]
+          }
+        },
+        "slope": {
+          "trigger": 0.2728503051158618,
+          "reviews": 58,
+          "detected": 8,
+          "missed": 55,
+          "false": 46,
+          "unknown": 4,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 60.0,
+          "positive_review_fraction_bounds": [
+            0.13793103448275862,
+            0.20689655172413793
+          ],
+          "ap": 0.0990959656632047,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 9,
+            "missed": 54,
+            "false": 100,
+            "unknown": 8,
+            "repeated_hits": 2,
+            "median_first_lead_minutes": 60,
+            "positive_review_fraction_bounds": [
+              0.09243697478991597,
+              0.15966386554621848
+            ]
+          }
+        },
+        "base": {
+          "trigger": 0.19735542684793472,
+          "reviews": 39,
+          "detected": 19,
+          "missed": 44,
+          "false": 19,
+          "unknown": 1,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 60,
+          "positive_review_fraction_bounds": [
+            0.48717948717948717,
+            0.5128205128205128
+          ],
+          "ap": 0.4031782564304492,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 38,
+            "missed": 25,
+            "false": 57,
+            "unknown": 0,
+            "repeated_hits": 24,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.5210084033613446,
+              0.5210084033613446
+            ]
+          }
+        },
+        "logistic": {
+          "trigger": 0.29438269076257373,
+          "reviews": 37,
+          "detected": 19,
+          "missed": 44,
+          "false": 17,
+          "unknown": 1,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 60,
+          "positive_review_fraction_bounds": [
+            0.5135135135135135,
+            0.5405405405405406
+          ],
+          "ap": 0.41059949797921136,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 41,
+            "missed": 22,
+            "false": 56,
+            "unknown": 0,
+            "repeated_hits": 22,
+            "median_first_lead_minutes": 30,
+            "positive_review_fraction_bounds": [
+              0.5294117647058824,
+              0.5294117647058824
+            ]
+          }
+        },
+        "lora": {
+          "trigger": 0.3063361421227455,
+          "reviews": 36,
+          "detected": 18,
+          "missed": 45,
+          "false": 17,
+          "unknown": 1,
+          "repeated_hits": 0,
+          "median_first_lead_minutes": 60.0,
+          "positive_review_fraction_bounds": [
+            0.5,
+            0.5277777777777778
+          ],
+          "ap": 0.3921661102964038,
+          "equal_budget": {
+            "reviews": 119,
+            "detected": 36,
+            "missed": 27,
+            "false": 59,
+            "unknown": 0,
+            "repeated_hits": 24,
+            "median_first_lead_minutes": 30.0,
+            "positive_review_fraction_bounds": [
+              0.5042016806722689,
+              0.5042016806722689
+            ]
+          }
+        }
+      },
+      "paired_crossing_differences": {
+        "current": {
+          "difference": -2,
+          "interval_95": [
+            -5,
+            0
+          ]
+        },
+        "logistic": {
+          "difference": -1,
+          "interval_95": [
+            -3,
+            0
+          ]
+        }
+      },
+      "meets_additional_trial_criteria": false,
+      "example": {
+        "at": "2025-04-30T00:45:00+00:00",
+        "current_fnu": 60.0,
+        "score": 0.4166702330112457
+      }
+    }
+  },
+  "sensitivity": {
+    "excluding_revisions": "IDENTICAL_NO_REVISIONS"
+  },
+  "equal_budget": "Retrospective top 5% of eligible origins, earlier timestamps first at tied scores.",
+  "uncertainty": "Paired changes in detected crossings, 2000 samples of 7-day UTC blocks of 2025, seed 42.",
+  "limits": [
+    "One estuary, partial year, correlated readings. No site-transfer or operator outcome measured.",
+    "Archived measurement times are used as if immediately available. Actual receipt times are unknown.",
+    "A missed rise is a sensor transition. A false selection is a simulated review with no rise in time."
+  ]
+}

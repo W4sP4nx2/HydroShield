@@ -1,0 +1,5 @@
+# Offline research adapter only. Never install in the production API image.
+langchain>=1.2,<2
+langchain-core>=1.2,<2
+langgraph>=1.1,<2
+httpx>=0.28,<1  # loopback evidence client

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "data_class": "synthetic_fixture",
+  "site_name": "Synthetic intake rehearsal",
+  "point_id": "DEMO-POINT",
+  "authorization_reference": "synthetic-demo-only",
+  "source_revisions": {
+    "readings": "demo-readings-v1",
+    "rule": "demo-rule-v1",
+    "events": "demo-event-register-v1",
+    "acknowledgements": "demo-audit-v1",
+    "calendar": "demo-calendar-v1",
+    "reviews": "demo-adjudicated-reviews-v1"
+  },
+  "local_timezone": "Australia/Brisbane",
+  "schedule": {
+    "start": "2024-02-04T00:00:00+10:00",
+    "end": "2024-02-04T02:30:00+10:00",
+    "interval_seconds": 600
+  },
+  "rule": {
+    "revision": "demo-rule-v1",
+    "effective_from": "2024-02-01T00:00:00+10:00",
+    "effective_until": null,
+    "unit": "NTU",
+    "threshold": 20,
+    "comparison": ">=",
+    "consecutive_readings": 2,
+    "minimum_duration_seconds": 0
+  },
+  "readings": [
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T00:00:00+10:00", "unit": "NTU", "value": 12, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T00:10:00+10:00", "unit": "NTU", "value": 12, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T00:20:00+10:00", "unit": "NTU", "value": 24, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T00:30:00+10:00", "unit": "NTU", "value": 26, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T00:40:00+10:00", "unit": "NTU", "value": 12, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T00:50:00+10:00", "unit": "NTU", "value": 20, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T01:00:00+10:00", "unit": "NTU", "value": 24, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T01:10:00+10:00", "unit": "NTU", "value": 10, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T01:20:00+10:00", "unit": "NTU", "value": 22, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T01:30:00+10:00", "unit": "NTU", "value": 22, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T01:40:00+10:00", "unit": "NTU", "value": 11, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T01:50:00+10:00", "unit": "NTU", "value": 11, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T02:00:00+10:00", "unit": "NTU", "value": 25, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T02:10:00+10:00", "unit": "NTU", "value": 27, "quality": "usable"},
+    {"point_id": "DEMO-POINT", "observed_at": "2024-02-04T02:20:00+10:00", "unit": "NTU", "value": 11, "quality": "usable"}
+  ],
+  "eligible_local_days": ["2024-02-04"],
+  "verified_events": [
+    {"case_id": "DEMO-ON-TIME", "point_id": "DEMO-POINT", "search_start": "2024-02-04T00:20:00+10:00", "search_end": "2024-02-04T00:30:00+10:00", "acknowledgement_log": "complete"},
+    {"case_id": "DEMO-LATE", "point_id": "DEMO-POINT", "search_start": "2024-02-04T00:50:00+10:00", "search_end": "2024-02-04T01:00:00+10:00", "acknowledgement_log": "complete"},
+    {"case_id": "DEMO-MISSED", "point_id": "DEMO-POINT", "search_start": "2024-02-04T01:20:00+10:00", "search_end": "2024-02-04T01:30:00+10:00", "acknowledgement_log": "complete"},
+    {"case_id": "DEMO-PENDING", "point_id": "DEMO-POINT", "search_start": "2024-02-04T02:00:00+10:00", "search_end": "2024-02-04T02:10:00+10:00", "acknowledgement_log": "complete"}
+  ],
+  "acknowledgement_entries": [
+    {"case_id": "DEMO-ON-TIME", "occurred_at": "2024-02-04T00:33:00+10:00", "action": "notification", "role": "other", "authenticated": false},
+    {"case_id": "DEMO-ON-TIME", "occurred_at": "2024-02-04T00:36:00+10:00", "action": "human_acknowledgement", "role": "duty_operator", "authenticated": false},
+    {"case_id": "DEMO-ON-TIME", "occurred_at": "2024-02-04T00:37:00+10:00", "action": "human_acknowledgement", "role": "duty_operator", "authenticated": true},
+    {"case_id": "DEMO-ON-TIME", "occurred_at": "2024-02-04T00:42:00+10:00", "action": "human_acknowledgement", "role": "water_quality_analyst", "authenticated": true},
+    {"case_id": "DEMO-LATE", "occurred_at": "2024-02-04T01:45:00+10:00", "action": "human_acknowledgement", "role": "duty_operator", "authenticated": true},
+    {"case_id": "DEMO-PENDING", "occurred_at": "2024-02-04T02:15:00+10:00", "action": "human_acknowledgement", "role": "duty_operator", "authenticated": true}
+  ],
+  "adjudicated_reviews": [
+    {"review_id": "REVIEW-1", "point_id": "DEMO-POINT", "surfaced_at": "2024-02-04T00:33:00+10:00", "requires_review": true, "case_id": "DEMO-ON-TIME"},
+    {"review_id": "REVIEW-2", "point_id": "DEMO-POINT", "surfaced_at": "2024-02-04T01:02:00+10:00", "requires_review": true, "case_id": "DEMO-LATE"},
+    {"review_id": "REVIEW-3", "point_id": "DEMO-POINT", "surfaced_at": "2024-02-04T01:50:00+10:00", "requires_review": false, "case_id": null},
+    {"review_id": "REVIEW-4", "point_id": "DEMO-POINT", "surfaced_at": "2024-02-04T02:32:00+10:00", "requires_review": true, "case_id": "DEMO-PENDING"}
+  ],
+  "acknowledgement_window_minutes": 30,
+  "observation_end": "2024-02-04T02:34:00+10:00"
+}

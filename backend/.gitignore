@@ -1,0 +1,32 @@
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+.python-version
+__pycache__/
+*.pyc
+
+# Python environment
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+*.so
+
+# Data (only tracked for analysis, not raw data)
+!data/analysis/
+logs/
+*.log
+*.trace
+
+# Generated files
+*.pid
+*.swp
+*~
+.DS_Store
+
+# IDE settings
+.idea/
+.vscode/
+*.vscode

@@ -1,0 +1,851 @@
+{
+  "schema_version": 2,
+  "scope": "historical public research",
+  "dataset_alignment": "INDEPENDENT_SCOPES",
+  "decision": "REQUEST_INDEPENDENT_REVIEW",
+  "indicators": [
+    {
+      "id": "nasa_rainfall",
+      "title": "NASA rainfall and river stage",
+      "scope": "Blumenau, Santa Catarina, Brazil \u00b7 one native IMERG cell and one municipal stage record",
+      "window": "2023-10-12 03:00 UTC to 2023-10-13 03:00 UTC (end excluded)",
+      "status": "Hold for flood extent validation",
+      "primary_value": "69.225 mm rainfall",
+      "observations": [
+        "NASA IMERG Final V07 covered 48/48 half-hours at 0.1\u00b0 native resolution.",
+        "The municipal register records 10.76 m on 2023-10-12 local time and gives no peak timestamp."
+      ],
+      "limit": "The retained catalogues lack imagery on the registered day and an independent event extent.",
+      "source_receipts": [
+        {
+          "path": "HydroShield-data/satellite/blumenau_october_2023_alignment_2026-12-11/EVENT_ALIGNMENT.json",
+          "sha256": "7446bcf3260983de245fd60512a419773491bd3c7cf37023e15867d472bf4851"
+        }
+      ],
+      "next_action": "Obtain a usable image for the registered event window and an independent flood extent reference."
+    },
+    {
+      "id": "water_quality",
+      "title": "Chlorophyll-a review model",
+      "scope": "Western Lake Erie \u00b7 spatial holdout at WE6 and WE9",
+      "window": "8 held-out visits from 2017-04-25 to 2022-10-11",
+      "status": "Hold pending independent replication",
+      "primary_value": "67.3% average precision",
+      "observations": [
+        "The logistic models fit 18 development samples and were compared on 16 held-out samples using the 20.055 \u00b5g/L research cutoff.",
+        "Average precision was 57.8% with field data and 68.8% for a constant score.",
+        "The paired 95% interval for imagery gain spans -10.1 to +33.3 percentage points."
+      ],
+      "limit": "The 12-sample forward-time subset includes only 3 samples at or below the research cutoff.",
+      "source_receipts": [
+        {
+          "path": "HydroShield-data/data/evidence/lake-erie-pilot-v3/CLASSIFICATION_SCORECARD.v2.json",
+          "sha256": "9fdeb3cd03134b4432b3dcd98ad05da4fc14ff6403715df71c8939dfd89556c2"
+        }
+      ],
+      "next_action": "Expand the independent forward-time cohort before relying on imagery for sample prioritization."
+    },
+    {
+      "id": "flood_model",
+      "title": "Satellite floodwater benchmark",
+      "scope": "GEOID-Flood v1.1 \u00b7 separate external activations on a 10 m grid",
+      "window": "Flood activations from 2026-01-10 to 2026-03-31",
+      "status": "Measured research baseline",
+      "primary_value": "25.8% event-mean floodwater IoU",
+      "observations": [
+        "The fixed pre/post VH rule scored 32 tiles across 8 activations. 31,639,114 of 33,554,432 pixels were eligible.",
+        "Pooled floodwater IoU was 49.8% for the transition rule and 48.3% for post-event VH alone.",
+        "Post-event VH alone reached 26.8% mean floodwater IoU across activations."
+      ],
+      "limit": "Radar pairs were 17\u2013774 days apart. The longest intervals span seasonal changes.",
+      "source_receipts": [
+        {
+          "path": "HydroShield-data/satellite/geoid_flood_v11_heldout_reference_2026-12-11/REFERENCE_EVALUATION.json",
+          "sha256": "a511c90f9e2e4e0794ab81ef8bac86df67410831a652f16d54066f56bd4d6143"
+        }
+      ],
+      "next_action": "Compare a frozen flood model against the fixed rules on independent, time-matched events."
+    }
+  ],
+  "fine_tuning": {
+    "title": "Observation formatter",
+    "status": "RESEARCH_ONLY",
+    "primary_value": "8/16 supported prompts correct",
+    "observations": [
+      "6/8 out-of-scope prompts received a category. 8 wrong or out-of-scope replies had high confidence.",
+      "English 6/8 and Portuguese 2/8 on the fixed wording challenge.",
+      "SmolLM2 rank-8 LoRA scored 40/40 on the original templates. Training completion date unrecorded.",
+      "Pinned historical receipt verified. Local inference was not requested."
+    ],
+    "limit": "Research classification of precipitation, water temperature, dissolved oxygen and chlorophyll. The model's confidence is uncalibrated.",
+    "source_receipts": [
+      {
+        "path": "HydroShield/configs/formatter_wording_challenge.json",
+        "sha256": "6f9e965b0b1563bb5d7fbb097edc86c87a9bc1b8a42f8604f4697d897db9d768"
+      },
+      {
+        "path": "HydroShield/outputs/HydroShield-formatter-wording-audit.json",
+        "sha256": "308e3dea27b5c06f5ce3e17e2ad017fcfd80ffacc509067fb474c2743d6481e4"
+      },
+      {
+        "path": "HydroShield-data/models/evidence-formatter/smollm2-public-trl-v1/metrics.json",
+        "sha256": "3958d2a998a062471cbceec1c8a4c034cacd77626c12981b5d1036a680d23fe0"
+      }
+    ],
+    "next_action": "Require independent sources, scope controls and an abstention comparison against typed rules before admitting the formatter."
+  },
+  "native_replay": {
+    "nasa_rainfall": {
+      "parity": true,
+      "receipt_sha256": "7446bcf3260983de245fd60512a419773491bd3c7cf37023e15867d472bf4851",
+      "inputs_sha256": "94d29498e9a6a60809af4935919ac37e42a2ba817a5ddd687c7facc24fea765d",
+      "evaluator_sha256": "ae70fc5afde1163d4f915818523fcbb2ee776442fa02127c2d703d78fcb037fa",
+      "local_day": "2023-10-12",
+      "window_utc": {
+        "start": "2023-10-12T03:00:00Z",
+        "end": "2023-10-13T03:00:00Z"
+      },
+      "accumulation_mm": 69.224999615,
+      "valid_intervals": 48,
+      "expected_intervals": 48,
+      "municipal_stage_m": 10.76,
+      "extent_status": "HOLD",
+      "half_hour_rates_mm_h": [
+        7.260000229,
+        1.200000048,
+        3.0,
+        2.829999924,
+        5.079999924,
+        6.089999676,
+        6.25,
+        3.420000076,
+        3.120000124,
+        4.550000191,
+        2.569999933,
+        4.539999962,
+        1.679999948,
+        3.579999924,
+        7.110000134,
+        19.63999939,
+        8.859999657,
+        2.119999886,
+        0.0,
+        6.429999828,
+        8.300000191,
+        5.789999962,
+        6.769999981,
+        1.600000024,
+        1.210000038,
+        5.190000057,
+        4.920000076,
+        1.460000038,
+        0.25999999,
+        0.310000002,
+        0.0,
+        0.0,
+        0.620000005,
+        1.610000014,
+        0.879999995,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.090000004,
+        0.0,
+        0.0,
+        0.109999999,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "water_quality": {
+      "parity": true,
+      "receipt_sha256": "9fdeb3cd03134b4432b3dcd98ad05da4fc14ff6403715df71c8939dfd89556c2",
+      "manifest_sha256": "58dda8df2afe624b8ad478ba5ec58ef6fe91182602d7cfdca85e13c54daf5083",
+      "pixel_receipt_sha256": "4143b220420df082ae3b00e90321f7f78531e68c3189483c9132f12014f98570",
+      "metrics": {
+        "field_only": {
+          "average_precision": 0.5782155975337793,
+          "precision_at_threshold": 0.6,
+          "recall_at_threshold": 0.5454545454545454,
+          "selected": 10,
+          "true_positive": 6
+        },
+        "field_and_imagery": {
+          "average_precision": 0.673166984530621,
+          "precision_at_threshold": 0.7333333333333333,
+          "recall_at_threshold": 1.0,
+          "selected": 15,
+          "true_positive": 11
+        }
+      },
+      "constant_score_ap": 0.6875,
+      "paired_interval": [
+        -0.10089401339401327,
+        0.3325613275613276
+      ],
+      "decision": "HOLD_NO_DEMONSTRATED_IMAGERY_GAIN",
+      "holdout_count": 16,
+      "images_acquired_after_sampling": 9,
+      "maximum_acquisition_lag_minutes": 179.57,
+      "delivery_time_verified": false
+    },
+    "flood_model": {
+      "parity": true,
+      "receipt_sha256": "a511c90f9e2e4e0794ab81ef8bac86df67410831a652f16d54066f56bd4d6143",
+      "inputs_sha256": "48a7c1bd958bb60b3a38f5009c730f3732e018299f0cb943bf97f6e00f4e5a77",
+      "evaluator_sha256": "6d3448735f3a2de2cfbed98b823e040e23b113920f9871139e373e850614a7d6",
+      "tiles": 32,
+      "scored_pixels": 31639114,
+      "expected_pixels": 33554432,
+      "pooled_iou": {
+        "no_flood": 0.0,
+        "fixed_post": 0.4827072547969765,
+        "fixed_transition": 0.4978216454978003,
+        "otsu_transition": 0.21038075422403818
+      },
+      "event_mean_iou": {
+        "no_flood": 0.0,
+        "fixed_post": 0.26770179183809695,
+        "fixed_transition": 0.258453856770084,
+        "otsu_transition": 0.1348940294574139
+      },
+      "events": [
+        {
+          "event_id": "EMSR857",
+          "date": "2026-01-10",
+          "countries": "Mozambique, South Africa",
+          "tiles": 4,
+          "scored_pixels": 3775929,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.797527477946092,
+            "fixed_transition": 0.7312917910548569,
+            "otsu_transition": 0.5265436505086424
+          }
+        },
+        {
+          "event_id": "EMSR865",
+          "date": "2026-01-26",
+          "countries": "Colombia",
+          "tiles": 4,
+          "scored_pixels": 3968370,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.39570147679324896,
+            "fixed_transition": 0.40322025704567327,
+            "otsu_transition": 0.14776565896802243
+          }
+        },
+        {
+          "event_id": "EMSR861",
+          "date": "2026-01-28",
+          "countries": "Spain, Portugal",
+          "tiles": 4,
+          "scored_pixels": 4009154,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.025005560321545453,
+            "fixed_transition": 0.04116290664340022,
+            "otsu_transition": 0.014666004850358447
+          }
+        },
+        {
+          "event_id": "EMSR864",
+          "date": "2026-02-03",
+          "countries": "Portugal",
+          "tiles": 4,
+          "scored_pixels": 3642596,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.586552056690008,
+            "fixed_transition": 0.6468283978066768,
+            "otsu_transition": 0.2886986884512729
+          }
+        },
+        {
+          "event_id": "EMSR866",
+          "date": "2026-02-12",
+          "countries": "France",
+          "tiles": 4,
+          "scored_pixels": 4192454,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.09406827979703927,
+            "fixed_transition": 0.07298274111675127,
+            "otsu_transition": 0.012528060081518905
+          }
+        },
+        {
+          "event_id": "EMSR868",
+          "date": "2026-02-18",
+          "countries": "Greece",
+          "tiles": 4,
+          "scored_pixels": 4022308,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.16683672879346037,
+            "fixed_transition": 0.09723419108935404,
+            "otsu_transition": 0.08539787272296598
+          }
+        },
+        {
+          "event_id": "EMSR870",
+          "date": "2026-03-02",
+          "countries": "Ecuador",
+          "tiles": 4,
+          "scored_pixels": 4049539,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 0.07583328434542355,
+            "fixed_transition": 0.07454849419576633,
+            "otsu_transition": 0.00352875174694789
+          }
+        },
+        {
+          "event_id": "EMSR871",
+          "date": "2026-03-31",
+          "countries": "Italy",
+          "tiles": 4,
+          "scored_pixels": 3978764,
+          "expected_pixels": 4194304,
+          "iou": {
+            "no_flood": 0.0,
+            "fixed_post": 8.947001795791075e-05,
+            "fixed_transition": 0.0003620752081932447,
+            "otsu_transition": 2.3548329582420836e-05
+          }
+        }
+      ]
+    }
+  },
+  "field_transfer": {
+    "scope": "Historical Lake Erie field-only chlorophyll-a prioritization",
+    "status": "RESEARCH_ONLY",
+    "deployment_authorized": false,
+    "training_completed_at_utc": "2026-12-13T05:43:52.382596+00:00",
+    "architecture": [
+      3,
+      16,
+      16,
+      1
+    ],
+    "hidden_activation": "ReLU",
+    "seed": 42,
+    "optimizer": "full-batch Adam",
+    "learning_rate": 0.01,
+    "base": {
+      "trainable_parameters": 353,
+      "steps": 100,
+      "initial_loss": 0.7311541438102722,
+      "final_loss": 0.3173384666442871,
+      "minimum_gradient_norm": 0.03860386461019516,
+      "maximum_gradient_norm": 0.22016508877277374,
+      "sha256": "2fc9ac8ae7b02c92ce83523bc62b4f91962d430d324f18912eb44335fdeacc3b"
+    },
+    "adapter": {
+      "trainable_parameters": 64,
+      "steps": 40,
+      "initial_loss": 0.45121604204177856,
+      "final_loss": 0.30296364426612854,
+      "minimum_gradient_norm": 0.038196105509996414,
+      "maximum_gradient_norm": 0.2533196806907654,
+      "rank": 2,
+      "scale": 2.0,
+      "sha256": "7237243ab84ca43c13c56732e83b972fa68fbf16f0a27940f7495674f21797ed"
+    },
+    "onnx": {
+      "sha256": "d7b76e10947987fb07a7175a8ee39d0a0c56d5efb5e4b3943a61319f28d253f0",
+      "opset": 18,
+      "samples": 67,
+      "maximum_absolute_error": 7.450580596923828e-08,
+      "tolerance": 1e-05,
+      "changed_classifications": 0,
+      "provider": "CPUExecutionProvider"
+    },
+    "packages": {
+      "torch": "2.9.1",
+      "onnx": "1.23.2",
+      "onnxruntime": "1.32.0",
+      "safetensors": "0.8.0",
+      "numpy": "2.5.5",
+      "scikit-learn": "1.9.1"
+    },
+    "manifest_sha256": "58dda8df2afe624b8ad478ba5ec58ef6fe91182602d7cfdca85e13c54daf5083",
+    "target_cutoff_ug_per_l": 20.055,
+    "score_threshold": 0.5,
+    "feature_order": [
+      "turbidity",
+      "ctd_temp",
+      "ctd_dissolved_oxygen"
+    ],
+    "units": {
+      "turbidity": "NTU",
+      "ctd_temp": "degC",
+      "ctd_dissolved_oxygen": "mg/L"
+    },
+    "cohorts": {
+      "base": {
+        "samples": 198,
+        "visit_days": 34,
+        "first_day": "2018-06-12",
+        "last_day": "2019-10-07",
+        "stations": [
+          "WE12",
+          "WE13",
+          "WE16",
+          "WE2",
+          "WE4",
+          "WE8"
+        ],
+        "higher_samples": 73,
+        "median_turbidity_ntu": 8.12
+      },
+      "adapt": {
+        "samples": 81,
+        "visit_days": 16,
+        "first_day": "2020-06-16",
+        "last_day": "2020-10-05",
+        "stations": [
+          "WE12",
+          "WE13",
+          "WE16",
+          "WE2",
+          "WE4",
+          "WE8"
+        ],
+        "higher_samples": 22,
+        "median_turbidity_ntu": 4.81
+      },
+      "forward": {
+        "samples": 67,
+        "visit_days": 34,
+        "first_day": "2021-05-24",
+        "last_day": "2022-10-24",
+        "stations": [
+          "WE6",
+          "WE9"
+        ],
+        "higher_samples": 42,
+        "median_turbidity_ntu": 15.6
+      }
+    },
+    "exclusions": {
+      "excluded_station_year": 150,
+      "forward_missing_or_censored": 2,
+      "prior_imagery_comparison_date": 12,
+      "base_missing_or_censored": 6,
+      "pre_development_year": 44
+    },
+    "constant_score_ap": 0.6268656716417911,
+    "metrics": {
+      "base": {
+        "average_precision": 0.7680642181722453,
+        "precision_at_threshold": 0.7419354838709677,
+        "recall_at_threshold": 0.5476190476190477,
+        "selected": 31,
+        "true_positive": 23
+      },
+      "lora": {
+        "average_precision": 0.8608298274194971,
+        "precision_at_threshold": 0.7714285714285715,
+        "recall_at_threshold": 0.6428571428571429,
+        "selected": 35,
+        "true_positive": 27
+      },
+      "logistic": {
+        "average_precision": 0.8715141118870111,
+        "precision_at_threshold": 0.8947368421052632,
+        "recall_at_threshold": 0.40476190476190477,
+        "selected": 19,
+        "true_positive": 17
+      }
+    },
+    "matched_workloads": [
+      {
+        "review_count": 19,
+        "higher_samples_captured": {
+          "base": 12,
+          "lora": 18,
+          "logistic": 17
+        }
+      },
+      {
+        "review_count": 35,
+        "higher_samples_captured": {
+          "base": 26,
+          "lora": 27,
+          "logistic": 32
+        }
+      }
+    ],
+    "lora_ap_gain_intervals": {
+      "base": {
+        "method": "paired visit-date block percentile bootstrap",
+        "level": 0.95,
+        "resamples": 2000,
+        "valid_resamples": 2000,
+        "interval": [
+          0.029367237178333335,
+          0.17385049599818564
+        ]
+      },
+      "logistic": {
+        "method": "paired visit-date block percentile bootstrap",
+        "level": 0.95,
+        "resamples": 2000,
+        "valid_resamples": 2000,
+        "interval": [
+          -0.15151689572313437,
+          0.11438597544998567
+        ]
+      }
+    }
+  },
+  "buoy_transfer": {
+    "scope": "Queensland buoy archive, site identity unresolved, printed clock",
+    "status": "RESEARCH_ONLY",
+    "deployment_authorized": false,
+    "target": "Single reading strictly above the base-period 95th percentile at the forecast horizon",
+    "score_threshold": 0.5,
+    "feature_order": [
+      "log1p_fnu",
+      "log1p_change_30m",
+      "log1p_change_120m"
+    ],
+    "audit": {
+      "source_sha256": "2ab92aee865d4a891fcd0f32b18a38cf3c47bb69d5eae25a353b92231fe1c98a",
+      "raw_rows": 68158,
+      "distinct_timestamps": 67624,
+      "duplicate_timestamps": 531,
+      "rows_outside_splits": 5777,
+      "timestamp_basis": "Printed buoy clock with unconfirmed time zone and site identity",
+      "quality_code": "1020",
+      "history_slots": 13,
+      "slot_minutes": 10,
+      "cutoff_fnu": 9.985149999999999,
+      "cutoff_basis": "Inclusive 95th percentile of usable base slots",
+      "splits": {
+        "base": {
+          "start": "2023-12-01T00:00:00",
+          "end_exclusive": "2024-07-01T00:00:00",
+          "scheduled_slots": 30672,
+          "raw_rows": 25642,
+          "off_grid_rows": 0,
+          "duplicate_timestamps": 174,
+          "duplicate_rows_discarded": 348,
+          "blank_turbidity": 460,
+          "quality_held": 0,
+          "absent_slots": 5204,
+          "usable_slots": 24834,
+          "full_history": 21185,
+          "horizons": {
+            "30": {
+              "samples": 20893,
+              "positives": 956,
+              "unique_days": 179,
+              "missing_endpoints": 289,
+              "outside_split_endpoints": 3
+            },
+            "120": {
+              "samples": 20838,
+              "positives": 943,
+              "unique_days": 179,
+              "missing_endpoints": 335,
+              "outside_split_endpoints": 12
+            }
+          }
+        },
+        "adapt": {
+          "start": "2024-07-01T00:00:00",
+          "end_exclusive": "2024-11-01T00:00:00",
+          "scheduled_slots": 17712,
+          "raw_rows": 17680,
+          "off_grid_rows": 0,
+          "duplicate_timestamps": 121,
+          "duplicate_rows_discarded": 242,
+          "blank_turbidity": 910,
+          "quality_held": 0,
+          "absent_slots": 153,
+          "usable_slots": 16528,
+          "full_history": 14900,
+          "horizons": {
+            "30": {
+              "samples": 14770,
+              "positives": 1537,
+              "unique_days": 118,
+              "missing_endpoints": 130,
+              "outside_split_endpoints": 0
+            },
+            "120": {
+              "samples": 14749,
+              "positives": 1585,
+              "unique_days": 118,
+              "missing_endpoints": 151,
+              "outside_split_endpoints": 0
+            }
+          }
+        },
+        "forward": {
+          "start": "2024-11-01T00:00:00",
+          "end_exclusive": "2025-03-13T00:00:00",
+          "scheduled_slots": 19008,
+          "raw_rows": 19059,
+          "off_grid_rows": 0,
+          "duplicate_timestamps": 129,
+          "duplicate_rows_discarded": 258,
+          "blank_turbidity": 4977,
+          "quality_held": 0,
+          "absent_slots": 78,
+          "usable_slots": 13824,
+          "full_history": 11722,
+          "horizons": {
+            "30": {
+              "samples": 11573,
+              "positives": 2038,
+              "unique_days": 104,
+              "missing_endpoints": 149,
+              "outside_split_endpoints": 0
+            },
+            "120": {
+              "samples": 11479,
+              "positives": 2083,
+              "unique_days": 104,
+              "missing_endpoints": 243,
+              "outside_split_endpoints": 0
+            }
+          }
+        }
+      }
+    },
+    "forecasts_minutes": {
+      "30": {
+        "training_completed_at_utc": "2026-12-13T05:43:56.652281+00:00",
+        "architecture": [
+          3,
+          16,
+          16,
+          1
+        ],
+        "hidden_activation": "ReLU",
+        "seed": 42,
+        "optimizer": "full-batch Adam",
+        "learning_rate": 0.01,
+        "base": {
+          "trainable_parameters": 353,
+          "steps": 100,
+          "initial_loss": 0.7837302088737488,
+          "final_loss": 0.09450016915798187,
+          "minimum_gradient_norm": 0.003804994747042656,
+          "maximum_gradient_norm": 0.539201021194458,
+          "sha256": "021b9ae8940212d135a1cfffe5835200b9612acb152187b3421d2143922b806a"
+        },
+        "adapter": {
+          "trainable_parameters": 64,
+          "steps": 40,
+          "initial_loss": 0.1653931587934494,
+          "final_loss": 0.12663640081882477,
+          "minimum_gradient_norm": 0.009942155331373215,
+          "maximum_gradient_norm": 0.04019376263022423,
+          "rank": 2,
+          "scale": 2.0,
+          "sha256": "e97a2e686aa6471a306800b85df0659ba17a47f76da7005a026bf3d142c9490b"
+        },
+        "onnx": {
+          "sha256": "133eb8ffa59109debe1fd37362e2e8e76ec22da23057f4494f51eea2a1e99c06",
+          "opset": 18,
+          "samples": 11573,
+          "maximum_absolute_error": 1.2203597776760944e-07,
+          "tolerance": 1e-05,
+          "changed_classifications": 0,
+          "provider": "CPUExecutionProvider"
+        },
+        "packages": {
+          "torch": "2.9.1",
+          "onnx": "1.23.2",
+          "onnxruntime": "1.32.0",
+          "safetensors": "0.8.0",
+          "numpy": "2.5.5",
+          "scikit-learn": "1.9.1"
+        },
+        "forward_samples": 11573,
+        "constant_score_ap": 0.17609954203750108,
+        "metrics": {
+          "base": {
+            "average_precision": 0.8271680382881608,
+            "predicted_high": 1202,
+            "true_positive": 1078,
+            "false_positive": 124,
+            "false_negative": 960,
+            "precision": 0.8968386023294509,
+            "recall": 0.5289499509322866,
+            "rises_from_below_or_equal": 401,
+            "rises_detected": 23
+          },
+          "lora": {
+            "average_precision": 0.8632912087489683,
+            "predicted_high": 1868,
+            "true_positive": 1598,
+            "false_positive": 270,
+            "false_negative": 440,
+            "precision": 0.8554603854389722,
+            "recall": 0.7841020608439647,
+            "rises_from_below_or_equal": 401,
+            "rises_detected": 18
+          },
+          "logistic": {
+            "average_precision": 0.8499640252631533,
+            "predicted_high": 1558,
+            "true_positive": 1362,
+            "false_positive": 196,
+            "false_negative": 676,
+            "precision": 0.8741976893453145,
+            "recall": 0.6683022571148185,
+            "rises_from_below_or_equal": 401,
+            "rises_detected": 21
+          },
+          "persistence": {
+            "average_precision": 0.874277995030964,
+            "predicted_high": 2013,
+            "true_positive": 1637,
+            "false_positive": 376,
+            "false_negative": 401,
+            "precision": 0.8132141082960755,
+            "recall": 0.8032384690873405,
+            "rises_from_below_or_equal": 401,
+            "rises_detected": 0
+          }
+        },
+        "example": {
+          "observed_at": "2025-03-12T08:40:00",
+          "current_fnu": 5.023,
+          "lora_score": 0.0025195239577442408,
+          "observed_later_fnu": 5.037
+        }
+      },
+      "120": {
+        "training_completed_at_utc": "2026-12-13T05:43:57.295350+00:00",
+        "architecture": [
+          3,
+          16,
+          16,
+          1
+        ],
+        "hidden_activation": "ReLU",
+        "seed": 42,
+        "optimizer": "full-batch Adam",
+        "learning_rate": 0.01,
+        "base": {
+          "trainable_parameters": 353,
+          "steps": 100,
+          "initial_loss": 0.7882967591285706,
+          "final_loss": 0.09859413653612137,
+          "minimum_gradient_norm": 0.004080575425177813,
+          "maximum_gradient_norm": 0.5347490310668945,
+          "sha256": "ff1bde82f89bed49867060ff99c2e83b500ecf14dd868648fb0bab88ca5eaeaa"
+        },
+        "adapter": {
+          "trainable_parameters": 64,
+          "steps": 40,
+          "initial_loss": 0.2442903369665146,
+          "final_loss": 0.22959953546524048,
+          "minimum_gradient_norm": 0.004894521087408066,
+          "maximum_gradient_norm": 0.021947212517261505,
+          "rank": 2,
+          "scale": 2.0,
+          "sha256": "60179e9954cb962b7bbe23f48b82049a0275c56306e2a7425a1f9c57bbd19bee"
+        },
+        "onnx": {
+          "sha256": "dc650d83e95544be761925d6c13415f4052ba3465ea68d31f078249f0cd335f8",
+          "opset": 18,
+          "samples": 11479,
+          "maximum_absolute_error": 1.4901161193847656e-07,
+          "tolerance": 1e-05,
+          "changed_classifications": 0,
+          "provider": "CPUExecutionProvider"
+        },
+        "packages": {
+          "torch": "2.9.1",
+          "onnx": "1.23.2",
+          "onnxruntime": "1.32.0",
+          "safetensors": "0.8.0",
+          "numpy": "2.5.5",
+          "scikit-learn": "1.9.1"
+        },
+        "forward_samples": 11479,
+        "constant_score_ap": 0.18146179980834568,
+        "metrics": {
+          "base": {
+            "average_precision": 0.589401639367962,
+            "predicted_high": 736,
+            "true_positive": 544,
+            "false_positive": 192,
+            "false_negative": 1539,
+            "precision": 0.7391304347826086,
+            "recall": 0.26116178588574174,
+            "rises_from_below_or_equal": 1026,
+            "rises_detected": 1
+          },
+          "lora": {
+            "average_precision": 0.5884795236921342,
+            "predicted_high": 892,
+            "true_positive": 635,
+            "false_positive": 257,
+            "false_negative": 1448,
+            "precision": 0.7118834080717489,
+            "recall": 0.30484877580412867,
+            "rises_from_below_or_equal": 1026,
+            "rises_detected": 8
+          },
+          "logistic": {
+            "average_precision": 0.5822021844410542,
+            "predicted_high": 1092,
+            "true_positive": 712,
+            "false_positive": 380,
+            "false_negative": 1371,
+            "precision": 0.652014652014652,
+            "recall": 0.3418146903504561,
+            "rises_from_below_or_equal": 1026,
+            "rises_detected": 19
+          },
+          "persistence": {
+            "average_precision": 0.5890499779174984,
+            "predicted_high": 1984,
+            "true_positive": 1057,
+            "false_positive": 927,
+            "false_negative": 1026,
+            "precision": 0.5327620967741935,
+            "recall": 0.5074411905904945,
+            "rises_from_below_or_equal": 1026,
+            "rises_detected": 0
+          }
+        },
+        "example": {
+          "observed_at": "2025-03-12T08:40:00",
+          "current_fnu": 5.023,
+          "lora_score": 0.04141313210129738,
+          "observed_later_fnu": 4.959
+        }
+      }
+    }
+  },
+  "evidence_sha256": "315864cf4629383a76da3eaf27a2f511aa2b34e72d0a14baa80d84e914fa21ac",
+  "advisory": {
+    "status": "FALLBACK",
+    "focus": "flood_model",
+    "packet_sha256": "315864cf4629383a76da3eaf27a2f511aa2b34e72d0a14baa80d84e914fa21ac",
+    "reason": "OFFLINE",
+    "mode": "LOCAL_DEFAULT",
+    "network_called": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "authorized": false,
+  "dataset": "mastr1325",
+  "dataset_revision": "REPLACE_WITH_PINNED_RELEASE_OR_ARCHIVE_SHA256",
+  "dataset_license": "CC-BY-4.0",
+  "checkpoint": "nvidia/segformer-b0-finetuned-ade-512-512",
+  "checkpoint_revision": "489d5cd81a0b59fab9b7ea758d3548ebe99677da",
+  "evidence_tier": "exploratory_learnability",
+  "intended_use": "noncommercial_public_research_segmentation_learnability",
+  "approved_by": "REPLACE_WITH_DECISION_OWNER",
+  "approved_at": "YYYY-MM-DDTHH:MM:SS+00:00",
+  "decision_required": {
+    "accept_nvidia_noncommercial_research_or_evaluation_terms": false,
+    "accept_ade20k_and_imagenet_pretraining_provenance_for_this_thesis_run": false,
+    "accept_no_generalization_claim_ceiling": false,
+    "confirm_no_product_or_commercial_use_of_resulting_derivative": false
+  }
+}

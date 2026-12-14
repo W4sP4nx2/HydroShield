@@ -1,0 +1,92 @@
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+configs/token_registry.json
+*.sqlite3
+
+# Python environment
+.venv/
+.venv-edge/
+.venv-test/
+venv/
+*.egg-info/
+build/
+dist/
+*.so
+.pycache/
+__pycache__/
+*.pyc
+
+# Data and logs (sensitive data should not be tracked)
+/data/*
+!/data/.gitkeep
+!/data/manifest.example.csv
+/models/
+artifacts/
+logs/
+*.log
+*.tmp
+*.trace
+
+# Generated files
+*.pid
+*.swp
+*~
+.DS_Store
+
+# IDE settings
+.idea/
+.vscode/
+*.vscode
+
+# Node modules (if applicable)
+node_modules/
+npm-debug.log*
+
+# AuraKit Security Rule CONV-001: Never commit .env without proper .gitignore
+# This file is intentionally excluded from version control for sensitive data.
+# Follow the rule: Always add .env to .gitignore immediately after creating repo
+
+# Keep local experiments, reviewers' records, secrets and reports off GitHub.
+.env.*
+.aura/
+.uv-cache/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage*
+/HydroShield-controlled/
+/HydroShield-data/
+/HydroShield-PDF/
+/outputs/
+/pdf/
+/tmp/
+/frontend/demo/HydroShield-product-demo.html
+/docs/research/verapdf-report.json
+/docs/research/evidence/implementation_test_receipt.json
+*.pdf
+*.orig
+*.bak
+*.db
+*.sqlite*
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+*.tif
+*.tiff
+*.tar*
+*.zip
+*.pem
+*.key
+*.p12
+*.npz
+*.npy
+*.routing-key
+*.parquet
+*.bin
+.ipynb_checkpoints/
+.venv-*/

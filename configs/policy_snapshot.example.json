@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "policies": [
+    {
+      "policy_id": "example-sop",
+      "basin_id": "basin-1",
+      "jurisdiction": "utility-1",
+      "revision": "example-not-approved",
+      "effective_from_utc": "2026-01-01T00:00:00Z",
+      "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "source_uri": "REPLACE_WITH_APPROVED_POLICY_SOURCE",
+      "approved_by": "REPLACE_WITH_POLICY_OWNER",
+      "allowed_actions": [
+        "Inspect the station."
+      ]
+    }
+  ]
+}

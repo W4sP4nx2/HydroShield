@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "review_id": "FRESH-distinct-2",
+  "matched_cohort_sha256": "47da764b702c41b8e90fc29765fd6058f9cc095e52b3c8a0303c4b0d6e0cfda8",
+  "source_evidence_sha256": "587022fa3501cbfbe676aae2e6ae1166cb3547f2625db1f489a4fa2d87c95db4",
+  "below": {
+    "second_reading": {"observed_at_utc": "2026-11-05T02:00:00Z", "value_ntu": 26, "quality_status": "valid"},
+    "rule_evaluated_at_utc": "2026-11-05T02:01:00Z",
+    "operator_decided_at_utc": "2026-11-05T02:04:00Z",
+    "operator_id": "demo-duty-operator",
+    "operator_decision": "REQUEST_MANUAL_VERIFICATION"
+  },
+  "above": {
+    "second_reading": {"observed_at_utc": "2026-11-05T02:00:00Z", "value_ntu": 34, "quality_status": "valid"},
+    "rule_evaluated_at_utc": "2026-11-05T02:01:00Z",
+    "operator_decided_at_utc": "2026-11-05T02:04:00Z",
+    "operator_id": "demo-duty-operator",
+    "operator_decision": "ACKNOWLEDGE_SUSTAINED_REVIEW"
+  }
+}

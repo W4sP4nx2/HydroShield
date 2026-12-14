@@ -1,0 +1,67 @@
+version: 1
+
+base_required:
+  - record_id
+  - source_kind
+  - basin_id
+  - jurisdiction
+  - station_id
+  - observed_at_utc
+  - source_revision
+  - quality_status
+
+time_contract:
+  format: ISO-8601
+  timezone: explicit offset or Z required
+  join_window_minutes: 30
+
+sources:
+  camera:
+    required: [camera_id, frame_sha256, model_revision, mask_artifact_sha256, decision_status]
+    stored_in_case: record references and artifact hashes only
+  iot:
+    required: [sensor_id, measurement_name, value, unit, calibration_revision]
+    minimum_measurements: [turbidity, ph, chlorine_residual, pressure]
+  scada:
+    required: [asset_id, tag_name, value, value_type, unit, historian_revision]
+    access: read-only historian export
+    minimum_measurements: [tank_level, flow, pump_state]
+  climate:
+    required: [provider, variable, value, unit, dataset_revision, event_status, decision_basis]
+    minimum_measurements: [rainfall, drought_index, river_level]
+  laboratory:
+    required:
+      - sample_id
+      - laboratory_id
+      - analyte
+      - result_value
+      - result_unit
+      - method_id
+      - detection_limit
+      - qualifier
+      - interpretation
+      - decision_basis
+      - collected_at_utc
+      - reported_at_utc
+
+policies:
+  required:
+    - policy_id
+    - basin_id
+    - jurisdiction
+    - revision
+    - effective_from_utc
+    - content_sha256
+    - source_uri
+    - approved_by
+    - allowed_actions_json
+  retrieval_rule: effective policy and exact basin/jurisdiction scope before vector search
+
+prohibited:
+  - infer contaminant identity from a camera frame
+  - treat turbidity as confirmed contamination
+  - trigger a case from laboratory record presence without an explicit abnormal interpretation and decision basis
+  - trigger flood context from an ordinary climate observation without an explicit event status and decision basis
+  - mix source streams into one training table without a separately approved mission
+  - let model output authorize medical, public-health, or plant-control action
+  - store raw measurements or secrets in the context ledger

@@ -1,0 +1,36 @@
+version: 1
+
+native:
+  canonical_repository: https://github.com/withnative/native
+  requested_repository: https://github.com/W4sP4nx2/native
+  pinned_commit: 94352f9d90e62720e23c66269e2fe663f205e1c7
+  license: AGPL-3.0-only
+  integration: external local MCP process over stdio
+  storage: persistent local SQLite database outside the source checkout
+  role:
+    - revision-linked case receipts
+    - policy metadata and approval records
+    - dataset and model lineage links
+    - human disposition and release decisions
+  excluded:
+    - raw camera frames or masks
+    - raw IoT or SCADA values
+    - raw laboratory results
+    - credentials or secrets
+    - vector embeddings
+    - plant-control commands
+
+rag:
+  vector_index: embedded Qdrant
+  source_text: approved policy corpus
+  prefilter: [jurisdiction, basin_id]
+  ledger_projection: Native receives references and gate receipts after both evidence stages.
+
+deployment_boundary:
+  current_public_capability: SQLite reference node plus MCP-over-stdio
+  not_claimed:
+    - hosted HTTP service
+    - browser workbench
+    - multi-user team deployment
+    - Native as a vector database
+  required_review: Confirm AGPL obligations before distribution or network service deployment.

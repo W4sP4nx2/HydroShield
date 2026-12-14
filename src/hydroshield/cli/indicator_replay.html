@@ -1,0 +1,123 @@
+<template id="colmslie-indicator-panel">
+  <article class="panel" id="colmslie-replay" aria-labelledby="colmslie-indicator-title">
+    <style>
+      #colmslie-replay { margin-top:16px; }
+      #colmslie-replay-controls { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }
+      #colmslie-replay-controls label { margin:0; }
+      #colmslie-replay-controls select { display:block; width:auto; min-width:8rem; margin-top:5px; }
+      #colmslie-windows { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr)); gap:12px; }
+      #colmslie-windows .pill { align-self:flex-start; }
+      #colmslie-windows h3 { margin:0; font-size:1rem; }
+      #colmslie-windows strong { margin-top:4px; font-size:1.5rem; }
+      #colmslie-windows article.stat { overflow-wrap:anywhere; }
+      #colmslie-replay-next { margin:13px 0 0; }
+    </style>
+    <div class="panel-heading">
+      <h2 id="colmslie-indicator-title">Turbidity checks</h2>
+      <span class="pill neutral">Historical replay</span>
+    </div>
+    <p class="muted">Queensland buoy · 29 Jan–4 Feb 2024 · site and time zone unconfirmed</p>
+    <div id="colmslie-replay-controls">
+      <label>Replay day <select id="colmslie-replay-day"></select></label>
+      <label>Check time <select id="colmslie-replay-time"></select></label>
+    </div>
+    <div id="colmslie-windows" aria-live="polite">
+      <article class="stat" aria-labelledby="colmslie-short-label" data-colmslie-window>
+        <h3 id="colmslie-short-label">30-minute reading</h3>
+        <span class="pill neutral" data-status></span>
+        <strong data-reading></strong>
+        <span data-threshold></span>
+        <span data-coverage></span>
+        <span data-observed></span>
+      </article>
+      <article class="stat" aria-labelledby="colmslie-long-label" data-colmslie-window>
+        <h3 id="colmslie-long-label">Two-hour change</h3>
+        <span class="pill neutral" data-status></span>
+        <strong data-change></strong>
+        <span data-change-basis>First to last scheduled reading</span>
+        <span data-reading></span>
+        <span data-threshold></span>
+        <span data-coverage></span>
+        <span data-observed></span>
+      </article>
+    </div>
+    <p id="colmslie-replay-next" class="muted"></p>
+  </article>
+</template>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('colmslie-indicator-data').textContent);
+  const [short, long] = data.cadences;
+  const panel = document.getElementById('colmslie-indicator-panel');
+  document.getElementById('overview-research-content').append(panel.content.cloneNode(true));
+  const day = document.getElementById('colmslie-replay-day');
+  const time = document.getElementById('colmslie-replay-time');
+  const next = document.getElementById('colmslie-replay-next');
+  const [readingCard, changeCard] = document.querySelectorAll('[data-colmslie-window]');
+  const days = new Map();
+  const clock = (stamp) => stamp.slice(5, 16).replace('T', ' ');
+  const signed = (value) => (value > 0 ? '+' : '') + value.toFixed(3);
+
+  for (const window of short.windows) {
+    const date = window.start.slice(0, 10);
+    if (!days.has(date)) days.set(date, []);
+    days.get(date).push(window);
+  }
+  for (const date of days.keys()) day.add(new Option(date, date));
+  day.selectedIndex = day.options.length - 1;
+
+  function renderCard(card, cadence, window) {
+    const status = window?.status ?? 'pending';
+    const statusText = {
+      complete: ['Complete', 'teal'],
+      partial: ['Missing readings', 'amber'],
+      unavailable: ['No usable readings', 'amber'],
+      pending: ['Awaiting first check', 'neutral'],
+    };
+    const badge = card.querySelector('[data-status]');
+    badge.textContent = statusText[status][0];
+    badge.className = 'pill ' + statusText[status][1];
+    const reading = window?.latest_reading;
+    const change = card.querySelector('[data-change]');
+    const value = reading ? reading.value.toFixed(3) + ' ' + data.unit : 'Reading unavailable';
+    card.querySelector('[data-reading]').textContent = change && reading ? 'Latest reading ' + value : value;
+    const distance = reading ? ' · ' + signed(reading.distance_from_threshold) + ' ' + data.unit + ' from threshold' : '';
+    card.querySelector('[data-threshold]').textContent = data.threshold.toFixed(3) + ' ' + data.unit + ' replay threshold' + distance;
+    card.querySelector('[data-coverage]').textContent = window
+      ? window.usable_slots + '/' + cadence.slots_per_window + ' usable slots · checked ' + clock(window.check_at)
+      : cadence.slots_per_window + ' slots planned per check';
+    card.querySelector('[data-observed]').textContent = reading
+      ? 'Observed ' + clock(reading.observed_at) + ' · ' + reading.age_seconds / 60 + ' min old at check'
+      : '';
+    if (change) {
+      const delta = window?.first_to_last_change;
+      change.textContent = delta == null ? 'Change estimate unavailable' : signed(delta) + ' ' + data.unit;
+      card.querySelector('[data-change-basis]').hidden = delta == null;
+    }
+  }
+
+  function render() {
+    const selected = days.get(day.value)[time.selectedIndex];
+    const nextLong = long.windows.findIndex((window) => window.check_at > selected.check_at);
+    const previousLong = nextLong < 0 ? long.windows.at(-1) : long.windows[nextLong - 1];
+    renderCard(readingCard, short, selected);
+    renderCard(changeCard, long, previousLong);
+    const later = long.windows[nextLong];
+    next.textContent = later ? 'Next two-hour replay check ' + clock(later.check_at) : 'Final two-hour check in this archive';
+  }
+
+  function setTimes(index) {
+    const windows = days.get(day.value);
+    time.replaceChildren(...windows.map(({ check_at: end }) => {
+      const label = end.slice(0, 10) === day.value ? end.slice(11, 16) : '00:00 next day';
+      return new Option(label, end);
+    }));
+    time.selectedIndex = Math.min(index, windows.length - 1);
+    render();
+  }
+
+  day.addEventListener('change', () => setTimes(time.selectedIndex));
+  time.addEventListener('change', render);
+  setTimes(days.get(day.value).length - 1);
+})();
+</script>

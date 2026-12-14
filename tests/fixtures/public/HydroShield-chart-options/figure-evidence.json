@@ -1,0 +1,5515 @@
+{
+  "source_sha256": {
+    "colmslie": "2ab92aee865d4a891fcd0f32b18a38cf3c47bb69d5eae25a353b92231fe1c98a",
+    "existing_workflow": "4bf63a8fe690394957265d962a386830d6d9258dfecfbcc0bf0b3b06ec369e51",
+    "hydroshield": "d796ebc82542d83f18e53d68b53d1340d55c381ec98b3c235f3bf9c6bd52d66e",
+    "split_preview": "f2a97b3907d9fc388150119b2a0b54b8f81babebfdbcc7231e5296a86a1e3192",
+    "lakeice_baselines": "baf98ab0e7916849cc35a4506ec516232814850b1d3f8e296d6deb32c2a55f47",
+    "lakeice_ade20k_reference": "83961efdcc095e67088e85858c41184ad3866ed33f343281460ab74bb785dd92"
+  },
+  "colmslie_daily": [
+    {
+      "source_date": "2024-01-29",
+      "scheduled_slots": 144,
+      "usable_slots": 139,
+      "usable_readings_above_threshold": 4,
+      "candidate_episodes_qualified": 1,
+      "median_fnu": 3.356,
+      "min_fnu": 1.907,
+      "max_fnu": 7.067
+    },
+    {
+      "source_date": "2024-01-30",
+      "scheduled_slots": 144,
+      "usable_slots": 62,
+      "usable_readings_above_threshold": 5,
+      "candidate_episodes_qualified": 2,
+      "median_fnu": 3.023,
+      "min_fnu": 2.13,
+      "max_fnu": 7.481
+    },
+    {
+      "source_date": "2024-01-31",
+      "scheduled_slots": 144,
+      "usable_slots": 36,
+      "usable_readings_above_threshold": 32,
+      "candidate_episodes_qualified": 4,
+      "median_fnu": 6.429,
+      "min_fnu": 5.556,
+      "max_fnu": 7.981
+    },
+    {
+      "source_date": "2024-02-01",
+      "scheduled_slots": 144,
+      "usable_slots": 142,
+      "usable_readings_above_threshold": 25,
+      "candidate_episodes_qualified": 2,
+      "median_fnu": 4.635,
+      "min_fnu": 3.325,
+      "max_fnu": 7.99
+    },
+    {
+      "source_date": "2024-02-02",
+      "scheduled_slots": 144,
+      "usable_slots": 143,
+      "usable_readings_above_threshold": 0,
+      "candidate_episodes_qualified": 0,
+      "median_fnu": 3.523,
+      "min_fnu": 2.761,
+      "max_fnu": 4.88
+    },
+    {
+      "source_date": "2024-02-03",
+      "scheduled_slots": 144,
+      "usable_slots": 140,
+      "usable_readings_above_threshold": 1,
+      "candidate_episodes_qualified": 0,
+      "median_fnu": 3.4825,
+      "min_fnu": 2.803,
+      "max_fnu": 6.463
+    },
+    {
+      "source_date": "2024-02-04",
+      "scheduled_slots": 144,
+      "usable_slots": 142,
+      "usable_readings_above_threshold": 1,
+      "candidate_episodes_qualified": 0,
+      "median_fnu": 3.319,
+      "min_fnu": 2.713,
+      "max_fnu": 7.101
+    }
+  ],
+  "colmslie_threshold_fnu": 5.73395,
+  "colmslie_replay": {
+    "scheduled_slots": 1008,
+    "slot_counts": {
+      "usable": 804,
+      "blank_turbidity": 198,
+      "conflicting_timestamp": 6
+    },
+    "usable_slot_fraction": 0.7976190476190477,
+    "required_readings": 2,
+    "window_counts": {
+      "complete_no_exceedance": 712,
+      "incomplete": 224,
+      "qualifying": 53,
+      "complete_partial_exceedance": 18
+    },
+    "candidate_episode_count": 9,
+    "candidate_episodes": [
+      {
+        "first_exceedance": "2024-01-29T10:00:00",
+        "qualified_at": "2024-01-29T10:10:00",
+        "last_qualified_at": "2024-01-29T10:10:00",
+        "qualifying_windows": 1
+      },
+      {
+        "first_exceedance": "2024-01-30T09:00:00",
+        "qualified_at": "2024-01-30T09:10:00",
+        "last_qualified_at": "2024-01-30T09:10:00",
+        "qualifying_windows": 1
+      },
+      {
+        "first_exceedance": "2024-01-30T11:20:00",
+        "qualified_at": "2024-01-30T11:30:00",
+        "last_qualified_at": "2024-01-30T11:30:00",
+        "qualifying_windows": 1
+      },
+      {
+        "first_exceedance": "2024-01-31T15:40:00",
+        "qualified_at": "2024-01-31T15:50:00",
+        "last_qualified_at": "2024-01-31T16:20:00",
+        "qualifying_windows": 4
+      },
+      {
+        "first_exceedance": "2024-01-31T17:20:00",
+        "qualified_at": "2024-01-31T17:30:00",
+        "last_qualified_at": "2024-01-31T18:30:00",
+        "qualifying_windows": 7
+      },
+      {
+        "first_exceedance": "2024-01-31T18:50:00",
+        "qualified_at": "2024-01-31T19:00:00",
+        "last_qualified_at": "2024-01-31T19:00:00",
+        "qualifying_windows": 1
+      },
+      {
+        "first_exceedance": "2024-01-31T21:10:00",
+        "qualified_at": "2024-01-31T21:20:00",
+        "last_qualified_at": "2024-02-01T01:30:00",
+        "qualifying_windows": 26
+      },
+      {
+        "first_exceedance": "2024-02-01T04:10:00",
+        "qualified_at": "2024-02-01T04:20:00",
+        "last_qualified_at": "2024-02-01T04:20:00",
+        "qualifying_windows": 1
+      },
+      {
+        "first_exceedance": "2024-02-01T04:40:00",
+        "qualified_at": "2024-02-01T04:50:00",
+        "last_qualified_at": "2024-02-01T06:30:00",
+        "qualifying_windows": 11
+      }
+    ],
+    "raw_reading_rows": 1015,
+    "repeated_timestamps": 7
+  },
+  "colmslie_review_checks": {
+    "timestamp_basis": "source clock as printed; timezone unconfirmed",
+    "unit": "FNU",
+    "cadences": [
+      {
+        "duration_minutes": 30.0,
+        "slots_per_window": 3,
+        "trailing_slots_outside_full_windows": 0,
+        "window_counts": {
+          "complete": 254,
+          "partial": 23,
+          "unavailable": 59
+        },
+        "windows": [
+          {
+            "start": "2024-01-29T00:00:00",
+            "check_at": "2024-01-29T00:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T00:20:00",
+              "value": 3.278,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.45595
+            },
+            "first_to_last_change": -0.24299999999999988
+          },
+          {
+            "start": "2024-01-29T00:30:00",
+            "check_at": "2024-01-29T01:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T00:50:00",
+              "value": 3.433,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3009500000000003
+            },
+            "first_to_last_change": 0.19299999999999962
+          },
+          {
+            "start": "2024-01-29T01:00:00",
+            "check_at": "2024-01-29T01:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T01:20:00",
+              "value": 3.356,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3779500000000002
+            },
+            "first_to_last_change": 0.30799999999999983
+          },
+          {
+            "start": "2024-01-29T01:30:00",
+            "check_at": "2024-01-29T02:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T01:50:00",
+              "value": 3.258,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.47595
+            },
+            "first_to_last_change": 0.08899999999999997
+          },
+          {
+            "start": "2024-01-29T02:00:00",
+            "check_at": "2024-01-29T02:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T02:20:00",
+              "value": 3.106,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.6279500000000002
+            },
+            "first_to_last_change": -0.06600000000000028
+          },
+          {
+            "start": "2024-01-29T02:30:00",
+            "check_at": "2024-01-29T03:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T02:50:00",
+              "value": 5.328,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.4059499999999998
+            },
+            "first_to_last_change": 1.8360000000000003
+          },
+          {
+            "start": "2024-01-29T03:00:00",
+            "check_at": "2024-01-29T03:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T03:20:00",
+              "value": 3.258,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.47595
+            },
+            "first_to_last_change": -1.1219999999999999
+          },
+          {
+            "start": "2024-01-29T03:30:00",
+            "check_at": "2024-01-29T04:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T03:50:00",
+              "value": 3.28,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4539500000000003
+            },
+            "first_to_last_change": -0.07100000000000017
+          },
+          {
+            "start": "2024-01-29T04:00:00",
+            "check_at": "2024-01-29T04:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T04:20:00",
+              "value": 2.695,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.0389500000000003
+            },
+            "first_to_last_change": -0.1160000000000001
+          },
+          {
+            "start": "2024-01-29T04:30:00",
+            "check_at": "2024-01-29T05:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T04:50:00",
+              "value": 3.625,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.10895
+            },
+            "first_to_last_change": 0.1339999999999999
+          },
+          {
+            "start": "2024-01-29T05:00:00",
+            "check_at": "2024-01-29T05:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-29T05:10:00",
+              "value": 3.159,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.5749500000000003
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T05:30:00",
+            "check_at": "2024-01-29T06:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-29T05:50:00",
+              "value": 3.761,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.97295
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T06:00:00",
+            "check_at": "2024-01-29T06:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T06:20:00",
+              "value": 3.1,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.63395
+            },
+            "first_to_last_change": -0.21599999999999975
+          },
+          {
+            "start": "2024-01-29T06:30:00",
+            "check_at": "2024-01-29T07:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T06:50:00",
+              "value": 3.606,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1279500000000002
+            },
+            "first_to_last_change": -0.48599999999999977
+          },
+          {
+            "start": "2024-01-29T07:00:00",
+            "check_at": "2024-01-29T07:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T07:20:00",
+              "value": 3.239,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4949500000000002
+            },
+            "first_to_last_change": -0.19799999999999995
+          },
+          {
+            "start": "2024-01-29T07:30:00",
+            "check_at": "2024-01-29T08:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T07:50:00",
+              "value": 3.36,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3739500000000002
+            },
+            "first_to_last_change": 0.552
+          },
+          {
+            "start": "2024-01-29T08:00:00",
+            "check_at": "2024-01-29T08:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T08:20:00",
+              "value": 3.547,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.18695
+            },
+            "first_to_last_change": -0.6869999999999998
+          },
+          {
+            "start": "2024-01-29T08:30:00",
+            "check_at": "2024-01-29T09:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T08:50:00",
+              "value": 3.743,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9909500000000002
+            },
+            "first_to_last_change": -0.5489999999999999
+          },
+          {
+            "start": "2024-01-29T09:00:00",
+            "check_at": "2024-01-29T09:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T09:20:00",
+              "value": 4.023,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.7109500000000004
+            },
+            "first_to_last_change": 0.3819999999999997
+          },
+          {
+            "start": "2024-01-29T09:30:00",
+            "check_at": "2024-01-29T10:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-29T09:40:00",
+              "value": 5.129,
+              "age_seconds": 1200,
+              "distance_from_threshold": -0.6049500000000005
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T10:00:00",
+            "check_at": "2024-01-29T10:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T10:20:00",
+              "value": 4.954,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.7799500000000004
+            },
+            "first_to_last_change": -2.1130000000000004
+          },
+          {
+            "start": "2024-01-29T10:30:00",
+            "check_at": "2024-01-29T11:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T10:50:00",
+              "value": 5.046,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.6879499999999998
+            },
+            "first_to_last_change": 1.4840000000000004
+          },
+          {
+            "start": "2024-01-29T11:00:00",
+            "check_at": "2024-01-29T11:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T11:20:00",
+              "value": 4.11,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.6239499999999998
+            },
+            "first_to_last_change": -0.32099999999999973
+          },
+          {
+            "start": "2024-01-29T11:30:00",
+            "check_at": "2024-01-29T12:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T11:50:00",
+              "value": 3.541,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.19295
+            },
+            "first_to_last_change": 0.15700000000000003
+          },
+          {
+            "start": "2024-01-29T12:00:00",
+            "check_at": "2024-01-29T12:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T12:20:00",
+              "value": 3.749,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.98495
+            },
+            "first_to_last_change": 0.14900000000000002
+          },
+          {
+            "start": "2024-01-29T12:30:00",
+            "check_at": "2024-01-29T13:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T12:50:00",
+              "value": 3.911,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.82295
+            },
+            "first_to_last_change": -2.251
+          },
+          {
+            "start": "2024-01-29T13:00:00",
+            "check_at": "2024-01-29T13:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T13:20:00",
+              "value": 3.456,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.27795
+            },
+            "first_to_last_change": 0.3460000000000001
+          },
+          {
+            "start": "2024-01-29T13:30:00",
+            "check_at": "2024-01-29T14:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T13:50:00",
+              "value": 3.833,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.90095
+            },
+            "first_to_last_change": 0.2650000000000001
+          },
+          {
+            "start": "2024-01-29T14:00:00",
+            "check_at": "2024-01-29T14:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T14:20:00",
+              "value": 3.392,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.34195
+            },
+            "first_to_last_change": -0.28500000000000014
+          },
+          {
+            "start": "2024-01-29T14:30:00",
+            "check_at": "2024-01-29T15:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T14:50:00",
+              "value": 3.733,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.00095
+            },
+            "first_to_last_change": -0.22799999999999976
+          },
+          {
+            "start": "2024-01-29T15:00:00",
+            "check_at": "2024-01-29T15:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T15:20:00",
+              "value": 3.077,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.65695
+            },
+            "first_to_last_change": -0.5260000000000002
+          },
+          {
+            "start": "2024-01-29T15:30:00",
+            "check_at": "2024-01-29T16:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T15:50:00",
+              "value": 2.94,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.79395
+            },
+            "first_to_last_change": -0.09600000000000009
+          },
+          {
+            "start": "2024-01-29T16:00:00",
+            "check_at": "2024-01-29T16:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T16:20:00",
+              "value": 3.616,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.11795
+            },
+            "first_to_last_change": 0.6299999999999999
+          },
+          {
+            "start": "2024-01-29T16:30:00",
+            "check_at": "2024-01-29T17:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T16:50:00",
+              "value": 3.324,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4099500000000003
+            },
+            "first_to_last_change": 0.2969999999999997
+          },
+          {
+            "start": "2024-01-29T17:00:00",
+            "check_at": "2024-01-29T17:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T17:20:00",
+              "value": 2.607,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.12695
+            },
+            "first_to_last_change": -0.6629999999999998
+          },
+          {
+            "start": "2024-01-29T17:30:00",
+            "check_at": "2024-01-29T18:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T17:50:00",
+              "value": 3.996,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.73795
+            },
+            "first_to_last_change": 1.0870000000000002
+          },
+          {
+            "start": "2024-01-29T18:00:00",
+            "check_at": "2024-01-29T18:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T18:20:00",
+              "value": 3.102,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.6319500000000002
+            },
+            "first_to_last_change": -0.121
+          },
+          {
+            "start": "2024-01-29T18:30:00",
+            "check_at": "2024-01-29T19:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-29T18:50:00",
+              "value": 6.296,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.5620500000000002
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T19:00:00",
+            "check_at": "2024-01-29T19:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T19:20:00",
+              "value": 4.838,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.89595
+            },
+            "first_to_last_change": 0.8250000000000002
+          },
+          {
+            "start": "2024-01-29T19:30:00",
+            "check_at": "2024-01-29T20:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T19:50:00",
+              "value": 2.211,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.5229500000000002
+            },
+            "first_to_last_change": -0.1120000000000001
+          },
+          {
+            "start": "2024-01-29T20:00:00",
+            "check_at": "2024-01-29T20:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-29T20:20:00",
+              "value": 2.541,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.19295
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T20:30:00",
+            "check_at": "2024-01-29T21:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T20:50:00",
+              "value": 2.605,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.12895
+            },
+            "first_to_last_change": 0.14400000000000013
+          },
+          {
+            "start": "2024-01-29T21:00:00",
+            "check_at": "2024-01-29T21:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T21:20:00",
+              "value": 3.06,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.67395
+            },
+            "first_to_last_change": 0.2250000000000001
+          },
+          {
+            "start": "2024-01-29T21:30:00",
+            "check_at": "2024-01-29T22:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T21:50:00",
+              "value": 3.35,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.38395
+            },
+            "first_to_last_change": 0.46799999999999997
+          },
+          {
+            "start": "2024-01-29T22:00:00",
+            "check_at": "2024-01-29T22:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T22:20:00",
+              "value": 3.022,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.7119500000000003
+            },
+            "first_to_last_change": 0.009999999999999787
+          },
+          {
+            "start": "2024-01-29T22:30:00",
+            "check_at": "2024-01-29T23:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T22:50:00",
+              "value": 2.816,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.9179500000000003
+            },
+            "first_to_last_change": -0.1280000000000001
+          },
+          {
+            "start": "2024-01-29T23:00:00",
+            "check_at": "2024-01-29T23:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T23:20:00",
+              "value": 2.863,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.87095
+            },
+            "first_to_last_change": 0.03200000000000003
+          },
+          {
+            "start": "2024-01-29T23:30:00",
+            "check_at": "2024-01-30T00:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-29T23:50:00",
+              "value": 3.06,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.67395
+            },
+            "first_to_last_change": -0.2869999999999999
+          },
+          {
+            "start": "2024-01-30T00:00:00",
+            "check_at": "2024-01-30T00:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T00:20:00",
+              "value": 3.19,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.54395
+            },
+            "first_to_last_change": 0.09200000000000008
+          },
+          {
+            "start": "2024-01-30T00:30:00",
+            "check_at": "2024-01-30T01:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T00:50:00",
+              "value": 3.057,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.67695
+            },
+            "first_to_last_change": -0.14000000000000012
+          },
+          {
+            "start": "2024-01-30T01:00:00",
+            "check_at": "2024-01-30T01:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T01:20:00",
+              "value": 3.243,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.49095
+            },
+            "first_to_last_change": -0.026000000000000245
+          },
+          {
+            "start": "2024-01-30T01:30:00",
+            "check_at": "2024-01-30T02:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T01:50:00",
+              "value": 2.95,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.78395
+            },
+            "first_to_last_change": -0.07299999999999995
+          },
+          {
+            "start": "2024-01-30T02:00:00",
+            "check_at": "2024-01-30T02:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T02:20:00",
+              "value": 3.348,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3859500000000002
+            },
+            "first_to_last_change": 0.19899999999999984
+          },
+          {
+            "start": "2024-01-30T02:30:00",
+            "check_at": "2024-01-30T03:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T02:50:00",
+              "value": 2.821,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.91295
+            },
+            "first_to_last_change": -0.129
+          },
+          {
+            "start": "2024-01-30T03:00:00",
+            "check_at": "2024-01-30T03:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T03:20:00",
+              "value": 2.971,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.76295
+            },
+            "first_to_last_change": -0.052000000000000046
+          },
+          {
+            "start": "2024-01-30T03:30:00",
+            "check_at": "2024-01-30T04:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T03:50:00",
+              "value": 3.093,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.64095
+            },
+            "first_to_last_change": -0.020000000000000018
+          },
+          {
+            "start": "2024-01-30T04:00:00",
+            "check_at": "2024-01-30T04:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T04:20:00",
+              "value": 2.811,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.92295
+            },
+            "first_to_last_change": -0.24299999999999988
+          },
+          {
+            "start": "2024-01-30T04:30:00",
+            "check_at": "2024-01-30T05:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T04:50:00",
+              "value": 3.047,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.68695
+            },
+            "first_to_last_change": 0.25500000000000034
+          },
+          {
+            "start": "2024-01-30T05:00:00",
+            "check_at": "2024-01-30T05:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T05:20:00",
+              "value": 2.503,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.23095
+            },
+            "first_to_last_change": -0.254
+          },
+          {
+            "start": "2024-01-30T05:30:00",
+            "check_at": "2024-01-30T06:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T05:50:00",
+              "value": 2.711,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.0229500000000002
+            },
+            "first_to_last_change": 0.06800000000000006
+          },
+          {
+            "start": "2024-01-30T06:00:00",
+            "check_at": "2024-01-30T06:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T06:20:00",
+              "value": 2.925,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.8089500000000003
+            },
+            "first_to_last_change": 0.1769999999999996
+          },
+          {
+            "start": "2024-01-30T06:30:00",
+            "check_at": "2024-01-30T07:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T06:50:00",
+              "value": 2.715,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.0189500000000002
+            },
+            "first_to_last_change": -0.20599999999999996
+          },
+          {
+            "start": "2024-01-30T07:00:00",
+            "check_at": "2024-01-30T07:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T07:20:00",
+              "value": 2.428,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.30595
+            },
+            "first_to_last_change": 0.01399999999999979
+          },
+          {
+            "start": "2024-01-30T07:30:00",
+            "check_at": "2024-01-30T08:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T07:50:00",
+              "value": 2.598,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.1359500000000002
+            },
+            "first_to_last_change": 0.25
+          },
+          {
+            "start": "2024-01-30T08:00:00",
+            "check_at": "2024-01-30T08:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T08:20:00",
+              "value": 2.164,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.56995
+            },
+            "first_to_last_change": -0.7879999999999998
+          },
+          {
+            "start": "2024-01-30T08:30:00",
+            "check_at": "2024-01-30T09:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T08:50:00",
+              "value": 3.967,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.76695
+            },
+            "first_to_last_change": 1.7600000000000002
+          },
+          {
+            "start": "2024-01-30T09:00:00",
+            "check_at": "2024-01-30T09:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T09:20:00",
+              "value": 4.144,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.58995
+            },
+            "first_to_last_change": -2.226
+          },
+          {
+            "start": "2024-01-30T09:30:00",
+            "check_at": "2024-01-30T10:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-30T09:40:00",
+              "value": 4.97,
+              "age_seconds": 1200,
+              "distance_from_threshold": -0.7639500000000004
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T10:00:00",
+            "check_at": "2024-01-30T10:30:00",
+            "status": "partial",
+            "usable_slots": 1,
+            "latest_reading": {
+              "observed_at": "2024-01-30T10:00:00",
+              "value": 7.145,
+              "age_seconds": 1800,
+              "distance_from_threshold": 1.4110499999999995
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T10:30:00",
+            "check_at": "2024-01-30T11:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T11:00:00",
+            "check_at": "2024-01-30T11:30:00",
+            "status": "partial",
+            "usable_slots": 1,
+            "latest_reading": {
+              "observed_at": "2024-01-30T11:20:00",
+              "value": 6.573,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.8390500000000003
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T11:30:00",
+            "check_at": "2024-01-30T12:00:00",
+            "status": "partial",
+            "usable_slots": 1,
+            "latest_reading": {
+              "observed_at": "2024-01-30T11:30:00",
+              "value": 7.481,
+              "age_seconds": 1800,
+              "distance_from_threshold": 1.7470499999999998
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T12:00:00",
+            "check_at": "2024-01-30T12:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T12:30:00",
+            "check_at": "2024-01-30T13:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T13:00:00",
+            "check_at": "2024-01-30T13:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T13:30:00",
+            "check_at": "2024-01-30T14:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T14:00:00",
+            "check_at": "2024-01-30T14:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T14:30:00",
+            "check_at": "2024-01-30T15:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T15:00:00",
+            "check_at": "2024-01-30T15:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T15:30:00",
+            "check_at": "2024-01-30T16:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T16:00:00",
+            "check_at": "2024-01-30T16:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T16:30:00",
+            "check_at": "2024-01-30T17:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T17:00:00",
+            "check_at": "2024-01-30T17:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T17:30:00",
+            "check_at": "2024-01-30T18:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T18:00:00",
+            "check_at": "2024-01-30T18:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T18:30:00",
+            "check_at": "2024-01-30T19:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T19:00:00",
+            "check_at": "2024-01-30T19:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T19:30:00",
+            "check_at": "2024-01-30T20:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T20:00:00",
+            "check_at": "2024-01-30T20:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T20:30:00",
+            "check_at": "2024-01-30T21:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T21:00:00",
+            "check_at": "2024-01-30T21:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T21:30:00",
+            "check_at": "2024-01-30T22:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T22:00:00",
+            "check_at": "2024-01-30T22:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T22:30:00",
+            "check_at": "2024-01-30T23:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T23:00:00",
+            "check_at": "2024-01-30T23:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T23:30:00",
+            "check_at": "2024-01-31T00:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T00:00:00",
+            "check_at": "2024-01-31T00:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T00:30:00",
+            "check_at": "2024-01-31T01:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T01:00:00",
+            "check_at": "2024-01-31T01:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T01:30:00",
+            "check_at": "2024-01-31T02:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T02:00:00",
+            "check_at": "2024-01-31T02:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T02:30:00",
+            "check_at": "2024-01-31T03:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T03:00:00",
+            "check_at": "2024-01-31T03:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T03:30:00",
+            "check_at": "2024-01-31T04:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T04:00:00",
+            "check_at": "2024-01-31T04:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T04:30:00",
+            "check_at": "2024-01-31T05:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T05:00:00",
+            "check_at": "2024-01-31T05:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T05:30:00",
+            "check_at": "2024-01-31T06:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T06:00:00",
+            "check_at": "2024-01-31T06:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T06:30:00",
+            "check_at": "2024-01-31T07:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T07:00:00",
+            "check_at": "2024-01-31T07:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T07:30:00",
+            "check_at": "2024-01-31T08:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T08:00:00",
+            "check_at": "2024-01-31T08:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T08:30:00",
+            "check_at": "2024-01-31T09:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T09:00:00",
+            "check_at": "2024-01-31T09:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T09:30:00",
+            "check_at": "2024-01-31T10:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T10:00:00",
+            "check_at": "2024-01-31T10:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T10:30:00",
+            "check_at": "2024-01-31T11:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T11:00:00",
+            "check_at": "2024-01-31T11:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T11:30:00",
+            "check_at": "2024-01-31T12:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T12:00:00",
+            "check_at": "2024-01-31T12:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T12:30:00",
+            "check_at": "2024-01-31T13:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T13:00:00",
+            "check_at": "2024-01-31T13:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T13:30:00",
+            "check_at": "2024-01-31T14:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T14:00:00",
+            "check_at": "2024-01-31T14:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T14:30:00",
+            "check_at": "2024-01-31T15:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T15:00:00",
+            "check_at": "2024-01-31T15:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T15:30:00",
+            "check_at": "2024-01-31T16:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-31T15:50:00",
+              "value": 6.536,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.8020499999999995
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T16:00:00",
+            "check_at": "2024-01-31T16:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T16:20:00",
+              "value": 5.987,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.25305
+            },
+            "first_to_last_change": -0.4450000000000003
+          },
+          {
+            "start": "2024-01-31T16:30:00",
+            "check_at": "2024-01-31T17:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T16:50:00",
+              "value": 5.691,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.042950000000000266
+            },
+            "first_to_last_change": 0.08999999999999986
+          },
+          {
+            "start": "2024-01-31T17:00:00",
+            "check_at": "2024-01-31T17:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-31T17:20:00",
+              "value": 5.917,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.1830499999999997
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T17:30:00",
+            "check_at": "2024-01-31T18:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T17:50:00",
+              "value": 6.164,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.4300499999999996
+            },
+            "first_to_last_change": 0.3099999999999996
+          },
+          {
+            "start": "2024-01-31T18:00:00",
+            "check_at": "2024-01-31T18:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T18:20:00",
+              "value": 7.067,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.33305
+            },
+            "first_to_last_change": 0.923
+          },
+          {
+            "start": "2024-01-31T18:30:00",
+            "check_at": "2024-01-31T19:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-31T18:50:00",
+              "value": 7.639,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.9050500000000001
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T19:00:00",
+            "check_at": "2024-01-31T19:30:00",
+            "status": "partial",
+            "usable_slots": 1,
+            "latest_reading": {
+              "observed_at": "2024-01-31T19:00:00",
+              "value": 7.968,
+              "age_seconds": 1800,
+              "distance_from_threshold": 2.23405
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T19:30:00",
+            "check_at": "2024-01-31T20:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T20:00:00",
+            "check_at": "2024-01-31T20:30:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T20:30:00",
+            "check_at": "2024-01-31T21:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T21:00:00",
+            "check_at": "2024-01-31T21:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-31T21:20:00",
+              "value": 7.699,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.9650499999999997
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T21:30:00",
+            "check_at": "2024-01-31T22:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T21:50:00",
+              "value": 7.431,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.69705
+            },
+            "first_to_last_change": -0.24399999999999977
+          },
+          {
+            "start": "2024-01-31T22:00:00",
+            "check_at": "2024-01-31T22:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T22:20:00",
+              "value": 6.863,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.1290500000000003
+            },
+            "first_to_last_change": -0.30799999999999983
+          },
+          {
+            "start": "2024-01-31T22:30:00",
+            "check_at": "2024-01-31T23:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T22:50:00",
+              "value": 6.346,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.61205
+            },
+            "first_to_last_change": -0.32699999999999996
+          },
+          {
+            "start": "2024-01-31T23:00:00",
+            "check_at": "2024-01-31T23:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T23:20:00",
+              "value": 6.174,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.4400500000000003
+            },
+            "first_to_last_change": -0.2519999999999998
+          },
+          {
+            "start": "2024-01-31T23:30:00",
+            "check_at": "2024-02-01T00:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-31T23:50:00",
+              "value": 6.393,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.6590499999999997
+            },
+            "first_to_last_change": 0.022999999999999687
+          },
+          {
+            "start": "2024-02-01T00:00:00",
+            "check_at": "2024-02-01T00:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T00:20:00",
+              "value": 6.193,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.4590499999999995
+            },
+            "first_to_last_change": -0.3360000000000003
+          },
+          {
+            "start": "2024-02-01T00:30:00",
+            "check_at": "2024-02-01T01:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T00:50:00",
+              "value": 6.121,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.38705000000000034
+            },
+            "first_to_last_change": 0.11400000000000077
+          },
+          {
+            "start": "2024-02-01T01:00:00",
+            "check_at": "2024-02-01T01:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T01:20:00",
+              "value": 5.965,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.23104999999999976
+            },
+            "first_to_last_change": -0.14100000000000001
+          },
+          {
+            "start": "2024-02-01T01:30:00",
+            "check_at": "2024-02-01T02:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T01:50:00",
+              "value": 5.319,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.41495000000000015
+            },
+            "first_to_last_change": -0.7210000000000001
+          },
+          {
+            "start": "2024-02-01T02:00:00",
+            "check_at": "2024-02-01T02:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T02:20:00",
+              "value": 5.529,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.2049500000000002
+            },
+            "first_to_last_change": 0.30400000000000027
+          },
+          {
+            "start": "2024-02-01T02:30:00",
+            "check_at": "2024-02-01T03:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T02:50:00",
+              "value": 4.257,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.4769500000000004
+            },
+            "first_to_last_change": -1.2920000000000007
+          },
+          {
+            "start": "2024-02-01T03:00:00",
+            "check_at": "2024-02-01T03:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T03:20:00",
+              "value": 4.071,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.6629500000000004
+            },
+            "first_to_last_change": -0.23000000000000043
+          },
+          {
+            "start": "2024-02-01T03:30:00",
+            "check_at": "2024-02-01T04:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T03:50:00",
+              "value": 5.061,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.6729500000000002
+            },
+            "first_to_last_change": 0.9450000000000003
+          },
+          {
+            "start": "2024-02-01T04:00:00",
+            "check_at": "2024-02-01T04:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T04:20:00",
+              "value": 7.99,
+              "age_seconds": 600,
+              "distance_from_threshold": 2.25605
+            },
+            "first_to_last_change": 3.623
+          },
+          {
+            "start": "2024-02-01T04:30:00",
+            "check_at": "2024-02-01T05:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-01T04:50:00",
+              "value": 7.762,
+              "age_seconds": 600,
+              "distance_from_threshold": 2.0280499999999995
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-01T05:00:00",
+            "check_at": "2024-02-01T05:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T05:20:00",
+              "value": 6.336,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.6020500000000002
+            },
+            "first_to_last_change": -0.05799999999999983
+          },
+          {
+            "start": "2024-02-01T05:30:00",
+            "check_at": "2024-02-01T06:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T05:50:00",
+              "value": 6.507,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.7730499999999996
+            },
+            "first_to_last_change": 0.6040000000000001
+          },
+          {
+            "start": "2024-02-01T06:00:00",
+            "check_at": "2024-02-01T06:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T06:20:00",
+              "value": 5.9,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.16605000000000025
+            },
+            "first_to_last_change": -0.19399999999999995
+          },
+          {
+            "start": "2024-02-01T06:30:00",
+            "check_at": "2024-02-01T07:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T06:50:00",
+              "value": 5.339,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.3949499999999997
+            },
+            "first_to_last_change": -0.46199999999999974
+          },
+          {
+            "start": "2024-02-01T07:00:00",
+            "check_at": "2024-02-01T07:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T07:20:00",
+              "value": 5.092,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.6419500000000005
+            },
+            "first_to_last_change": 0.02799999999999958
+          },
+          {
+            "start": "2024-02-01T07:30:00",
+            "check_at": "2024-02-01T08:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T07:50:00",
+              "value": 5.394,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.33995
+            },
+            "first_to_last_change": 0.11699999999999999
+          },
+          {
+            "start": "2024-02-01T08:00:00",
+            "check_at": "2024-02-01T08:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T08:20:00",
+              "value": 5.38,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.3539500000000002
+            },
+            "first_to_last_change": -0.7869999999999999
+          },
+          {
+            "start": "2024-02-01T08:30:00",
+            "check_at": "2024-02-01T09:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T08:50:00",
+              "value": 5.218,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.5159500000000001
+            },
+            "first_to_last_change": -0.242
+          },
+          {
+            "start": "2024-02-01T09:00:00",
+            "check_at": "2024-02-01T09:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T09:20:00",
+              "value": 5.466,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.2679499999999999
+            },
+            "first_to_last_change": 0.14400000000000013
+          },
+          {
+            "start": "2024-02-01T09:30:00",
+            "check_at": "2024-02-01T10:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-01T09:40:00",
+              "value": 5.369,
+              "age_seconds": 1200,
+              "distance_from_threshold": -0.36495000000000033
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-01T10:00:00",
+            "check_at": "2024-02-01T10:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T10:20:00",
+              "value": 5.302,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.4319500000000005
+            },
+            "first_to_last_change": -0.3540000000000001
+          },
+          {
+            "start": "2024-02-01T10:30:00",
+            "check_at": "2024-02-01T11:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T10:50:00",
+              "value": 5.103,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.6309500000000003
+            },
+            "first_to_last_change": -0.10000000000000053
+          },
+          {
+            "start": "2024-02-01T11:00:00",
+            "check_at": "2024-02-01T11:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T11:20:00",
+              "value": 5.078,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.6559499999999998
+            },
+            "first_to_last_change": -0.10099999999999998
+          },
+          {
+            "start": "2024-02-01T11:30:00",
+            "check_at": "2024-02-01T12:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T11:50:00",
+              "value": 5.08,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.65395
+            },
+            "first_to_last_change": -0.07599999999999962
+          },
+          {
+            "start": "2024-02-01T12:00:00",
+            "check_at": "2024-02-01T12:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T12:20:00",
+              "value": 5.176,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.55795
+            },
+            "first_to_last_change": 0.07899999999999974
+          },
+          {
+            "start": "2024-02-01T12:30:00",
+            "check_at": "2024-02-01T13:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T12:50:00",
+              "value": 4.778,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.9559500000000005
+            },
+            "first_to_last_change": -0.11100000000000065
+          },
+          {
+            "start": "2024-02-01T13:00:00",
+            "check_at": "2024-02-01T13:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T13:20:00",
+              "value": 4.516,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.21795
+            },
+            "first_to_last_change": -0.24399999999999977
+          },
+          {
+            "start": "2024-02-01T13:30:00",
+            "check_at": "2024-02-01T14:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T13:50:00",
+              "value": 4.045,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.6889500000000002
+            },
+            "first_to_last_change": -0.25100000000000033
+          },
+          {
+            "start": "2024-02-01T14:00:00",
+            "check_at": "2024-02-01T14:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T14:20:00",
+              "value": 3.603,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.13095
+            },
+            "first_to_last_change": -0.14899999999999958
+          },
+          {
+            "start": "2024-02-01T14:30:00",
+            "check_at": "2024-02-01T15:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T14:50:00",
+              "value": 3.759,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9749500000000002
+            },
+            "first_to_last_change": 0.1379999999999999
+          },
+          {
+            "start": "2024-02-01T15:00:00",
+            "check_at": "2024-02-01T15:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T15:20:00",
+              "value": 3.525,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.20895
+            },
+            "first_to_last_change": -0.2030000000000003
+          },
+          {
+            "start": "2024-02-01T15:30:00",
+            "check_at": "2024-02-01T16:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T15:50:00",
+              "value": 3.839,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.8949500000000001
+            },
+            "first_to_last_change": 0.1080000000000001
+          },
+          {
+            "start": "2024-02-01T16:00:00",
+            "check_at": "2024-02-01T16:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T16:20:00",
+              "value": 3.786,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.94795
+            },
+            "first_to_last_change": -0.052000000000000046
+          },
+          {
+            "start": "2024-02-01T16:30:00",
+            "check_at": "2024-02-01T17:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T16:50:00",
+              "value": 3.726,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.00795
+            },
+            "first_to_last_change": -0.07500000000000018
+          },
+          {
+            "start": "2024-02-01T17:00:00",
+            "check_at": "2024-02-01T17:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T17:20:00",
+              "value": 3.905,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.8289500000000003
+            },
+            "first_to_last_change": -0.10600000000000032
+          },
+          {
+            "start": "2024-02-01T17:30:00",
+            "check_at": "2024-02-01T18:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T17:50:00",
+              "value": 3.774,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.95995
+            },
+            "first_to_last_change": -0.2729999999999997
+          },
+          {
+            "start": "2024-02-01T18:00:00",
+            "check_at": "2024-02-01T18:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T18:20:00",
+              "value": 3.96,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.7739500000000001
+            },
+            "first_to_last_change": 0.28900000000000015
+          },
+          {
+            "start": "2024-02-01T18:30:00",
+            "check_at": "2024-02-01T19:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T18:50:00",
+              "value": 3.774,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.95995
+            },
+            "first_to_last_change": 0.014000000000000234
+          },
+          {
+            "start": "2024-02-01T19:00:00",
+            "check_at": "2024-02-01T19:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T19:20:00",
+              "value": 3.616,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.11795
+            },
+            "first_to_last_change": -0.16599999999999993
+          },
+          {
+            "start": "2024-02-01T19:30:00",
+            "check_at": "2024-02-01T20:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T19:50:00",
+              "value": 3.542,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1919500000000003
+            },
+            "first_to_last_change": -0.121
+          },
+          {
+            "start": "2024-02-01T20:00:00",
+            "check_at": "2024-02-01T20:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T20:20:00",
+              "value": 3.711,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0229500000000002
+            },
+            "first_to_last_change": 0.0259999999999998
+          },
+          {
+            "start": "2024-02-01T20:30:00",
+            "check_at": "2024-02-01T21:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T20:50:00",
+              "value": 3.957,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.7769500000000003
+            },
+            "first_to_last_change": 0.01399999999999979
+          },
+          {
+            "start": "2024-02-01T21:00:00",
+            "check_at": "2024-02-01T21:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T21:20:00",
+              "value": 3.325,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.40895
+            },
+            "first_to_last_change": -0.31899999999999995
+          },
+          {
+            "start": "2024-02-01T21:30:00",
+            "check_at": "2024-02-01T22:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T21:50:00",
+              "value": 3.621,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.11295
+            },
+            "first_to_last_change": 0.16400000000000015
+          },
+          {
+            "start": "2024-02-01T22:00:00",
+            "check_at": "2024-02-01T22:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T22:20:00",
+              "value": 3.855,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.8789500000000001
+            },
+            "first_to_last_change": 0.2120000000000002
+          },
+          {
+            "start": "2024-02-01T22:30:00",
+            "check_at": "2024-02-01T23:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T22:50:00",
+              "value": 4.149,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.58495
+            },
+            "first_to_last_change": 0.09600000000000009
+          },
+          {
+            "start": "2024-02-01T23:00:00",
+            "check_at": "2024-02-01T23:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T23:20:00",
+              "value": 4.271,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.4629500000000002
+            },
+            "first_to_last_change": 0.01499999999999968
+          },
+          {
+            "start": "2024-02-01T23:30:00",
+            "check_at": "2024-02-02T00:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-01T23:50:00",
+              "value": 4.085,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.6489500000000001
+            },
+            "first_to_last_change": -0.33999999999999986
+          },
+          {
+            "start": "2024-02-02T00:00:00",
+            "check_at": "2024-02-02T00:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T00:20:00",
+              "value": 3.882,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.85195
+            },
+            "first_to_last_change": -0.19100000000000028
+          },
+          {
+            "start": "2024-02-02T00:30:00",
+            "check_at": "2024-02-02T01:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T00:50:00",
+              "value": 4.287,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.4469500000000002
+            },
+            "first_to_last_change": 0.4710000000000001
+          },
+          {
+            "start": "2024-02-02T01:00:00",
+            "check_at": "2024-02-02T01:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T01:20:00",
+              "value": 3.848,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.8859500000000002
+            },
+            "first_to_last_change": -0.4450000000000003
+          },
+          {
+            "start": "2024-02-02T01:30:00",
+            "check_at": "2024-02-02T02:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T01:50:00",
+              "value": 3.579,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.15495
+            },
+            "first_to_last_change": -0.05999999999999961
+          },
+          {
+            "start": "2024-02-02T02:00:00",
+            "check_at": "2024-02-02T02:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T02:20:00",
+              "value": 3.202,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.53195
+            },
+            "first_to_last_change": -0.40600000000000014
+          },
+          {
+            "start": "2024-02-02T02:30:00",
+            "check_at": "2024-02-02T03:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T02:50:00",
+              "value": 3.5,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.23395
+            },
+            "first_to_last_change": 0.45599999999999996
+          },
+          {
+            "start": "2024-02-02T03:00:00",
+            "check_at": "2024-02-02T03:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T03:20:00",
+              "value": 3.025,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.70895
+            },
+            "first_to_last_change": -0.18000000000000016
+          },
+          {
+            "start": "2024-02-02T03:30:00",
+            "check_at": "2024-02-02T04:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T03:50:00",
+              "value": 3.385,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3489500000000003
+            },
+            "first_to_last_change": 0.4299999999999997
+          },
+          {
+            "start": "2024-02-02T04:00:00",
+            "check_at": "2024-02-02T04:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T04:20:00",
+              "value": 3.174,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.55995
+            },
+            "first_to_last_change": -0.002000000000000224
+          },
+          {
+            "start": "2024-02-02T04:30:00",
+            "check_at": "2024-02-02T05:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T04:50:00",
+              "value": 3.438,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.29595
+            },
+            "first_to_last_change": -0.0040000000000000036
+          },
+          {
+            "start": "2024-02-02T05:00:00",
+            "check_at": "2024-02-02T05:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T05:20:00",
+              "value": 3.285,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.44895
+            },
+            "first_to_last_change": 0.001000000000000334
+          },
+          {
+            "start": "2024-02-02T05:30:00",
+            "check_at": "2024-02-02T06:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T05:50:00",
+              "value": 3.381,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3529500000000003
+            },
+            "first_to_last_change": 0.4219999999999997
+          },
+          {
+            "start": "2024-02-02T06:00:00",
+            "check_at": "2024-02-02T06:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T06:20:00",
+              "value": 3.488,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.24595
+            },
+            "first_to_last_change": 0.2330000000000001
+          },
+          {
+            "start": "2024-02-02T06:30:00",
+            "check_at": "2024-02-02T07:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T06:50:00",
+              "value": 3.786,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.94795
+            },
+            "first_to_last_change": 0.09799999999999986
+          },
+          {
+            "start": "2024-02-02T07:00:00",
+            "check_at": "2024-02-02T07:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T07:20:00",
+              "value": 3.215,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.5189500000000002
+            },
+            "first_to_last_change": -0.15800000000000036
+          },
+          {
+            "start": "2024-02-02T07:30:00",
+            "check_at": "2024-02-02T08:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T07:50:00",
+              "value": 3.894,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.83995
+            },
+            "first_to_last_change": 0.2370000000000001
+          },
+          {
+            "start": "2024-02-02T08:00:00",
+            "check_at": "2024-02-02T08:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T08:20:00",
+              "value": 3.409,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3249500000000003
+            },
+            "first_to_last_change": -0.18700000000000028
+          },
+          {
+            "start": "2024-02-02T08:30:00",
+            "check_at": "2024-02-02T09:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T08:50:00",
+              "value": 3.818,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.91595
+            },
+            "first_to_last_change": 0.17100000000000026
+          },
+          {
+            "start": "2024-02-02T09:00:00",
+            "check_at": "2024-02-02T09:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T09:20:00",
+              "value": 3.82,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9139500000000003
+            },
+            "first_to_last_change": 0.17999999999999972
+          },
+          {
+            "start": "2024-02-02T09:30:00",
+            "check_at": "2024-02-02T10:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-02T09:40:00",
+              "value": 3.712,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.02195
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-02T10:00:00",
+            "check_at": "2024-02-02T10:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T10:20:00",
+              "value": 3.732,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.00195
+            },
+            "first_to_last_change": -1.1479999999999997
+          },
+          {
+            "start": "2024-02-02T10:30:00",
+            "check_at": "2024-02-02T11:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T10:50:00",
+              "value": 3.948,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.7859500000000001
+            },
+            "first_to_last_change": 0.08299999999999974
+          },
+          {
+            "start": "2024-02-02T11:00:00",
+            "check_at": "2024-02-02T11:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T11:20:00",
+              "value": 3.744,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9899499999999999
+            },
+            "first_to_last_change": 0.2100000000000004
+          },
+          {
+            "start": "2024-02-02T11:30:00",
+            "check_at": "2024-02-02T12:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T11:50:00",
+              "value": 4.168,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.56595
+            },
+            "first_to_last_change": 0.5410000000000004
+          },
+          {
+            "start": "2024-02-02T12:00:00",
+            "check_at": "2024-02-02T12:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T12:20:00",
+              "value": 4.243,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.4909499999999998
+            },
+            "first_to_last_change": 0.3230000000000004
+          },
+          {
+            "start": "2024-02-02T12:30:00",
+            "check_at": "2024-02-02T13:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T12:50:00",
+              "value": 4.539,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.1949500000000004
+            },
+            "first_to_last_change": 0.0829999999999993
+          },
+          {
+            "start": "2024-02-02T13:00:00",
+            "check_at": "2024-02-02T13:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T13:20:00",
+              "value": 3.731,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0029500000000002
+            },
+            "first_to_last_change": -0.6219999999999999
+          },
+          {
+            "start": "2024-02-02T13:30:00",
+            "check_at": "2024-02-02T14:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T13:50:00",
+              "value": 3.647,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0869500000000003
+            },
+            "first_to_last_change": -0.10499999999999998
+          },
+          {
+            "start": "2024-02-02T14:00:00",
+            "check_at": "2024-02-02T14:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T14:20:00",
+              "value": 3.531,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.20295
+            },
+            "first_to_last_change": -0.10199999999999987
+          },
+          {
+            "start": "2024-02-02T14:30:00",
+            "check_at": "2024-02-02T15:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T14:50:00",
+              "value": 3.763,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9709500000000002
+            },
+            "first_to_last_change": 0.06699999999999973
+          },
+          {
+            "start": "2024-02-02T15:00:00",
+            "check_at": "2024-02-02T15:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T15:20:00",
+              "value": 3.637,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.09695
+            },
+            "first_to_last_change": 0.06999999999999984
+          },
+          {
+            "start": "2024-02-02T15:30:00",
+            "check_at": "2024-02-02T16:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T15:50:00",
+              "value": 3.671,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0629500000000003
+            },
+            "first_to_last_change": -0.5779999999999998
+          },
+          {
+            "start": "2024-02-02T16:00:00",
+            "check_at": "2024-02-02T16:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T16:20:00",
+              "value": 3.374,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.35995
+            },
+            "first_to_last_change": -0.242
+          },
+          {
+            "start": "2024-02-02T16:30:00",
+            "check_at": "2024-02-02T17:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T16:50:00",
+              "value": 3.674,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.05995
+            },
+            "first_to_last_change": -0.052999999999999936
+          },
+          {
+            "start": "2024-02-02T17:00:00",
+            "check_at": "2024-02-02T17:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T17:20:00",
+              "value": 3.401,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3329500000000003
+            },
+            "first_to_last_change": -0.13800000000000034
+          },
+          {
+            "start": "2024-02-02T17:30:00",
+            "check_at": "2024-02-02T18:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T17:50:00",
+              "value": 3.543,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.19095
+            },
+            "first_to_last_change": -0.30200000000000005
+          },
+          {
+            "start": "2024-02-02T18:00:00",
+            "check_at": "2024-02-02T18:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T18:20:00",
+              "value": 3.485,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2489500000000002
+            },
+            "first_to_last_change": 0.13099999999999978
+          },
+          {
+            "start": "2024-02-02T18:30:00",
+            "check_at": "2024-02-02T19:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T18:50:00",
+              "value": 3.489,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2449500000000002
+            },
+            "first_to_last_change": -0.010000000000000231
+          },
+          {
+            "start": "2024-02-02T19:00:00",
+            "check_at": "2024-02-02T19:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T19:20:00",
+              "value": 3.677,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.05695
+            },
+            "first_to_last_change": 0.3340000000000001
+          },
+          {
+            "start": "2024-02-02T19:30:00",
+            "check_at": "2024-02-02T20:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T19:50:00",
+              "value": 3.284,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4499500000000003
+            },
+            "first_to_last_change": -0.23100000000000032
+          },
+          {
+            "start": "2024-02-02T20:00:00",
+            "check_at": "2024-02-02T20:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T20:20:00",
+              "value": 3.33,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.40395
+            },
+            "first_to_last_change": 0.0990000000000002
+          },
+          {
+            "start": "2024-02-02T20:30:00",
+            "check_at": "2024-02-02T21:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T20:50:00",
+              "value": 3.301,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.43295
+            },
+            "first_to_last_change": -0.040999999999999925
+          },
+          {
+            "start": "2024-02-02T21:00:00",
+            "check_at": "2024-02-02T21:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T21:20:00",
+              "value": 3.258,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.47595
+            },
+            "first_to_last_change": 0.18000000000000016
+          },
+          {
+            "start": "2024-02-02T21:30:00",
+            "check_at": "2024-02-02T22:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T21:50:00",
+              "value": 3.364,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3699500000000002
+            },
+            "first_to_last_change": 0.21499999999999986
+          },
+          {
+            "start": "2024-02-02T22:00:00",
+            "check_at": "2024-02-02T22:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T22:20:00",
+              "value": 3.06,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.67395
+            },
+            "first_to_last_change": -0.08099999999999996
+          },
+          {
+            "start": "2024-02-02T22:30:00",
+            "check_at": "2024-02-02T23:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T22:50:00",
+              "value": 3.456,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.27795
+            },
+            "first_to_last_change": 0.246
+          },
+          {
+            "start": "2024-02-02T23:00:00",
+            "check_at": "2024-02-02T23:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T23:20:00",
+              "value": 3.086,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.6479500000000002
+            },
+            "first_to_last_change": -0.038000000000000256
+          },
+          {
+            "start": "2024-02-02T23:30:00",
+            "check_at": "2024-02-03T00:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-02T23:50:00",
+              "value": 3.267,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.46695
+            },
+            "first_to_last_change": 0.1349999999999998
+          },
+          {
+            "start": "2024-02-03T00:00:00",
+            "check_at": "2024-02-03T00:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T00:20:00",
+              "value": 3.738,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9959500000000001
+            },
+            "first_to_last_change": 0.7170000000000001
+          },
+          {
+            "start": "2024-02-03T00:30:00",
+            "check_at": "2024-02-03T01:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T00:50:00",
+              "value": 3.898,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.83595
+            },
+            "first_to_last_change": 0.23500000000000032
+          },
+          {
+            "start": "2024-02-03T01:00:00",
+            "check_at": "2024-02-03T01:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T01:20:00",
+              "value": 3.697,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.03695
+            },
+            "first_to_last_change": -0.07499999999999973
+          },
+          {
+            "start": "2024-02-03T01:30:00",
+            "check_at": "2024-02-03T02:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T01:50:00",
+              "value": 3.602,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1319500000000002
+            },
+            "first_to_last_change": -0.27
+          },
+          {
+            "start": "2024-02-03T02:00:00",
+            "check_at": "2024-02-03T02:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T02:20:00",
+              "value": 3.435,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.29895
+            },
+            "first_to_last_change": -0.051000000000000156
+          },
+          {
+            "start": "2024-02-03T02:30:00",
+            "check_at": "2024-02-03T03:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T02:50:00",
+              "value": 3.272,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4619500000000003
+            },
+            "first_to_last_change": -0.3380000000000001
+          },
+          {
+            "start": "2024-02-03T03:00:00",
+            "check_at": "2024-02-03T03:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T03:20:00",
+              "value": 3.438,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.29595
+            },
+            "first_to_last_change": 0.040000000000000036
+          },
+          {
+            "start": "2024-02-03T03:30:00",
+            "check_at": "2024-02-03T04:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T03:50:00",
+              "value": 3.586,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1479500000000002
+            },
+            "first_to_last_change": -0.050000000000000266
+          },
+          {
+            "start": "2024-02-03T04:00:00",
+            "check_at": "2024-02-03T04:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T04:20:00",
+              "value": 3.304,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4299500000000003
+            },
+            "first_to_last_change": -0.02400000000000002
+          },
+          {
+            "start": "2024-02-03T04:30:00",
+            "check_at": "2024-02-03T05:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T04:50:00",
+              "value": 3.413,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3209500000000003
+            },
+            "first_to_last_change": 0.11299999999999999
+          },
+          {
+            "start": "2024-02-03T05:00:00",
+            "check_at": "2024-02-03T05:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T05:20:00",
+              "value": 3.007,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.72695
+            },
+            "first_to_last_change": 0.020999999999999908
+          },
+          {
+            "start": "2024-02-03T05:30:00",
+            "check_at": "2024-02-03T06:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T05:50:00",
+              "value": 2.978,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.75595
+            },
+            "first_to_last_change": -0.33599999999999985
+          },
+          {
+            "start": "2024-02-03T06:00:00",
+            "check_at": "2024-02-03T06:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T06:20:00",
+              "value": 3.265,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.46895
+            },
+            "first_to_last_change": 0.20599999999999996
+          },
+          {
+            "start": "2024-02-03T06:30:00",
+            "check_at": "2024-02-03T07:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T06:50:00",
+              "value": 3.154,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.57995
+            },
+            "first_to_last_change": -0.16700000000000026
+          },
+          {
+            "start": "2024-02-03T07:00:00",
+            "check_at": "2024-02-03T07:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T07:20:00",
+              "value": 3.523,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.21095
+            },
+            "first_to_last_change": 0.31000000000000005
+          },
+          {
+            "start": "2024-02-03T07:30:00",
+            "check_at": "2024-02-03T08:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T07:50:00",
+              "value": 3.295,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.43895
+            },
+            "first_to_last_change": -0.028000000000000025
+          },
+          {
+            "start": "2024-02-03T08:00:00",
+            "check_at": "2024-02-03T08:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T08:20:00",
+              "value": 3.678,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.05595
+            },
+            "first_to_last_change": -2.785
+          },
+          {
+            "start": "2024-02-03T08:30:00",
+            "check_at": "2024-02-03T09:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T08:50:00",
+              "value": 3.223,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.5109500000000002
+            },
+            "first_to_last_change": -0.593
+          },
+          {
+            "start": "2024-02-03T09:00:00",
+            "check_at": "2024-02-03T09:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T09:20:00",
+              "value": 3.171,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.5629500000000003
+            },
+            "first_to_last_change": 0.21499999999999986
+          },
+          {
+            "start": "2024-02-03T09:30:00",
+            "check_at": "2024-02-03T10:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-03T09:40:00",
+              "value": 3.189,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.54495
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T10:00:00",
+            "check_at": "2024-02-03T10:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-03T10:10:00",
+              "value": 4.106,
+              "age_seconds": 1200,
+              "distance_from_threshold": -1.6279500000000002
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T10:30:00",
+            "check_at": "2024-02-03T11:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T10:50:00",
+              "value": 3.537,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.19695
+            },
+            "first_to_last_change": -0.13100000000000023
+          },
+          {
+            "start": "2024-02-03T11:00:00",
+            "check_at": "2024-02-03T11:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T11:20:00",
+              "value": 3.484,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.24995
+            },
+            "first_to_last_change": -0.05900000000000016
+          },
+          {
+            "start": "2024-02-03T11:30:00",
+            "check_at": "2024-02-03T12:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T11:50:00",
+              "value": 3.578,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1559500000000003
+            },
+            "first_to_last_change": 0.1759999999999997
+          },
+          {
+            "start": "2024-02-03T12:00:00",
+            "check_at": "2024-02-03T12:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T12:20:00",
+              "value": 3.252,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4819500000000003
+            },
+            "first_to_last_change": -0.3230000000000004
+          },
+          {
+            "start": "2024-02-03T12:30:00",
+            "check_at": "2024-02-03T13:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T12:50:00",
+              "value": 3.614,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1199500000000002
+            },
+            "first_to_last_change": 0.21099999999999985
+          },
+          {
+            "start": "2024-02-03T13:00:00",
+            "check_at": "2024-02-03T13:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-03T13:10:00",
+              "value": 3.538,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.1959500000000003
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T13:30:00",
+            "check_at": "2024-02-03T14:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T13:50:00",
+              "value": 3.506,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2279500000000003
+            },
+            "first_to_last_change": 0.1559999999999997
+          },
+          {
+            "start": "2024-02-03T14:00:00",
+            "check_at": "2024-02-03T14:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T14:20:00",
+              "value": 3.512,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.22195
+            },
+            "first_to_last_change": 0.29800000000000004
+          },
+          {
+            "start": "2024-02-03T14:30:00",
+            "check_at": "2024-02-03T15:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T14:50:00",
+              "value": 3.792,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.9419500000000003
+            },
+            "first_to_last_change": 0.11399999999999988
+          },
+          {
+            "start": "2024-02-03T15:00:00",
+            "check_at": "2024-02-03T15:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T15:20:00",
+              "value": 3.322,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.41195
+            },
+            "first_to_last_change": -0.2599999999999998
+          },
+          {
+            "start": "2024-02-03T15:30:00",
+            "check_at": "2024-02-03T16:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T15:50:00",
+              "value": 3.584,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.14995
+            },
+            "first_to_last_change": -0.121
+          },
+          {
+            "start": "2024-02-03T16:00:00",
+            "check_at": "2024-02-03T16:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T16:20:00",
+              "value": 3.216,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.51795
+            },
+            "first_to_last_change": -0.2649999999999997
+          },
+          {
+            "start": "2024-02-03T16:30:00",
+            "check_at": "2024-02-03T17:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T16:50:00",
+              "value": 3.411,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.32295
+            },
+            "first_to_last_change": -0.18500000000000005
+          },
+          {
+            "start": "2024-02-03T17:00:00",
+            "check_at": "2024-02-03T17:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T17:20:00",
+              "value": 3.392,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.34195
+            },
+            "first_to_last_change": -0.052999999999999936
+          },
+          {
+            "start": "2024-02-03T17:30:00",
+            "check_at": "2024-02-03T18:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T17:50:00",
+              "value": 3.628,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.10595
+            },
+            "first_to_last_change": 0.13100000000000023
+          },
+          {
+            "start": "2024-02-03T18:00:00",
+            "check_at": "2024-02-03T18:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T18:20:00",
+              "value": 3.436,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.29795
+            },
+            "first_to_last_change": -0.19700000000000006
+          },
+          {
+            "start": "2024-02-03T18:30:00",
+            "check_at": "2024-02-03T19:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T18:50:00",
+              "value": 3.535,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.19895
+            },
+            "first_to_last_change": -0.5599999999999996
+          },
+          {
+            "start": "2024-02-03T19:00:00",
+            "check_at": "2024-02-03T19:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T19:20:00",
+              "value": 3.529,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.20495
+            },
+            "first_to_last_change": 0.2909999999999999
+          },
+          {
+            "start": "2024-02-03T19:30:00",
+            "check_at": "2024-02-03T20:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T19:50:00",
+              "value": 3.51,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2239500000000003
+            },
+            "first_to_last_change": -0.0690000000000004
+          },
+          {
+            "start": "2024-02-03T20:00:00",
+            "check_at": "2024-02-03T20:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T20:20:00",
+              "value": 3.311,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.42295
+            },
+            "first_to_last_change": -0.03600000000000003
+          },
+          {
+            "start": "2024-02-03T20:30:00",
+            "check_at": "2024-02-03T21:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T20:50:00",
+              "value": 3.165,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.56895
+            },
+            "first_to_last_change": -0.33599999999999985
+          },
+          {
+            "start": "2024-02-03T21:00:00",
+            "check_at": "2024-02-03T21:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T21:20:00",
+              "value": 2.803,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.93095
+            },
+            "first_to_last_change": -0.40100000000000025
+          },
+          {
+            "start": "2024-02-03T21:30:00",
+            "check_at": "2024-02-03T22:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-03T21:50:00",
+              "value": 3.616,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.11795
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T22:00:00",
+            "check_at": "2024-02-03T22:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T22:20:00",
+              "value": 3.127,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.6069500000000003
+            },
+            "first_to_last_change": -0.2250000000000001
+          },
+          {
+            "start": "2024-02-03T22:30:00",
+            "check_at": "2024-02-03T23:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T22:50:00",
+              "value": 3.723,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0109500000000002
+            },
+            "first_to_last_change": -0.16500000000000004
+          },
+          {
+            "start": "2024-02-03T23:00:00",
+            "check_at": "2024-02-03T23:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T23:20:00",
+              "value": 3.237,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.49695
+            },
+            "first_to_last_change": -0.32299999999999995
+          },
+          {
+            "start": "2024-02-03T23:30:00",
+            "check_at": "2024-02-04T00:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-03T23:50:00",
+              "value": 3.433,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3009500000000003
+            },
+            "first_to_last_change": -0.30100000000000016
+          },
+          {
+            "start": "2024-02-04T00:00:00",
+            "check_at": "2024-02-04T00:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T00:20:00",
+              "value": 3.168,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.56595
+            },
+            "first_to_last_change": 0.027000000000000135
+          },
+          {
+            "start": "2024-02-04T00:30:00",
+            "check_at": "2024-02-04T01:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T00:50:00",
+              "value": 3.515,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.21895
+            },
+            "first_to_last_change": -0.1459999999999999
+          },
+          {
+            "start": "2024-02-04T01:00:00",
+            "check_at": "2024-02-04T01:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T01:20:00",
+              "value": 3.58,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.15395
+            },
+            "first_to_last_change": 0.42399999999999993
+          },
+          {
+            "start": "2024-02-04T01:30:00",
+            "check_at": "2024-02-04T02:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T01:50:00",
+              "value": 3.99,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.74395
+            },
+            "first_to_last_change": 0.15400000000000036
+          },
+          {
+            "start": "2024-02-04T02:00:00",
+            "check_at": "2024-02-04T02:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T02:20:00",
+              "value": 3.248,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.48595
+            },
+            "first_to_last_change": -0.4059999999999997
+          },
+          {
+            "start": "2024-02-04T02:30:00",
+            "check_at": "2024-02-04T03:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T02:50:00",
+              "value": 3.697,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.03695
+            },
+            "first_to_last_change": -0.19700000000000006
+          },
+          {
+            "start": "2024-02-04T03:00:00",
+            "check_at": "2024-02-04T03:30:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-04T03:10:00",
+              "value": 3.307,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.42695
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-04T03:30:00",
+            "check_at": "2024-02-04T04:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T03:50:00",
+              "value": 7.101,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.3670499999999999
+            },
+            "first_to_last_change": 3.328
+          },
+          {
+            "start": "2024-02-04T04:00:00",
+            "check_at": "2024-02-04T04:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T04:20:00",
+              "value": 4.33,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.40395
+            },
+            "first_to_last_change": 0.6459999999999999
+          },
+          {
+            "start": "2024-02-04T04:30:00",
+            "check_at": "2024-02-04T05:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T04:50:00",
+              "value": 3.456,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.27795
+            },
+            "first_to_last_change": 0.016999999999999904
+          },
+          {
+            "start": "2024-02-04T05:00:00",
+            "check_at": "2024-02-04T05:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T05:20:00",
+              "value": 3.426,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.30795
+            },
+            "first_to_last_change": 0.15300000000000002
+          },
+          {
+            "start": "2024-02-04T05:30:00",
+            "check_at": "2024-02-04T06:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T05:50:00",
+              "value": 4.92,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.8139500000000002
+            },
+            "first_to_last_change": 1.3769999999999998
+          },
+          {
+            "start": "2024-02-04T06:00:00",
+            "check_at": "2024-02-04T06:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T06:20:00",
+              "value": 4.005,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.7289500000000002
+            },
+            "first_to_last_change": 0.33299999999999974
+          },
+          {
+            "start": "2024-02-04T06:30:00",
+            "check_at": "2024-02-04T07:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T06:50:00",
+              "value": 3.676,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.05795
+            },
+            "first_to_last_change": 0.17200000000000015
+          },
+          {
+            "start": "2024-02-04T07:00:00",
+            "check_at": "2024-02-04T07:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T07:20:00",
+              "value": 3.242,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.49195
+            },
+            "first_to_last_change": -0.18500000000000005
+          },
+          {
+            "start": "2024-02-04T07:30:00",
+            "check_at": "2024-02-04T08:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T07:50:00",
+              "value": 3.494,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.23995
+            },
+            "first_to_last_change": 0.28500000000000014
+          },
+          {
+            "start": "2024-02-04T08:00:00",
+            "check_at": "2024-02-04T08:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T08:20:00",
+              "value": 3.059,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.67495
+            },
+            "first_to_last_change": 0.14500000000000002
+          },
+          {
+            "start": "2024-02-04T08:30:00",
+            "check_at": "2024-02-04T09:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T08:50:00",
+              "value": 3.244,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.48995
+            },
+            "first_to_last_change": -0.0129999999999999
+          },
+          {
+            "start": "2024-02-04T09:00:00",
+            "check_at": "2024-02-04T09:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T09:20:00",
+              "value": 3.525,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.20895
+            },
+            "first_to_last_change": 0.34899999999999975
+          },
+          {
+            "start": "2024-02-04T09:30:00",
+            "check_at": "2024-02-04T10:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-02-04T09:40:00",
+              "value": 2.839,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.89495
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-04T10:00:00",
+            "check_at": "2024-02-04T10:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T10:20:00",
+              "value": 3.652,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.08195
+            },
+            "first_to_last_change": 0.7440000000000002
+          },
+          {
+            "start": "2024-02-04T10:30:00",
+            "check_at": "2024-02-04T11:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T10:50:00",
+              "value": 3.021,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.71295
+            },
+            "first_to_last_change": 0.14900000000000002
+          },
+          {
+            "start": "2024-02-04T11:00:00",
+            "check_at": "2024-02-04T11:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T11:20:00",
+              "value": 2.948,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.78595
+            },
+            "first_to_last_change": 0.19499999999999984
+          },
+          {
+            "start": "2024-02-04T11:30:00",
+            "check_at": "2024-02-04T12:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T11:50:00",
+              "value": 3.257,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.47695
+            },
+            "first_to_last_change": 0.3290000000000002
+          },
+          {
+            "start": "2024-02-04T12:00:00",
+            "check_at": "2024-02-04T12:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T12:20:00",
+              "value": 3.304,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4299500000000003
+            },
+            "first_to_last_change": 0.22099999999999964
+          },
+          {
+            "start": "2024-02-04T12:30:00",
+            "check_at": "2024-02-04T13:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T12:50:00",
+              "value": 3.221,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.51295
+            },
+            "first_to_last_change": -0.40200000000000014
+          },
+          {
+            "start": "2024-02-04T13:00:00",
+            "check_at": "2024-02-04T13:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T13:20:00",
+              "value": 3.183,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.5509500000000003
+            },
+            "first_to_last_change": -0.06600000000000028
+          },
+          {
+            "start": "2024-02-04T13:30:00",
+            "check_at": "2024-02-04T14:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T13:50:00",
+              "value": 3.153,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.58095
+            },
+            "first_to_last_change": -0.22999999999999998
+          },
+          {
+            "start": "2024-02-04T14:00:00",
+            "check_at": "2024-02-04T14:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T14:20:00",
+              "value": 3.314,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.41995
+            },
+            "first_to_last_change": -0.11799999999999988
+          },
+          {
+            "start": "2024-02-04T14:30:00",
+            "check_at": "2024-02-04T15:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T14:50:00",
+              "value": 3.191,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.5429500000000003
+            },
+            "first_to_last_change": 0.18799999999999972
+          },
+          {
+            "start": "2024-02-04T15:00:00",
+            "check_at": "2024-02-04T15:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T15:20:00",
+              "value": 3.532,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.20195
+            },
+            "first_to_last_change": 0.2520000000000002
+          },
+          {
+            "start": "2024-02-04T15:30:00",
+            "check_at": "2024-02-04T16:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T15:50:00",
+              "value": 3.576,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.15795
+            },
+            "first_to_last_change": 0.21099999999999985
+          },
+          {
+            "start": "2024-02-04T16:00:00",
+            "check_at": "2024-02-04T16:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T16:20:00",
+              "value": 3.05,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.6839500000000003
+            },
+            "first_to_last_change": -0.5090000000000003
+          },
+          {
+            "start": "2024-02-04T16:30:00",
+            "check_at": "2024-02-04T17:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T16:50:00",
+              "value": 3.006,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.7279500000000003
+            },
+            "first_to_last_change": -0.21800000000000042
+          },
+          {
+            "start": "2024-02-04T17:00:00",
+            "check_at": "2024-02-04T17:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T17:20:00",
+              "value": 3.192,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.54195
+            },
+            "first_to_last_change": 0.20599999999999996
+          },
+          {
+            "start": "2024-02-04T17:30:00",
+            "check_at": "2024-02-04T18:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T17:50:00",
+              "value": 3.096,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.63795
+            },
+            "first_to_last_change": -0.4179999999999997
+          },
+          {
+            "start": "2024-02-04T18:00:00",
+            "check_at": "2024-02-04T18:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T18:20:00",
+              "value": 3.405,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3289500000000003
+            },
+            "first_to_last_change": 0.2689999999999997
+          },
+          {
+            "start": "2024-02-04T18:30:00",
+            "check_at": "2024-02-04T19:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T18:50:00",
+              "value": 3.486,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.24795
+            },
+            "first_to_last_change": 0.02900000000000036
+          },
+          {
+            "start": "2024-02-04T19:00:00",
+            "check_at": "2024-02-04T19:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T19:20:00",
+              "value": 3.417,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3169500000000003
+            },
+            "first_to_last_change": 0.054999999999999716
+          },
+          {
+            "start": "2024-02-04T19:30:00",
+            "check_at": "2024-02-04T20:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T19:50:00",
+              "value": 3.485,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2489500000000002
+            },
+            "first_to_last_change": 0.021999999999999797
+          },
+          {
+            "start": "2024-02-04T20:00:00",
+            "check_at": "2024-02-04T20:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T20:20:00",
+              "value": 3.365,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.36895
+            },
+            "first_to_last_change": -0.0029999999999996696
+          },
+          {
+            "start": "2024-02-04T20:30:00",
+            "check_at": "2024-02-04T21:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T20:50:00",
+              "value": 3.484,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.24995
+            },
+            "first_to_last_change": 0.1339999999999999
+          },
+          {
+            "start": "2024-02-04T21:00:00",
+            "check_at": "2024-02-04T21:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T21:20:00",
+              "value": 3.324,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4099500000000003
+            },
+            "first_to_last_change": -0.07699999999999996
+          },
+          {
+            "start": "2024-02-04T21:30:00",
+            "check_at": "2024-02-04T22:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T21:50:00",
+              "value": 3.663,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0709500000000003
+            },
+            "first_to_last_change": 0.22699999999999987
+          },
+          {
+            "start": "2024-02-04T22:00:00",
+            "check_at": "2024-02-04T22:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T22:20:00",
+              "value": 3.215,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.5189500000000002
+            },
+            "first_to_last_change": -0.3420000000000001
+          },
+          {
+            "start": "2024-02-04T22:30:00",
+            "check_at": "2024-02-04T23:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T22:50:00",
+              "value": 3.101,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.63295
+            },
+            "first_to_last_change": 0.10299999999999976
+          },
+          {
+            "start": "2024-02-04T23:00:00",
+            "check_at": "2024-02-04T23:30:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T23:20:00",
+              "value": 2.713,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.02095
+            },
+            "first_to_last_change": -0.33299999999999974
+          },
+          {
+            "start": "2024-02-04T23:30:00",
+            "check_at": "2024-02-05T00:00:00",
+            "status": "complete",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-02-04T23:50:00",
+              "value": 2.965,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.7689500000000002
+            },
+            "first_to_last_change": -0.26900000000000013
+          }
+        ]
+      },
+      {
+        "duration_minutes": 120.0,
+        "slots_per_window": 12,
+        "trailing_slots_outside_full_windows": 0,
+        "window_counts": {
+          "complete": 52,
+          "partial": 19,
+          "unavailable": 13
+        },
+        "windows": [
+          {
+            "start": "2024-01-29T00:00:00",
+            "check_at": "2024-01-29T02:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T01:50:00",
+              "value": 3.258,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.47595
+            },
+            "first_to_last_change": -0.2629999999999999
+          },
+          {
+            "start": "2024-01-29T02:00:00",
+            "check_at": "2024-01-29T04:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T03:50:00",
+              "value": 3.28,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4539500000000003
+            },
+            "first_to_last_change": 0.10799999999999965
+          },
+          {
+            "start": "2024-01-29T04:00:00",
+            "check_at": "2024-01-29T06:00:00",
+            "status": "partial",
+            "usable_slots": 10,
+            "latest_reading": {
+              "observed_at": "2024-01-29T05:50:00",
+              "value": 3.761,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.97295
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T06:00:00",
+            "check_at": "2024-01-29T08:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T07:50:00",
+              "value": 3.36,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3739500000000002
+            },
+            "first_to_last_change": 0.04400000000000004
+          },
+          {
+            "start": "2024-01-29T08:00:00",
+            "check_at": "2024-01-29T10:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-01-29T09:40:00",
+              "value": 5.129,
+              "age_seconds": 1200,
+              "distance_from_threshold": -0.6049500000000005
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T10:00:00",
+            "check_at": "2024-01-29T12:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T11:50:00",
+              "value": 3.541,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.19295
+            },
+            "first_to_last_change": -3.5260000000000002
+          },
+          {
+            "start": "2024-01-29T12:00:00",
+            "check_at": "2024-01-29T14:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T13:50:00",
+              "value": 3.833,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.90095
+            },
+            "first_to_last_change": 0.2330000000000001
+          },
+          {
+            "start": "2024-01-29T14:00:00",
+            "check_at": "2024-01-29T16:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T15:50:00",
+              "value": 2.94,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.79395
+            },
+            "first_to_last_change": -0.7370000000000001
+          },
+          {
+            "start": "2024-01-29T16:00:00",
+            "check_at": "2024-01-29T18:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T17:50:00",
+              "value": 3.996,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.73795
+            },
+            "first_to_last_change": 1.0099999999999998
+          },
+          {
+            "start": "2024-01-29T18:00:00",
+            "check_at": "2024-01-29T20:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-01-29T19:50:00",
+              "value": 2.211,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.5229500000000002
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T20:00:00",
+            "check_at": "2024-01-29T22:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-01-29T21:50:00",
+              "value": 3.35,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.38395
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-29T22:00:00",
+            "check_at": "2024-01-30T00:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-29T23:50:00",
+              "value": 3.06,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.67395
+            },
+            "first_to_last_change": 0.04800000000000004
+          },
+          {
+            "start": "2024-01-30T00:00:00",
+            "check_at": "2024-01-30T02:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-30T01:50:00",
+              "value": 2.95,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.78395
+            },
+            "first_to_last_change": -0.1479999999999997
+          },
+          {
+            "start": "2024-01-30T02:00:00",
+            "check_at": "2024-01-30T04:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-30T03:50:00",
+              "value": 3.093,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.64095
+            },
+            "first_to_last_change": -0.05600000000000005
+          },
+          {
+            "start": "2024-01-30T04:00:00",
+            "check_at": "2024-01-30T06:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-30T05:50:00",
+              "value": 2.711,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.0229500000000002
+            },
+            "first_to_last_change": -0.34299999999999997
+          },
+          {
+            "start": "2024-01-30T06:00:00",
+            "check_at": "2024-01-30T08:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-30T07:50:00",
+              "value": 2.598,
+              "age_seconds": 600,
+              "distance_from_threshold": -3.1359500000000002
+            },
+            "first_to_last_change": -0.15000000000000036
+          },
+          {
+            "start": "2024-01-30T08:00:00",
+            "check_at": "2024-01-30T10:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-01-30T09:40:00",
+              "value": 4.97,
+              "age_seconds": 1200,
+              "distance_from_threshold": -0.7639500000000004
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T10:00:00",
+            "check_at": "2024-01-30T12:00:00",
+            "status": "partial",
+            "usable_slots": 3,
+            "latest_reading": {
+              "observed_at": "2024-01-30T11:30:00",
+              "value": 7.481,
+              "age_seconds": 1800,
+              "distance_from_threshold": 1.7470499999999998
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T12:00:00",
+            "check_at": "2024-01-30T14:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T14:00:00",
+            "check_at": "2024-01-30T16:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T16:00:00",
+            "check_at": "2024-01-30T18:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T18:00:00",
+            "check_at": "2024-01-30T20:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T20:00:00",
+            "check_at": "2024-01-30T22:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-30T22:00:00",
+            "check_at": "2024-01-31T00:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T00:00:00",
+            "check_at": "2024-01-31T02:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T02:00:00",
+            "check_at": "2024-01-31T04:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T04:00:00",
+            "check_at": "2024-01-31T06:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T06:00:00",
+            "check_at": "2024-01-31T08:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T08:00:00",
+            "check_at": "2024-01-31T10:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T10:00:00",
+            "check_at": "2024-01-31T12:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T12:00:00",
+            "check_at": "2024-01-31T14:00:00",
+            "status": "unavailable",
+            "usable_slots": 0,
+            "latest_reading": null,
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T14:00:00",
+            "check_at": "2024-01-31T16:00:00",
+            "status": "partial",
+            "usable_slots": 2,
+            "latest_reading": {
+              "observed_at": "2024-01-31T15:50:00",
+              "value": 6.536,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.8020499999999995
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T16:00:00",
+            "check_at": "2024-01-31T18:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-01-31T17:50:00",
+              "value": 6.164,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.4300499999999996
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T18:00:00",
+            "check_at": "2024-01-31T20:00:00",
+            "status": "partial",
+            "usable_slots": 6,
+            "latest_reading": {
+              "observed_at": "2024-01-31T19:00:00",
+              "value": 7.968,
+              "age_seconds": 3600,
+              "distance_from_threshold": 2.23405
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T20:00:00",
+            "check_at": "2024-01-31T22:00:00",
+            "status": "partial",
+            "usable_slots": 5,
+            "latest_reading": {
+              "observed_at": "2024-01-31T21:50:00",
+              "value": 7.431,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.69705
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-01-31T22:00:00",
+            "check_at": "2024-02-01T00:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-01-31T23:50:00",
+              "value": 6.393,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.6590499999999997
+            },
+            "first_to_last_change": -0.7780000000000005
+          },
+          {
+            "start": "2024-02-01T00:00:00",
+            "check_at": "2024-02-01T02:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T01:50:00",
+              "value": 5.319,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.41495000000000015
+            },
+            "first_to_last_change": -1.21
+          },
+          {
+            "start": "2024-02-01T02:00:00",
+            "check_at": "2024-02-01T04:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T03:50:00",
+              "value": 5.061,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.6729500000000002
+            },
+            "first_to_last_change": -0.1639999999999997
+          },
+          {
+            "start": "2024-02-01T04:00:00",
+            "check_at": "2024-02-01T06:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-01T05:50:00",
+              "value": 6.507,
+              "age_seconds": 600,
+              "distance_from_threshold": 0.7730499999999996
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-01T06:00:00",
+            "check_at": "2024-02-01T08:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T07:50:00",
+              "value": 5.394,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.33995
+            },
+            "first_to_last_change": -0.7000000000000002
+          },
+          {
+            "start": "2024-02-01T08:00:00",
+            "check_at": "2024-02-01T10:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-01T09:40:00",
+              "value": 5.369,
+              "age_seconds": 1200,
+              "distance_from_threshold": -0.36495000000000033
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-01T10:00:00",
+            "check_at": "2024-02-01T12:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T11:50:00",
+              "value": 5.08,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.65395
+            },
+            "first_to_last_change": -0.5759999999999996
+          },
+          {
+            "start": "2024-02-01T12:00:00",
+            "check_at": "2024-02-01T14:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T13:50:00",
+              "value": 4.045,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.6889500000000002
+            },
+            "first_to_last_change": -1.0520000000000005
+          },
+          {
+            "start": "2024-02-01T14:00:00",
+            "check_at": "2024-02-01T16:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T15:50:00",
+              "value": 3.839,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.8949500000000001
+            },
+            "first_to_last_change": 0.08700000000000019
+          },
+          {
+            "start": "2024-02-01T16:00:00",
+            "check_at": "2024-02-01T18:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T17:50:00",
+              "value": 3.774,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.95995
+            },
+            "first_to_last_change": -0.06400000000000006
+          },
+          {
+            "start": "2024-02-01T18:00:00",
+            "check_at": "2024-02-01T20:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T19:50:00",
+              "value": 3.542,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1919500000000003
+            },
+            "first_to_last_change": -0.129
+          },
+          {
+            "start": "2024-02-01T20:00:00",
+            "check_at": "2024-02-01T22:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T21:50:00",
+              "value": 3.621,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.11295
+            },
+            "first_to_last_change": -0.06400000000000006
+          },
+          {
+            "start": "2024-02-01T22:00:00",
+            "check_at": "2024-02-02T00:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-01T23:50:00",
+              "value": 4.085,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.6489500000000001
+            },
+            "first_to_last_change": 0.44200000000000017
+          },
+          {
+            "start": "2024-02-02T00:00:00",
+            "check_at": "2024-02-02T02:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T01:50:00",
+              "value": 3.579,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.15495
+            },
+            "first_to_last_change": -0.4940000000000002
+          },
+          {
+            "start": "2024-02-02T02:00:00",
+            "check_at": "2024-02-02T04:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T03:50:00",
+              "value": 3.385,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3489500000000003
+            },
+            "first_to_last_change": -0.2230000000000003
+          },
+          {
+            "start": "2024-02-02T04:00:00",
+            "check_at": "2024-02-02T06:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T05:50:00",
+              "value": 3.381,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3529500000000003
+            },
+            "first_to_last_change": 0.20499999999999963
+          },
+          {
+            "start": "2024-02-02T06:00:00",
+            "check_at": "2024-02-02T08:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T07:50:00",
+              "value": 3.894,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.83995
+            },
+            "first_to_last_change": 0.6390000000000002
+          },
+          {
+            "start": "2024-02-02T08:00:00",
+            "check_at": "2024-02-02T10:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-02T09:40:00",
+              "value": 3.712,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.02195
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-02T10:00:00",
+            "check_at": "2024-02-02T12:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T11:50:00",
+              "value": 4.168,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.56595
+            },
+            "first_to_last_change": -0.7119999999999997
+          },
+          {
+            "start": "2024-02-02T12:00:00",
+            "check_at": "2024-02-02T14:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T13:50:00",
+              "value": 3.647,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0869500000000003
+            },
+            "first_to_last_change": -0.27300000000000013
+          },
+          {
+            "start": "2024-02-02T14:00:00",
+            "check_at": "2024-02-02T16:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T15:50:00",
+              "value": 3.671,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0629500000000003
+            },
+            "first_to_last_change": 0.03799999999999981
+          },
+          {
+            "start": "2024-02-02T16:00:00",
+            "check_at": "2024-02-02T18:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T17:50:00",
+              "value": 3.543,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.19095
+            },
+            "first_to_last_change": -0.07299999999999995
+          },
+          {
+            "start": "2024-02-02T18:00:00",
+            "check_at": "2024-02-02T20:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T19:50:00",
+              "value": 3.284,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.4499500000000003
+            },
+            "first_to_last_change": -0.07000000000000028
+          },
+          {
+            "start": "2024-02-02T20:00:00",
+            "check_at": "2024-02-02T22:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T21:50:00",
+              "value": 3.364,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3699500000000002
+            },
+            "first_to_last_change": 0.133
+          },
+          {
+            "start": "2024-02-02T22:00:00",
+            "check_at": "2024-02-03T00:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-02T23:50:00",
+              "value": 3.267,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.46695
+            },
+            "first_to_last_change": 0.1259999999999999
+          },
+          {
+            "start": "2024-02-03T00:00:00",
+            "check_at": "2024-02-03T02:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T01:50:00",
+              "value": 3.602,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1319500000000002
+            },
+            "first_to_last_change": 0.581
+          },
+          {
+            "start": "2024-02-03T02:00:00",
+            "check_at": "2024-02-03T04:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T03:50:00",
+              "value": 3.586,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1479500000000002
+            },
+            "first_to_last_change": 0.09999999999999964
+          },
+          {
+            "start": "2024-02-03T04:00:00",
+            "check_at": "2024-02-03T06:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T05:50:00",
+              "value": 2.978,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.75595
+            },
+            "first_to_last_change": -0.34999999999999964
+          },
+          {
+            "start": "2024-02-03T06:00:00",
+            "check_at": "2024-02-03T08:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T07:50:00",
+              "value": 3.295,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.43895
+            },
+            "first_to_last_change": 0.23599999999999977
+          },
+          {
+            "start": "2024-02-03T08:00:00",
+            "check_at": "2024-02-03T10:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-03T09:40:00",
+              "value": 3.189,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.54495
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T10:00:00",
+            "check_at": "2024-02-03T12:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-03T11:50:00",
+              "value": 3.578,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.1559500000000003
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T12:00:00",
+            "check_at": "2024-02-03T14:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-03T13:50:00",
+              "value": 3.506,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2279500000000003
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T14:00:00",
+            "check_at": "2024-02-03T16:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T15:50:00",
+              "value": 3.584,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.14995
+            },
+            "first_to_last_change": 0.3700000000000001
+          },
+          {
+            "start": "2024-02-03T16:00:00",
+            "check_at": "2024-02-03T18:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T17:50:00",
+              "value": 3.628,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.10595
+            },
+            "first_to_last_change": 0.14700000000000024
+          },
+          {
+            "start": "2024-02-03T18:00:00",
+            "check_at": "2024-02-03T20:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T19:50:00",
+              "value": 3.51,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2239500000000003
+            },
+            "first_to_last_change": -0.12300000000000022
+          },
+          {
+            "start": "2024-02-03T20:00:00",
+            "check_at": "2024-02-03T22:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-03T21:50:00",
+              "value": 3.616,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.11795
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-03T22:00:00",
+            "check_at": "2024-02-04T00:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-03T23:50:00",
+              "value": 3.433,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.3009500000000003
+            },
+            "first_to_last_change": 0.08099999999999996
+          },
+          {
+            "start": "2024-02-04T00:00:00",
+            "check_at": "2024-02-04T02:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T01:50:00",
+              "value": 3.99,
+              "age_seconds": 600,
+              "distance_from_threshold": -1.74395
+            },
+            "first_to_last_change": 0.8490000000000002
+          },
+          {
+            "start": "2024-02-04T02:00:00",
+            "check_at": "2024-02-04T04:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-04T03:50:00",
+              "value": 7.101,
+              "age_seconds": 600,
+              "distance_from_threshold": 1.3670499999999999
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-04T04:00:00",
+            "check_at": "2024-02-04T06:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T05:50:00",
+              "value": 4.92,
+              "age_seconds": 600,
+              "distance_from_threshold": -0.8139500000000002
+            },
+            "first_to_last_change": 1.2359999999999998
+          },
+          {
+            "start": "2024-02-04T06:00:00",
+            "check_at": "2024-02-04T08:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T07:50:00",
+              "value": 3.494,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.23995
+            },
+            "first_to_last_change": -0.17799999999999994
+          },
+          {
+            "start": "2024-02-04T08:00:00",
+            "check_at": "2024-02-04T10:00:00",
+            "status": "partial",
+            "usable_slots": 11,
+            "latest_reading": {
+              "observed_at": "2024-02-04T09:40:00",
+              "value": 2.839,
+              "age_seconds": 1200,
+              "distance_from_threshold": -2.89495
+            },
+            "first_to_last_change": null
+          },
+          {
+            "start": "2024-02-04T10:00:00",
+            "check_at": "2024-02-04T12:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T11:50:00",
+              "value": 3.257,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.47695
+            },
+            "first_to_last_change": 0.3490000000000002
+          },
+          {
+            "start": "2024-02-04T12:00:00",
+            "check_at": "2024-02-04T14:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T13:50:00",
+              "value": 3.153,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.58095
+            },
+            "first_to_last_change": 0.06999999999999984
+          },
+          {
+            "start": "2024-02-04T14:00:00",
+            "check_at": "2024-02-04T16:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T15:50:00",
+              "value": 3.576,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.15795
+            },
+            "first_to_last_change": 0.14400000000000013
+          },
+          {
+            "start": "2024-02-04T16:00:00",
+            "check_at": "2024-02-04T18:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T17:50:00",
+              "value": 3.096,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.63795
+            },
+            "first_to_last_change": -0.4630000000000001
+          },
+          {
+            "start": "2024-02-04T18:00:00",
+            "check_at": "2024-02-04T20:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T19:50:00",
+              "value": 3.485,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.2489500000000002
+            },
+            "first_to_last_change": 0.34899999999999975
+          },
+          {
+            "start": "2024-02-04T20:00:00",
+            "check_at": "2024-02-04T22:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T21:50:00",
+              "value": 3.663,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.0709500000000003
+            },
+            "first_to_last_change": 0.29499999999999993
+          },
+          {
+            "start": "2024-02-04T22:00:00",
+            "check_at": "2024-02-05T00:00:00",
+            "status": "complete",
+            "usable_slots": 12,
+            "latest_reading": {
+              "observed_at": "2024-02-04T23:50:00",
+              "value": 2.965,
+              "age_seconds": 600,
+              "distance_from_threshold": -2.7689500000000002
+            },
+            "first_to_last_change": -0.5920000000000001
+          }
+        ]
+      }
+    ]
+  },
+  "matched_workflow_metrics": {
+    "existing_workflow": {
+      "mature_cases_with_resolved_clock": 3,
+      "pending_followup_cases": 1,
+      "unresolved_qualification_cases": 0,
+      "mature_cases_with_unknown_acknowledgement": 0,
+      "on_time_acknowledgements": 1,
+      "late_acknowledgements": 1,
+      "complete_log_with_no_acknowledgement": 1,
+      "timely_coverage": 0.3333333333333333,
+      "median_on_time_minutes": 7.0,
+      "p90_on_time_minutes": 7.0,
+      "slowest_on_time_minutes": [
+        7.0
+      ],
+      "missed_events": 1,
+      "false_reviews": 1,
+      "false_reviews_per_station_day": 0.16666666666666666,
+      "total_reviews": 3,
+      "total_reviews_per_station_day": 0.5
+    },
+    "hydroshield": {
+      "mature_cases_with_resolved_clock": 3,
+      "pending_followup_cases": 1,
+      "unresolved_qualification_cases": 0,
+      "mature_cases_with_unknown_acknowledgement": 0,
+      "on_time_acknowledgements": 3,
+      "late_acknowledgements": 0,
+      "complete_log_with_no_acknowledgement": 0,
+      "timely_coverage": 1.0,
+      "median_on_time_minutes": 5.0,
+      "p90_on_time_minutes": 5.8,
+      "slowest_on_time_minutes": [
+        6.0,
+        5.0,
+        4.0
+      ],
+      "missed_events": 0,
+      "false_reviews": 0,
+      "false_reviews_per_station_day": 0.0,
+      "total_reviews": 3,
+      "total_reviews_per_station_day": 0.5
+    }
+  },
+  "paired_on_time_acknowledgements": {
+    "cases": 1,
+    "median_minutes_saved": 3.0
+  },
+  "lakeice_pooled": {
+    "pairs": 2917,
+    "liquid_water_present": 808,
+    "no_liquid_water_with_ice_or_snow": 1288,
+    "non_rgb_masks": 820,
+    "frames_with_unmapped_rgba": 1,
+    "no_scored_lake_surface": 0,
+    "scored_frames": 2096,
+    "rules": {
+      "all_background": {
+        "water_iou": 0.0,
+        "water_recall": 0.0,
+        "true_positive": 0,
+        "true_negative": 458776791,
+        "false_positive": 0,
+        "false_negative": 251528522,
+        "valid_pixels": 710305313,
+        "dry_frames": 1288,
+        "dry_false_positive_frames": 0,
+        "dry_false_positive_pixels": 0,
+        "dry_valid_pixels": 410056329,
+        "dry_scene_false_positive_rate": 0.0,
+        "dry_pixel_false_positive_rate": 0.0
+      },
+      "all_water": {
+        "water_iou": 0.3541132487629302,
+        "water_recall": 1.0,
+        "true_positive": 251528522,
+        "true_negative": 0,
+        "false_positive": 458776791,
+        "false_negative": 0,
+        "valid_pixels": 710305313,
+        "dry_frames": 1288,
+        "dry_false_positive_frames": 1288,
+        "dry_false_positive_pixels": 410056329,
+        "dry_valid_pixels": 410056329,
+        "dry_scene_false_positive_rate": 1.0,
+        "dry_pixel_false_positive_rate": 1.0
+      },
+      "lower_half": {
+        "water_iou": 0.27395154457983883,
+        "water_recall": 0.4918870393553221,
+        "true_positive": 123723620,
+        "true_negative": 258679387,
+        "false_positive": 200097404,
+        "false_negative": 127804902,
+        "valid_pixels": 710305313,
+        "dry_frames": 1288,
+        "dry_false_positive_frames": 1288,
+        "dry_false_positive_pixels": 177152074,
+        "dry_valid_pixels": 410056329,
+        "dry_scene_false_positive_rate": 1.0,
+        "dry_pixel_false_positive_rate": 0.43201887514337084
+      },
+      "blue_dominance": {
+        "water_iou": 0.23734251752533556,
+        "water_recall": 0.39074394115829136,
+        "true_positive": 98283246,
+        "true_negative": 296206537,
+        "false_positive": 162570254,
+        "false_negative": 153245276,
+        "valid_pixels": 710305313,
+        "dry_frames": 1288,
+        "dry_false_positive_frames": 1133,
+        "dry_false_positive_pixels": 137701058,
+        "dry_valid_pixels": 410056329,
+        "dry_scene_false_positive_rate": 0.8796583850931677,
+        "dry_pixel_false_positive_rate": 0.3358101028115091
+      }
+    }
+  },
+  "lakeice_ade20k_reference": {
+    "dataset": "Photi-LakeIce",
+    "evidence_class": "published_model_noncommercial_reference",
+    "archive_sha256": "c70608da28487f847bd512ce0eb57cc390bf85cbbe19f89525be9559a06eec95",
+    "fixed_pair_list_sha256": "3046a8b0ee6df2706caa4d992e0798708b35dfbebdf04a0bfb01bcd3b6bd7fbb",
+    "claim_scope": "Published-model research reference on repeated webcam captures at one alpine lake. The checkpoint and mapping are fixed before scoring. Overlap with original checkpoint training images is unresolved. Authorized intake-camera evaluation remains pending.",
+    "model": {
+      "id": "nvidia/segformer-b0-finetuned-ade-512-512",
+      "revision": "489d5cd81a0b59fab9b7ea758d3548ebe99677da",
+      "files_sha256": {
+        "config.json": "eea482dfd58ec2382474247c6ab6035d1399a23fe7c3dcad4cca0cc657cd9fe9",
+        "preprocessor_config.json": "dbafe7a959475fb78f817e495f16a8180dd2c4cb8f5dd30ea1d702bb94f5fdd7",
+        "model.safetensors": "6ae39addd01de6b1b8bde2cf677d43a5cd733424b8d186de3f95d1c51fee23f9"
+      }
+    },
+    "water_classes": {
+      "21": "water",
+      "26": "sea",
+      "60": "river",
+      "128": "lake"
+    },
+    "pooled": {
+      "pairs": 2917,
+      "liquid_water_present": 808,
+      "no_liquid_water_with_ice_or_snow": 1288,
+      "non_rgb_masks": 820,
+      "frames_with_unmapped_rgba": 1,
+      "no_scored_lake_surface": 0,
+      "scored_frames": 2096,
+      "rules": {
+        "all_background": {
+          "water_iou": 0.0,
+          "water_recall": 0.0,
+          "true_positive": 0,
+          "true_negative": 458776791,
+          "false_positive": 0,
+          "false_negative": 251528522,
+          "valid_pixels": 710305313,
+          "dry_frames": 1288,
+          "dry_false_positive_frames": 0,
+          "dry_false_positive_pixels": 0,
+          "dry_valid_pixels": 410056329,
+          "dry_scene_false_positive_rate": 0.0,
+          "dry_pixel_false_positive_rate": 0.0
+        },
+        "all_water": {
+          "water_iou": 0.3541132487629302,
+          "water_recall": 1.0,
+          "true_positive": 251528522,
+          "true_negative": 0,
+          "false_positive": 458776791,
+          "false_negative": 0,
+          "valid_pixels": 710305313,
+          "dry_frames": 1288,
+          "dry_false_positive_frames": 1288,
+          "dry_false_positive_pixels": 410056329,
+          "dry_valid_pixels": 410056329,
+          "dry_scene_false_positive_rate": 1.0,
+          "dry_pixel_false_positive_rate": 1.0
+        },
+        "lower_half": {
+          "water_iou": 0.27395154457983883,
+          "water_recall": 0.4918870393553221,
+          "true_positive": 123723620,
+          "true_negative": 258679387,
+          "false_positive": 200097404,
+          "false_negative": 127804902,
+          "valid_pixels": 710305313,
+          "dry_frames": 1288,
+          "dry_false_positive_frames": 1288,
+          "dry_false_positive_pixels": 177152074,
+          "dry_valid_pixels": 410056329,
+          "dry_scene_false_positive_rate": 1.0,
+          "dry_pixel_false_positive_rate": 0.43201887514337084
+        },
+        "blue_dominance": {
+          "water_iou": 0.23734251752533556,
+          "water_recall": 0.39074394115829136,
+          "true_positive": 98283246,
+          "true_negative": 296206537,
+          "false_positive": 162570254,
+          "false_negative": 153245276,
+          "valid_pixels": 710305313,
+          "dry_frames": 1288,
+          "dry_false_positive_frames": 1133,
+          "dry_false_positive_pixels": 137701058,
+          "dry_valid_pixels": 410056329,
+          "dry_scene_false_positive_rate": 0.8796583850931677,
+          "dry_pixel_false_positive_rate": 0.3358101028115091
+        },
+        "model": {
+          "water_iou": 0.30274313914695683,
+          "water_recall": 0.4095250836006582,
+          "true_positive": 103007239,
+          "true_negative": 370058993,
+          "false_positive": 88717798,
+          "false_negative": 148521283,
+          "valid_pixels": 710305313,
+          "dry_frames": 1288,
+          "dry_false_positive_frames": 611,
+          "dry_false_positive_pixels": 65330580,
+          "dry_valid_pixels": 410056329,
+          "dry_scene_false_positive_rate": 0.47437888198757766,
+          "dry_pixel_false_positive_rate": 0.15932098928779123
+        }
+      }
+    }
+  }
+}

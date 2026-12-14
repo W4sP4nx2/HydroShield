@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HydroShield · Flood event test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#152e39;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#0b303d;color:#daf4ed;padding:19px max(5%,calc((100% - 1100px)/2));display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:#066860}header a{color:inherit}main{width:min(90%,1100px);margin:36px auto}h1{font-size:clamp(29px,4.8vw,48px);letter-spacing:-.045em;line-height:1.08;margin:12px 0 22px}
+h2{margin:0 0 10px;letter-spacing:-.025em}small,.quiet{color:#47606a;font-size:14px}.eyebrow{color:#006960;font-size:13px;letter-spacing:.09em;font-weight:700;text-transform:uppercase}
+section{margin:25px 0;border:1px solid #d6e0dc;border-radius:14px;padding:clamp(14px,3vw,30px);background:white}
+p{max-width:84ch}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:10px 14px 10px 0;border-bottom:1px solid #dae4e4;text-align:right}th:first-child,td:first-child{text-align:left;padding-left:8px}
+tr.ours{background:#e0f3ef;color:#055951;font-weight:650}.scroll{overflow:auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin:15px 0}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;max-width:100%}select{font:inherit;padding:9px;border:1px solid #74959d;background:white;color:inherit;border-radius:7px;max-width:100%}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
+figure{margin:0}figcaption{font-weight:600;font-size:14px;margin-bottom:8px}.key span:before{content:"";height:12px;width:12px;border-radius:2px;display:inline-block;background:var(--c);margin-right:7px}
+summary{font-weight:650;cursor:pointer}.key{font-size:14px}.band{padding-left:16px;border-left:4px solid #00766d}
+@media(max-width:680px){.grid{grid-template-columns:1fr}th,td{font-size:14px;padding:8px}main{margin:26px auto}section{margin:18px 0}}
+</style>
+<header><strong>HydroShield &nbsp; / &nbsp; Model research</strong><a href="../Local-review/open.html#water">Earlier satellite comparison ↗</a></header>
+<main>
+<div class="eyebrow">Independent US flood event &nbsp; · &nbsp; 22 May 2019</div>
+<h1>How well did the water mask transfer?</h1>
+<p id="lead" class="band"></p>
+<section><h2>One event, six methods</h2>
+<p class="quiet" id="support"></p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Method</th><th>Water IoU</th><th>Edge F1</th><th>Faint edge recall</th><th>Precision</th><th>Recall</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p class="quiet">Water IoU measures the overlap of predicted and reference water divided by their union. Edge F1 uses a three-pixel tolerance. Faint edges have a local brightness range of at most 15 on a 0–255 scale.</p>
+<details><summary>See the training history</summary><p>Train on India and Pakistan. Select each checkpoint using Paraguay. The US scores above did not influence checkpoint selection. Bold values show the selected epochs.</p><div class="scroll"><table><thead><tr><th>Epoch</th><th>LoRA loss</th><th>LoRA validation IoU</th><th>Decoder loss</th><th>Decoder validation IoU</th></tr></thead><tbody id="curve"></tbody></table></div></details></section>
+<section><h2>Inspect a shoreline</h2>
+<p class="quiet">Five evenly spaced examples in chip ID order. The third panel compares the selected method with the hand labels. Each square is 512 × 512 pixels.</p>
+<div class="row"><label>Test chip<select id="tile"></select></label><label>Prediction<select id="method"></select></label></div>
+<div class="grid">
+<figure><figcaption>Sentinel-2 RGB</figcaption><canvas width="512" height="512" id="rgb"></canvas></figure>
+<figure><figcaption>Reference water</figcaption><canvas width="512" height="512" id="truth"></canvas></figure>
+<figure><figcaption id="caption"></figcaption><canvas width="512" height="512" id="error"></canvas></figure>
+</div>
+<div class="row key"><span style="--c:#2986cf">Water</span><span style="--c:#f2a131">Missed water</span><span style="--c:#c03876">False water</span><span style="--c:#1c3140">Other</span><span style="--c:#d9dfdf">Excluded</span></div>
+<div aria-live="polite" id="tileinfo"></div></section>
+<h2>What the test leaves open</h2>
+<p>One event cannot establish transfer to a new intake. A water mask cannot identify a turbidity rise or separate two touching objects of the same class. This model remains offline and outside the operational dashboard.</p>
+<p><a href="README.md">Study and rerun</a> &nbsp;·&nbsp; <a href="chips.csv">All chip scores</a> &nbsp;·&nbsp; <a href="scores.json">Error counts</a> &nbsp;·&nbsp; <a href="lakes/country_counts.csv">Global sampling inventory</a></p>
+<small>Contains modified Copernicus Sentinel-2 data, 2019. Sen1Floods11 v1.1, Bonafilia and colleagues. Local research only.</small>
+</main>
+<script>
+const D=/*DATA*/, $=id=>document.getElementById(id), pct=n=>n==null?'—':(n*100).toFixed(2)+'%';
+const arms=Object.keys(D.totals).sort((a,b)=>D.totals[b].water_iou-D.totals[a].water_iou);
+const winner=arms.filter(k=>k!=='lora')[0], our=D.totals.lora;
+$('lead').textContent='LoRA reached '+pct(our.water_iou)+' water IoU. The strongest control by water IoU was '+D.names[winner]+' at '+pct(D.totals[winner].water_iou)+'.';
+$('support').textContent=our.chips+' held-out chips  ·  '+our.valid_pixels.toLocaleString('en-US')+' shared valid pixels  ·  Original 512 × 512 grid';
+for(const k of arms){
+ const v=D.totals[k],r=$('metrics').insertRow(); if(k==='lora')r.className='ours';
+ [D.names[k],...[v.water_iou,v.mean_boundary_f1,v.low_recall,v.water_precision,v.water_recall].map(pct)].forEach(t=>r.insertCell().textContent=t)
+}
+for(let i=0;i<8;i++){
+ let row=$('curve').insertRow();row.insertCell().textContent=i+1;
+ for(let m of ['lora','decoder']){
+ let e=D.fit[m].epochs[i];for(let x of [e.train_loss.toFixed(3),pct(e.validation_water_iou)]){
+ let c=row.insertCell();c.textContent=x;if(D.fit[m].selected_epoch===i+1)c.style.fontWeight='bold'}}
+}
+D.tiles.forEach((v,i)=>$('tile').add(new Option(v.key,i)));Object.entries(D.names).forEach(([k,v])=>$('method').add(new Option(v,k)));
+const pal=[[28,49,64],[41,134,207],[242,161,49],[192,56,118],[217,223,223]];
+let rev=0;
+async function render(){
+ const turn=++rev,t=D.tiles[$('tile').value],m=$('method').value;
+ for(let [id,data] of [['rgb',t.rgb],['truth',t.truth],['error',t.masks[m]]]){
+ let im=new Image();im.src='data:image/png;base64,'+data;await im.decode();if(turn!==rev)return;
+ const c=$(id).getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0);
+ if(id!=='rgb'){
+ const p=c.getImageData(0,0,512,512);
+ for(let i=0;i<p.data.length;i+=4){let color=pal[p.data[i]];p.data[i]=color[0];p.data[i+1]=color[1];p.data[i+2]=color[2]}
+ c.putImageData(p,0,0)}
+ }
+ $('caption').textContent=D.names[m];$('tileinfo').textContent=t.key+' · '+D.names[m]+' · Chip water IoU '+(t.iou[m]?pct(Number(t.iou[m])):'undefined')
+}
+$('tile').onchange=$('method').onchange=render;render();
+</script></html>

@@ -1,0 +1,60 @@
+version: 1
+
+# Core public climate-context sources have a separate contract because they are
+# not segmentation labels and must not be mixed into camera training records.
+satellite_context_catalog: configs/satellite_context.yaml
+
+datasets:
+  mastr1325:
+    role: primary_warm_start
+    official_page: https://www.vicos.si/resources/mastr1325/
+    download_page: https://data.vicos.si/borja/viamaro/index.html
+    license_id: CC-BY-4.0
+    source_revision: "archive-pair-sha256:3763337e780f463d8af98757f11dae4b00945d969dc04575fbbc5e5b0da56052:1e2daf08637bad9acfc2aa2c7a5674982ba66d6005d61bd0f633cdb7fc286ab9"
+    kaggle_root_env: MASTR1325_ROOT
+    mask_mapping: mastr1325
+    required_group_unit: capture_sequence
+    domain: coastal_marine_usv
+    status: attached_outside_git_exploratory_learnability_only
+
+  floodnet:
+    role: secondary_domain_stress_test
+    official_page: https://github.com/BinaLab/FloodNet-Challenge-EARTHVISION2021
+    download_page: https://drive.google.com/drive/folders/1sZZMJkbqJNbHgebKvHzcXYZHJd6ss4tH?usp=sharing
+    license_id: REVIEW_REQUIRED
+    source_revision: null
+    kaggle_root_env: FLOODNET_ROOT
+    mask_mapping: floodnet
+    required_group_unit: uas_capture_group
+    domain: post_hurricane_aerial_uas
+    status: verify_terms_then_attach
+
+model_inputs:
+  ade20k_segformer:
+    role: zero_shot_baseline_and_warm_start
+    model_id: nvidia/segformer-b0-finetuned-ade-512-512
+    official_page: https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512
+    revision: 489d5cd81a0b59fab9b7ea758d3548ebe99677da
+    mapped_water_labels: [water, sea, river, lake]
+    status: externally_authorized_noncommercial_thesis_exploration_only
+
+# Method references are not active datasets and must never be attached to a
+# training job merely because they appear in this file.
+method_references:
+  climatebench_v2:
+    title: "ClimateBench v2.0: Probabilistic Climate Model Benchmarking"
+    official_page: https://arxiv.org/html/2610.04558v1
+    source_revision: arxiv-2610.04558v1-2026-10-03
+    role: benchmark_design_reference_only
+    adopted_principles:
+      - admissibility_before_scoring
+      - immutable_holdout_boundary
+      - training_data_provenance_and_leakage_declaration
+      - out_of_distribution_slices
+      - multidimensional_scorecard
+    prohibited_uses:
+      - hydroshield_product_benchmark
+      - drinking_water_label_source
+      - target_utility_validation
+      - contamination_confirmation
+    decision: docs/ADR-002-MINIMAL-DATA-ENGINEERING-AND-CLIMATEBENCH.md

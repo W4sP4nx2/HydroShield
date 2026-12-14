@@ -1,0 +1,96 @@
+<section class="view" data-group="indicators" id="capacity" hidden>
+  <style>
+    #capacity{font-variant-numeric:tabular-nums}
+    #capacity .page-intro{margin-bottom:1rem}
+    #capacity .page-intro button{flex:none}
+    #capacity .panel :is(h2,p){margin:0}
+    #capacity .panel h2{font-size:1.12rem}
+    #capacity .cap-controls{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.7fr);gap:.85rem}
+    #capacity .cap-controls label{min-width:0;color:var(--muted)}
+    #capacity .cap-controls select{font-size:.9rem}
+    #capacity #capacity-rule{margin-top:.65rem}
+    #capacity #capacity-gap{margin-top:.55rem;color:var(--amber);font-weight:600;font-size:.88rem}
+    #capacity .cap-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:.85rem;margin:.85rem 0}
+    #capacity .cap-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .7rem;align-items:baseline}
+    #capacity .cap-item{margin-top:.75rem}
+    #capacity .cap-item strong{font-size:1.35rem;line-height:1.25;letter-spacing:-.025em}
+    #capacity .cap-item[data-method=both] strong{color:var(--accent)}
+    #capacity .cap-bar{background:var(--border);height:7px;border-radius:7px;overflow:hidden;margin:.28rem 0}
+    #capacity .cap-bar span{display:block;height:100%;background:var(--muted)}
+    #capacity [data-method=both] .cap-bar span{background:var(--accent)}
+    #capacity .cap-summary{margin-top:.85rem;padding-top:.75rem;border-top:1px solid var(--border);font-size:.9rem}
+    #capacity #capacity-workload{margin:.35rem 0 .12rem}
+    #capacity #capacity-cost{margin:.2rem 0}
+    #capacity #capacity-workload b{color:var(--accent)}
+    #capacity details{border-top:1px solid var(--border);margin-top:.8rem;padding-top:.8rem}
+    #capacity summary{color:var(--accent);cursor:pointer;font-weight:600}
+    #capacity summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+    #capacity details p,#capacity details h3{margin:.55rem 0 0}
+    #capacity details h3{font-size:.95rem}
+    #capacity #capacity-source{margin:.9rem 0 0}
+    @media(max-width:960px){#capacity .cap-controls{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+      #capacity .cap-controls label:first-child{grid-column:1/-1}}
+    @media(max-width:490px){#capacity .cap-controls{grid-template-columns:minmax(0,1fr);gap:.55rem}
+      #capacity .panel{padding:.9rem}#capacity .cap-item strong{font-size:1.18rem}}
+  </style>
+  <div class="page-intro">
+    <div>
+      <p class="eyebrow">HISTORICAL REPLAY · RESEARCH ONLY</p>
+      <h1>One daily review</h1>
+      <p class="lede">The first signal each UTC day uses the shared slot. How many warnings arrive before a rise?</p>
+    </div>
+    <button type="button" class="button subtle" data-nav="timing">Back to review timing</button>
+  </div>
+  <article class="panel" aria-label="Shared review assumptions">
+    <div class="cap-controls">
+      <label>Station and period
+        <select id="capacity-site" aria-describedby="capacity-source">
+          <option value="hackberry_2025">Hackberry Bay · 2025</option>
+          <option value="empire_2025">Empire Waterway · 2025</option>
+          <option value="hackberry_2026">Hackberry Bay · Jan–Sep 2026</option>
+        </select>
+      </label>
+      <label>Workload comparison
+        <select id="capacity-mode" aria-describedby="capacity-rule">
+          <option value="monthly">Equal reviews each month</option>
+          <option value="native">All daily selections</option>
+        </select>
+      </label>
+      <label>Simulated delivery delay
+        <select id="capacity-delay">
+          <option value="0">0 min</option><option value="15">15 min</option>
+          <option value="30">30 min</option><option value="60">60 min</option><option value="120">120 min</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted" id="capacity-rule"></p>
+    <p id="capacity-gap" hidden></p>
+  </article>
+  <div class="cap-cards" id="capacity-cards" role="status" aria-atomic="true"></div>
+  <article class="panel" id="capacity-context">
+    <h2>LoRA workload without delivery delay</h2>
+    <p id="capacity-workload"></p>
+    <p id="capacity-cost"></p>
+    <p class="muted">Before monthly matching. Simultaneous signals count once. The two-hour result is shown here.</p>
+    <details id="capacity-signals" hidden>
+      <summary>Did level, flow or rainfall help with sudden jumps?</summary>
+      <p id="capacity-screen"></p>
+      <p class="muted">Bayou Perot level and Davis Pond flow, both at least one hour old. Each pair shows jumps and false reviews.</p>
+      <div id="capacity-hydro"></div>
+      <p>Both extra jumps over LoRA came at flows above the fitting range. Neither warning arrived an hour early. The gain disappeared when we kept to that range.</p>
+    </details>
+    <details id="capacity-single" hidden>
+      <summary>What if only one LoRA trigger could request a review?</summary>
+      <p class="muted">All daily selections at the chosen delay. Each line shows the outcome for the same comparison window.</p>
+      <div id="capacity-alternatives"></div>
+    </details>
+    <details>
+      <summary>How to read these results</summary>
+      <p>LoRA and logistic regression each use the first of their two triggers. Current FNU uses one turbidity trigger. Each method gets its own daily slot. A delayed reading may move to the next UTC day.</p>
+      <p>We check the same selections twice. A crossing after 90 minutes counts within two hours and falls outside 30 minutes. Never add the two totals. Bars start at zero and end at all reachable rises for that window.</p>
+      <p>A timely warning arrives strictly before the first crossing above 60.3 FNU. A late warning still matched a crossing. A repeat consumes a review without a second hit. A false review has a complete window without a crossing. A gap before resolution makes the outcome unknown.</p>
+      <p>The replay uses five consecutive approved readings with the last at or below the cutoff. Review labels come from sensor observations. Actual delivery times and operator decisions are unknown.</p>
+    </details>
+  </article>
+  <p class="muted" id="capacity-source"></p>
+</section>

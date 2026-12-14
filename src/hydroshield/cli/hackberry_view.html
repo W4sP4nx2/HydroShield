@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Hackberry Bay · Jump review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#122f37;font:16px/1.45 system-ui,sans-serif}
+main,header>div{max-width:1120px;margin:auto;padding:22px}header{color:white;background:#10363f}
+h1{font-size:clamp(26px,4vw,39px);margin:5px 0;letter-spacing:-.035em}h2{font-size:21px;margin:20px 0 7px}
+p{margin:7px 0 10px}.tag{font-size:12px;letter-spacing:.12em;font-weight:700;color:#92ded4}
+header p{color:#d3e7e9;max-width:860px}a{color:#11615e}select{display:block;font:inherit;color:#12373c;background:white;border:1px solid #9bb3b1;padding:10px 8px;margin-top:5px;border-radius:5px;width:100%}
+.controls{display:grid;grid-template-columns:2.2fr 1fr 1fr 1.25fr;gap:14px}label{font-size:14px;font-weight:600}
+section{background:white;border:1px solid #d1dedc;padding:16px;border-radius:10px;margin-top:16px}
+section h2{margin-top:0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px;white-space:nowrap;border-bottom:1px solid #e2eae9}
+th{background:#edf3f3}th:first-child,td:first-child{text-align:left} tr:last-child td{border-bottom:0}
+.small{font-size:14px;color:#486269}.tiles{display:flex;gap:5px;flex-wrap:wrap;margin:14px 0}
+button{appearance:none;border:0;font-weight:700;cursor:pointer;min-width:36px;padding:10px 6px;border-radius:5px}
+button:focus-visible,select:focus-visible{outline:3px solid #ef8930;outline-offset:2px}
+button[aria-pressed=true]{box-shadow:0 0 0 2px white,0 0 0 4px #163942}
+.kept{color:white;background:#235370}.missed{color:#47585e;background:#e4eaea}
+.gained{color:white;background:#007562}.lost{color:white;background:#a3361d}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}.legend i{display:inline-block;border-radius:3px;width:12px;height:12px;margin-right:5px}
+#case{background:#f1f6f5;border-left:4px solid #1c6d70;padding:13px;margin-top:14px;min-height:122px}
+#case p{margin:4px 0}.good{color:#007562;font-weight:700}.bad{color:#a3361d;font-weight:700}
+@media(max-width:720px){.controls{grid-template-columns:1fr 1fr}.controls label:first-child,.controls label:last-child{grid-column:span 2}main,header>div{padding:14px}section{padding:12px}.legend{gap:7px}}
+</style>
+<header><div><div class="tag">HYDROSHIELD &nbsp; / &nbsp; LOUISIANA &nbsp; / &nbsp; 2025 UTC</div>
+<h1>Can we catch more sudden jumps?</h1>
+<p>Level plus flow caught two more jumps at 30 minutes. Both involved flow above the 2024 fitting range. At two hours, the apparent benefit depended on how reviews were matched.</p></div></header>
+<main>
+<div class="controls">
+<label>Signal added to LoRA<select id="arm"></select></label>
+<label>Forecast window<select id="h"><option value="30">30 min</option><option value="120">2 hours</option></select></label>
+<label>Minimum data delay<select id="lag"><option value="1">1 hour</option><option value="4">4 hours</option></select></label>
+<label>2024 fitting target<select id="goal"><option value="rise">All rises</option><option value="jump">Jumps only</option></select></label>
+</div>
+<section><h2>Equal review counts</h2><p id="headline" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Comparator → added signal</th><th>Reviews each</th><th>Jumps of 41</th><th>All rises of 310</th><th>False</th><th>Unknown</th><th>≥ 60 min early</th></tr></thead><tbody id="body"></tbody></table></div>
+<p class="small" id="guard"></p>
+<p class="small">Each row uses the first equal number of daily reviews for that pair. Read left to right within a row. The two streams can end on different dates. A false review has a complete window with no crossing. Unknowns consume a review.</p>
+</section>
+<section><h2>What changed against frozen LoRA?</h2>
+<p id="coverage" class="small"></p>
+<div class="legend" id="legend"></div>
+<div id="tiles" class="tiles"></div>
+<div id="case" aria-live="polite"></div>
+<p class="small">Select any of the 41 crossings in date order. The tiles use the first row of the comparison above. A jump requires a rise of at least 10 FNU in the last half hour before crossing 60.3 FNU, with no recent high. A 30-minute warning follows that visible jump.</p>
+</section>
+<p class="small">Public sensor replay only. The archive gives observation times. Live delivery, transport time and operator judgement are unknown. LoRA weights stayed frozen.</p>
+<p><a href="README.md">Read the findings</a> · <a href="pairwise.csv">Pairwise CSV</a> · <a href="pair_jumps.csv">Jump details</a> · <a href="aligned.csv">Aligned inputs</a></p>
+</main>
+<script>
+const data=__PAYLOAD__;
+const names={hydro:"Bayou Perot level + Davis Pond flow",level:"Bayou Perot level",mud:"Mud Lake level",flow:"Davis Pond flow",gao:"Galliano rain",nbg:"New Orleans NAS rain",all_gao:"Level + flow + Galliano rain",all_nbg:"Level + flow + NAS rain"};
+const get=id=>document.getElementById(id);
+for(const [k,v] of Object.entries(names))get('arm').add(new Option(v,k));
+const stamp=s=>s.slice(0,16).replace('T',' ');
+const show=(x,u)=>x==null?"unavailable":x+" "+u;
+const lead=x=>x==null?"missed":x+" min early";
+function draw(){
+  const a=get('arm').value,h=Number(get('h').value),l=Number(get('lag').value),goal=get('goal').value;
+  const match=r=>r.arm===a&&r.lag_h===l&&r.horizon_min===h;
+  const pick=r=>match(r)&&r.target===goal;
+  const [base,control]=data.pairwise.filter(pick),extra=data.flow_guard.filter(pick),cases=data.pair_jumps.filter(pick);
+  const c=data.coverage.find(match);
+  get('body').replaceChildren();
+  for(const r of [base,control,...extra]){
+    const tr=get('body').insertRow();
+    tr.insertCell().textContent=(r.reference==='lora'?'LoRA':'Current FNU')+' → '+(r.fit_max_cfs!=null?'with fallback':'with signal');
+    tr.insertCell().textContent=r.reviews_each;
+    for(const m of ['jumps','all_rises','false','unknown','jumps_60min_or_more']){
+      const td=tr.insertCell(),v=r['reference_'+m],w=r['arm_'+m];
+      td.textContent=(m==='jumps_60min_or_more'&&h===30)?'—':v+' → '+w;
+      if(v!==w)td.className=((w>v)!==['false','unknown'].includes(m))?'good':'bad';
+    }
+  }
+  get('guard').textContent=extra.length?'Additional check after seeing the results. Use the original LoRA score outside '+extra[0].fit_min_cfs+' to '+extra[0].fit_max_cfs+' ft³/s. This changed '+extra[0].checks_reverted.toLocaleString('en-US')+' checks.':'';
+  get('headline').textContent='Against LoRA, the signal gained '+base.gained+' jumps and lost '+base.lost+'. The paired 95% interval for the difference runs from '+base.jumps_lo+' to '+base.jumps_hi+' jumps.';
+  get('coverage').textContent='Inputs were complete for '+c.coverage_pct+'% of checks. Recovered '+base.original_misses_recovered+' of '+c.jump_misses+' original below-trigger jumps. Last review dates were '+base.reference_last_utc.slice(0,10)+' for LoRA and '+base.arm_last_utc.slice(0,10)+' with the signal.';
+  get('legend').replaceChildren(); get('tiles').replaceChildren();
+  for(const [k,v] of Object.entries({gained:'Gained',lost:'Lost',kept:'Both caught',missed:'Both missed'})){
+    const item=document.createElement('span'),icon=document.createElement('i');icon.className=k;
+    item.append(icon,v+' '+cases.filter(r=>r.change===k).length);get('legend').append(item);
+  }
+  function inspect(r,b){
+    for(const el of get('tiles').children)el.setAttribute('aria-pressed',String(el===b));
+    const el=get('case');el.replaceChildren();
+    const title=document.createElement('strong');title.textContent=stamp(r.crossing_utc)+' UTC · '+r.change+' · LoRA '+lead(r.lora_lead_min)+' · With signal '+lead(r.candidate_lead_min);
+    el.append(title);
+    const p=document.createElement('p');p.textContent='At the last check, '+stamp(r.last_check_utc)+' UTC, turbidity was '+r.fnu+' FNU. LoRA scored '+r.last_lora_score.toFixed(4)+' and the candidate scored '+r.last_candidate_score.toFixed(4)+'. The trigger was '+(h===30?'0.1282':'0.3063')+'.'; el.append(p);
+    const sensors=document.createElement('p');sensors.className='small';
+    sensors.textContent='Lagged observations · Perot '+show(r.level_ft,'ft')+' · Mud Lake '+show(r.mud_ft,'ft')+' · Flow '+show(r.flow_cfs,'ft³/s')+' · Previous 6 h rain at Galliano '+show(r.gao_6h_mm,'mm')+' and NAS '+show(r.nbg_6h_mm,'mm')+'.';el.append(sensors);
+    if(extra.length&&r.flow_cfs!=null&&(r.flow_cfs>extra[0].fit_max_cfs||r.flow_cfs<extra[0].fit_min_cfs)){
+      const warn=document.createElement('b');warn.className='bad';warn.textContent='Flow was outside the fitting range.';el.append(warn);
+    }
+  }
+  cases.forEach((r,i)=>{
+    const b=document.createElement('button');b.type='button';b.className=r.change;b.textContent=i+1;b.title=stamp(r.crossing_utc)+' UTC · '+r.change;
+    b.setAttribute('aria-label',(i+1)+' · '+b.title);b.onclick=()=>inspect(r,b);get('tiles').append(b);
+  });
+  get('tiles').children[Math.max(0,cases.findIndex(r=>r.change==='gained'))].click();
+}
+document.querySelectorAll('select').forEach(el=>el.addEventListener('change',draw));draw();
+</script></html>

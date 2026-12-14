@@ -1,0 +1,210 @@
+{
+  "cohorts": {
+    "empire_2025": {
+      "approved": 3287,
+      "eligible": 2390,
+      "first_utc": "2025-01-01T00:15:00+00:00",
+      "last_utc": "2025-04-30T13:15:00+00:00",
+      "name": "Empire Waterway",
+      "observed_crossings": 64,
+      "parity": {
+        "120": {
+          "changed_decisions": 0,
+          "maximum_absolute_error": 9.941868484020233e-08,
+          "samples": 2390
+        },
+        "30": {
+          "changed_decisions": 0,
+          "maximum_absolute_error": 8.66129994392395e-08,
+          "samples": 2390
+        }
+      },
+      "reachable": {
+        "120": 63,
+        "30": 63
+      },
+      "scheduled": 17520,
+      "separate_review_times": 46,
+      "separate_zero_delay": {
+        "120": {
+          "detected": 19,
+          "early_jumps": 2,
+          "false": 24,
+          "jumps": 3,
+          "late": 0,
+          "missed": 44,
+          "reachable": 63,
+          "repeat": 2,
+          "reviews": 46,
+          "unknown": 1,
+          "useful": 19
+        },
+        "30": {
+          "detected": 9,
+          "early_jumps": 0,
+          "false": 37,
+          "jumps": 2,
+          "late": 0,
+          "missed": 54,
+          "reachable": 63,
+          "repeat": 0,
+          "reviews": 46,
+          "unknown": 0,
+          "useful": 9
+        }
+      },
+      "two_review_days": 6
+    },
+    "hackberry_2025": {
+      "approved": 13572,
+      "eligible": 10351,
+      "first_utc": "2025-01-01T00:00:00+00:00",
+      "last_utc": "2025-12-31T23:30:00+00:00",
+      "name": "Hackberry Bay",
+      "observed_crossings": 316,
+      "parity": {
+        "120": {
+          "changed_decisions": 0,
+          "maximum_absolute_error": 9.685754776000977e-08,
+          "samples": 10351
+        },
+        "30": {
+          "changed_decisions": 0,
+          "maximum_absolute_error": 1.0407529771327972e-07,
+          "samples": 10351
+        }
+      },
+      "reachable": {
+        "120": 310,
+        "30": 310
+      },
+      "scheduled": 17520,
+      "separate_review_times": 205,
+      "separate_zero_delay": {
+        "120": {
+          "detected": 81,
+          "early_jumps": 6,
+          "false": 113,
+          "jumps": 15,
+          "late": 0,
+          "missed": 229,
+          "reachable": 310,
+          "repeat": 8,
+          "reviews": 205,
+          "unknown": 3,
+          "useful": 81
+        },
+        "30": {
+          "detected": 43,
+          "early_jumps": 0,
+          "false": 161,
+          "jumps": 11,
+          "late": 0,
+          "missed": 267,
+          "reachable": 310,
+          "repeat": 0,
+          "reviews": 205,
+          "unknown": 1,
+          "useful": 43
+        }
+      },
+      "two_review_days": 41
+    },
+    "hackberry_2026": {
+      "approved": 1568,
+      "eligible": 913,
+      "first_utc": "2026-01-01T00:00:00+00:00",
+      "last_utc": "2026-02-03T16:00:00+00:00",
+      "name": "Hackberry Bay",
+      "observed_crossings": 34,
+      "parity": {
+        "120": {
+          "changed_decisions": 0,
+          "maximum_absolute_error": 8.568167686462402e-08,
+          "samples": 913
+        },
+        "30": {
+          "changed_decisions": 0,
+          "maximum_absolute_error": 7.695052772760391e-08,
+          "samples": 913
+        }
+      },
+      "reachable": {
+        "120": 32,
+        "30": 32
+      },
+      "scheduled": 13104,
+      "separate_review_times": 29,
+      "separate_zero_delay": {
+        "120": {
+          "detected": 6,
+          "early_jumps": 0,
+          "false": 23,
+          "jumps": 0,
+          "late": 0,
+          "missed": 26,
+          "reachable": 32,
+          "repeat": 0,
+          "reviews": 29,
+          "unknown": 0,
+          "useful": 6
+        },
+        "30": {
+          "detected": 3,
+          "early_jumps": 0,
+          "false": 26,
+          "jumps": 0,
+          "late": 0,
+          "missed": 29,
+          "reachable": 32,
+          "repeat": 0,
+          "reviews": 29,
+          "unknown": 0,
+          "useful": 3
+        }
+      },
+      "two_review_days": 2,
+      "upstream": {
+        "approved": {
+          "flow": 7453,
+          "level": 0,
+          "target": 1568
+        },
+        "lags_h": {
+          "1": {
+            "combined": 0,
+            "complete_flow": 907,
+            "eligible": 913,
+            "flow_above_5470": 0,
+            "level_history": 0,
+            "max_flow_cfs": 1730.0
+          },
+          "4": {
+            "combined": 0,
+            "complete_flow": 901,
+            "eligible": 913,
+            "flow_above_5470": 0,
+            "level_history": 0,
+            "max_flow_cfs": 1730.0
+          }
+        },
+        "status": "UNAVAILABLE_NO_APPROVED_LEVEL"
+      }
+    }
+  },
+  "deployment_authorized": false,
+  "frozen_sha256": "16283fb8f268b17000f3415e53ec57681d346aff25b26c41170ae68279292f16",
+  "plan_sha256": "486ad16c5aa15871fa31092f80d0260cf174a6b8d6ee990d237da08a9bab9ff6",
+  "refitted": false,
+  "schema_version": 1,
+  "sha256": {
+    "grid.csv": "10fe322c98a4509885f3db5d3e91b4b628836949d3142cc0835d906c4905ebe6",
+    "metrics.csv": "bdf3ff6f18dacd65cc8df20ce0b20c4f5915fdc1c8833cf9107fd6ee187b3093",
+    "paired.csv": "69173ac161f3d5ab3c66725c6952a45954ae124424cef4ac2b7dbb1dac0c6cec",
+    "quotas.csv": "7ed0307ff1ae6eae4d200e9c923fd535f5e1825dc219a48362cb2e9b696f91b6",
+    "reviews.csv": "37567baa2cdb78becade601c130a82c5d858009c58c4ff0db5101cef6145b89b"
+  },
+  "sources_2026_sha256": "58dc9f260061d55a66c4c7171f0fb88750b5983ca24487d862ad37ce5e7b6b49",
+  "status": "RESEARCH_ONLY",
+  "trace_2025_sha256": "a5934087b356c1b090a188c6523835b1155613a05abb5b92143ec80c9b00e9a3"
+}

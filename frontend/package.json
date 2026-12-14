@@ -1,0 +1,12 @@
+{
+  "name": "hydroshield-frontend",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "HydroShield static operations demo",
+  "scripts": {
+    "check": "node --test tests/*.test.js",
+    "test": "npm run check"
+  },
+  "engines": {"node": ">=18.0.0"}
+}

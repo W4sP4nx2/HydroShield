@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<evaluation status="DRAFT_REQUIRES_FROZEN_AUTHORISED_FIXTURE">
+  <qa_pair>
+    <question>For frozen case HS-EVAL-001, which approved SOP identifier is the highest-ranked evidence within basin-a and city-a? Return the identifier only.</question>
+    <answer>SOP-001</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>For HS-EVAL-002 at 2026-01-10T00:00:00Z, is the expired policy revision eligible? Answer true or false.</question>
+    <answer>false</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>When the same query is sent for basin-b instead of basin-a, how many basin-a records may be returned? Return one integer.</question>
+    <answer>0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which status is returned when no release bundle is ready? Return READY or NOT_READY.</question>
+    <answer>NOT_READY</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Can an analyst credential commit an approved record in the frozen permission fixture? Answer true or false.</question>
+    <answer>false</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Can the creator of review HS-EVAL-006 approve their own proposal? Answer true or false.</question>
+    <answer>false</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>After the approval receipt for HS-EVAL-007 is consumed once, how many additional commits may use it? Return one integer.</question>
+    <answer>0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>If one character of an approval receipt is changed, is the receipt accepted? Answer true or false.</question>
+    <answer>false</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many MCP tools in the frozen tool manifest can command pumps, valves, dosing, SCADA, or public advisories? Return one integer.</question>
+    <answer>0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which principal commits the audit record for frozen review HS-EVAL-010? Return the principal identifier only.</question>
+    <answer>recorder-1</answer>
+  </qa_pair>
+</evaluation>

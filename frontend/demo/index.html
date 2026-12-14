@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HydroShield — Operations demo</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="earth-texture.js"></script>
+  <script defer src="globe.js"></script>
+  <script defer src="satellite-receipt.js"></script>
+  <script defer src="sandbox.js"></script>
+  <script defer src="pilot-receipt.js"></script>
+  <script defer src="routing-review.js"></script>
+  <script defer src="framework-receipt.js"></script>
+  <script defer src="flood-review.js"></script>
+  <script defer src="workload-fit.js"></script>
+  <script defer src="agent-contract.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header class="masthead">
+    <a class="brand" href="#indicators" aria-label="HydroShield indicators">
+      <span class="emblem" aria-hidden="true"></span><span>Hydro<span class="brand-accent">Shield</span></span>
+    </a>
+    <div class="masthead-actions">
+      <span class="environment"><i></i> LOCAL DEMO</span>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <nav aria-label="Workspace" class="navigation">
+        <button class="nav-primary" data-nav="indicators" data-group="indicators" aria-controls="nav-indicators"><span class="nav-icon" aria-hidden="true">▥</span>Indicators</button>
+        <div class="nav-pages" role="group" aria-label="Indicators sections" id="nav-indicators" data-group-panel="indicators">
+          <button data-nav="indicators">Overview</button>
+          <button data-nav="flood">Flood review</button>
+          <button data-nav="water">Water</button>
+          <button data-nav="cyber">Cybersecurity</button>
+          <button data-nav="evidence">Satellite</button>
+          <button data-nav="pilot">Pilot results</button>
+        </div>
+        <button class="nav-primary" data-nav="operations" data-group="review" aria-controls="nav-review"><span class="nav-icon" aria-hidden="true">◈</span>Human controls</button>
+        <div class="nav-pages" role="group" aria-label="Human control sections" id="nav-review" data-group-panel="review" hidden>
+          <button data-nav="operations">Case review</button>
+          <button data-nav="controls">NIST controls</button>
+        </div>
+        <button class="nav-primary" data-nav="settings" data-group="technical" aria-controls="nav-technical"><span class="nav-icon" aria-hidden="true">⌾</span>Technical settings</button>
+        <div class="nav-pages" role="group" aria-label="Technical settings sections" id="nav-technical" data-group-panel="technical" hidden>
+          <button data-nav="settings">Runtime</button>
+          <button data-nav="agent-contract">Agent contracts</button>
+          <button data-nav="duplicate-review">Duplicate review</button>
+          <button data-nav="playground">API playground</button>
+          <button data-nav="keys">Demo credentials</button>
+          <button data-nav="usage">Usage</button>
+        </div>
+      </nav>
+    </aside>
+    <main id="workspace" tabindex="-1">
+      <section class="view" id="indicators" data-group="indicators">
+        <div class="page-intro municipal-intro">
+          <h1>Municipal review queue</h1>
+          <span class="pill neutral">Synthetic replay</span>
+        </div>
+        <div class="municipal-layout">
+          <article class="panel" aria-labelledby="intake-overview-title">
+            <h2 id="intake-overview-title">Intake cases</h2>
+            <p id="intake-overview-status" class="muted" role="status">Checking replay evidence…</p>
+            <div id="summary-intake" class="intake-overview"></div>
+            <a class="button subtle" id="intake-overview-link" href="/intake-rehearsal" hidden>Open intake rehearsal</a>
+          </article>
+          <section class="panel intake-pipeline" aria-labelledby="intake-pipeline-title">
+            <h2 id="intake-pipeline-title">Data pipeline</h2>
+            <ol role="list">
+              <li><strong>Collect evidence</strong><p>Read turbidity, SCADA feed status and bench lab results.</p></li>
+              <li><strong>Check data quality</strong><p>Verify the site, units, scheduled readings and freshness.</p></li>
+              <li><strong>Apply the intake rule</strong><p>Use valid, scheduled turbidity readings to qualify or hold the case.</p></li>
+              <li><strong>Record human review</strong><p>Show the next reviewer, the reason and any recorded handoff.</p></li>
+            </ol>
+          </section>
+        </div>
+        <details class="panel overview-research" id="overview-research">
+          <summary>Research and diagnostics</summary>
+          <div class="overview-secondary" id="overview-research-content">
+            <!-- Public forecast comparison -->
+            <div class="metrics overview-metrics" aria-label="Key indicators">
+              <article class="stat"><span class="stat-name">Flood replay gauge</span><strong id="summary-intake-level"></strong><span id="summary-gauge-limit"></span><span id="summary-gauge-time"></span></article>
+              <article class="stat">
+                <span class="stat-name">Camera model</span><strong id="summary-model-status">Checking</strong>
+                <span id="summary-model-detail" role="status">Local FastAPI release status</span>
+                <span id="summary-model-release" hidden></span>
+                <span id="summary-model-training">Training receipt unavailable</span>
+                <time id="summary-model-checked-at" hidden></time>
+                <button type="button" id="summary-model-refresh" class="button subtle" hidden>Check camera status</button>
+              </article>
+              <article class="stat"><span class="stat-name">Satellite layers</span><strong id="summary-satellite-coverage"></strong><span>Historical public sources</span></article>
+              <article class="stat"><span class="stat-name">Pilot acknowledgements</span><strong id="summary-pilot-coverage"></strong><span id="summary-pilot-status"></span></article>
+            </div>
+            <article class="panel">
+              <div class="panel-heading"><h2>Other evidence</h2></div>
+              <div class="overview-links">
+                <button data-nav="flood"><span>River level and camera</span><small>Flood review</small></button>
+                <button data-nav="water"><span>Water verification</span><small>Lab result pending</small></button>
+                <button data-nav="cyber"><span>Passive OT feeds</span><small id="summary-ot-feeds"></small></button>
+                <button data-nav="evidence"><span>Satellite evidence</span><small>Independent review pending</small></button>
+                <button data-nav="pilot"><span>Pilot results</span><small>Synthetic comparison</small></button>
+              </div>
+            </article>
+            <!-- Public indicator overview -->
+          </div>
+        </details>
+      </section>
+      <section class="view" id="operations" data-group="review" hidden>
+        <div class="page-intro">
+          <div><h1>Human controls</h1><p class="lede">Review evidence and explicitly confirm a simulated handoff to the responsible lead.</p></div>
+          <span class="pill amber">Synthetic scenarios</span>
+        </div>
+        <div class="metrics operations-metrics" aria-label="Simulation indicators">
+          <article class="stat"><span class="stat-name">Detected signals</span><strong id="metric-detected">0</strong><span>From fixture readings</span></article>
+          <article class="stat"><span class="stat-name">Awaiting review</span><strong id="metric-awaiting">0</strong><span>Human decision required</span></article>
+          <article class="stat"><span class="stat-name">Approved handoffs</span><strong id="metric-approved">0</strong><span>Recorded in this session</span></article>
+          <article class="stat"><span class="stat-name">Interventions</span><strong>0</strong><span>Execution outside demo scope</span></article>
+        </div>
+        <div class="human-review-grid">
+          <article class="panel queue-panel">
+            <div class="panel-heading"><div><p class="eyebrow">HUMAN REVIEW</p><h2>Triage queue</h2></div></div>
+            <div id="case-list" class="case-list"></div>
+            <div class="gate-note"><span aria-hidden="true">⌾</span><div><strong>Human handoff gate</strong><p>A supervisor reviews the evidence and explicitly approves each simulated referral.</p></div></div>
+          </article>
+        <article class="panel case-panel" id="case-panel" tabindex="-1" aria-labelledby="case-title">
+          <div class="panel-heading">
+            <div><p class="eyebrow" id="case-domain">SYNTHETIC CASE</p><h2 id="case-title">Case review</h2></div>
+            <span id="case-status" class="pill amber">Review required</span>
+          </div>
+          <div class="case-detail-grid">
+            <div><p id="case-explainer"></p><div id="signal-table"></div></div>
+            <div><h3>Review trace</h3><ol class="review-trace" id="review-trace"></ol></div>
+          </div>
+          <form class="handoff" id="handoff-form">
+            <div class="handoff-info"><h3 id="handoff-title">Approval</h3><p id="handoff-help">Record a demo reviewer and confirm the handoff.</p></div>
+            <label>Reviewer name <input id="reviewer" required maxlength="70" autocomplete="off" placeholder="e.g. Demo supervisor"></label>
+            <label class="confirm-review"><input type="checkbox" id="review-confirm" required> I reviewed this case</label>
+            <button class="button primary" type="submit" id="approve">Approve handoff</button>
+          </form>
+          <div id="handoff-result" tabindex="-1" role="status" aria-live="polite"></div>
+        </article>
+        </div>
+      </section>
+      <section class="view" id="water" data-group="indicators" hidden>
+        <div class="page-intro"><div><p class="eyebrow">WATER OPERATIONS</p><h1>Water evidence</h1><p class="lede">Three separate control points for duty operators and water-quality analysts.</p></div><span class="pill amber">Synthetic readings</span></div>
+        <div class="water-grid" id="water-grid"></div>
+        <article class="panel stacked">
+          <div class="panel-heading"><h2>Minimum review controls</h2></div>
+          <p class="muted">Keep the sample point, observed time, report time, unit, method or calibration, quality flag and source revision with every record.</p>
+          <a class="button subtle" href="/intake-rehearsal">Open intake rehearsal</a>
+          <div class="context-banner"><strong>Missing evidence stays visible</strong><p>Check the expected feed and sampling schedule before showing a status. Route qualified laboratory results to the water-quality analyst. Site procedures and approved permit conditions govern interpretation.</p></div>
+        </article>
+      </section>
+
+      <section class="view" id="cyber" data-group="indicators" hidden>
+        <div class="page-intro"><div><p class="eyebrow">DEFENSIVE OT</p><h1>Cybersecurity dashboard</h1><p class="lede">Passive source health, defensive alerts and named human referral.</p></div><span class="pill amber">Synthetic · read-only</span></div>
+        <div class="metrics evidence-metrics">
+          <article class="stat"><span class="stat-name">Current feeds</span><strong id="cyber-feeds"></strong><span>Against the fixture export schedule</span></article>
+          <article class="stat"><span class="stat-name">Evidence gaps</span><strong id="cyber-gap"></strong><span>Missing scheduled export</span></article>
+          <article class="stat"><span class="stat-name">Awaiting analyst</span><strong id="cyber-review"></strong><span id="cyber-review-state"></span></article>
+        </div>
+        <div class="secondary-grid">
+          <article class="panel">
+            <div class="panel-heading"><h2>Passive feed health</h2></div>
+            <div id="cyber-table"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><h2>Analyst review</h2></div>
+            <p class="muted">The authentication fixture matched its persistence rule. Maintenance cause and incident status await adjudication.</p>
+            <div class="context-banner"><strong>Referral authority</strong><p>The duty operator can refer the record to the OT security lead. A trained analyst checks the approved scope, source integrity and maintenance context.</p></div>
+            <button class="button primary" data-nav="operations" data-case-id="OT-01">Open OT review</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="pilot" data-group="indicators" hidden>
+        <div class="page-intro">
+          <div>
+            <span class="pill amber">Synthetic comparison</span>
+            <h1>Pilot results</h1>
+            <p class="lede">Verify the two cohorts before comparing acknowledgement and workload.</p>
+          </div>
+          <div class="pilot-export">
+            <button type="button" class="button primary" id="download-pilot-csv" aria-describedby="pilot-export-scope" disabled>Download pilot results (CSV)</button>
+            <p id="pilot-export-scope">Baseline and pilot metrics</p>
+            <p id="pilot-export-status" role="status"></p>
+          </div>
+        </div>
+        <article class="panel" aria-labelledby="pilot-cohort-title">
+          <div class="panel-heading">
+            <h2 id="pilot-cohort-title">Cohort gate</h2>
+            <span class="pill" id="pilot-cohort-verdict"></span>
+          </div>
+          <label for="pilot-report-pair">Synthetic report pair</label>
+          <select id="pilot-report-pair">
+            <option value="matched">Matched cohort</option>
+            <option value="mismatched">Mismatched case roster</option>
+            <option value="replay">Corrected routing replay</option>
+            <option value="ack_replay">PILOT-5/6 acknowledgement replay</option>
+            <option value="workload_replay">Workload fix + replay</option>
+            <option value="fresh_matched">Fresh matched cohort</option>
+            <option value="fresh_workload">Fresh cohort + workload fix</option>
+            <option value="fresh_review_gate">Fresh cohort + evidence review gate</option>
+            <option value="fresh_second_below">FRESH-distinct-2 · second reading 26 NTU</option>
+            <option value="fresh_second_above">FRESH-distinct-2 · second reading 34 NTU</option>
+          </select>
+          <p id="pilot-cohort-status" class="context-inline" role="status"></p>
+          <details id="pilot-cohort-details">
+            <summary>Compare cohort fields</summary>
+            <div id="pilot-cohort-fields"></div>
+          </details>
+        </article>
+        <div id="pilot-results" hidden>
+          <div class="metrics evidence-metrics">
+            <article class="stat"><span class="stat-name">Median among on-time acknowledgements</span><strong id="pilot-median"></strong><span id="pilot-improvement"></span></article>
+            <article class="stat"><span class="stat-name">Acknowledged by horizon</span><strong id="pilot-coverage"></strong><span id="pilot-coverage-counts"></span></article>
+            <article class="stat pilot-decision-stat">
+              <span class="stat-name">Workflow decision</span>
+              <strong id="pilot-decision"></strong>
+              <span id="pilot-decision-reason"></span>
+              <ul id="pilot-decision-guardrails" hidden></ul>
+              <button type="button" class="text-button" id="pilot-open-cases">Review cases</button>
+            </article>
+          </div>
+          <article class="panel">
+            <div class="panel-heading"><div><h2>Baseline versus pilot</h2><p class="muted">The clock starts when the frozen rule first qualifies and stops at the first qualified human acknowledgement. <span id="pilot-horizon"></span></p></div></div>
+            <div id="pilot-table"></div>
+            <p class="context-inline">The 25% median reduction is a workflow hypothesis. A real comparison uses authorized incident logs, an independently defined cohort and agreed workload bounds.</p>
+          </article>
+          <article class="panel stacked" id="pilot-replay-panel" aria-labelledby="pilot-replay-title" hidden>
+            <h2 id="pilot-replay-title">Replayed cases</h2>
+            <p class="muted" id="pilot-replay-description"></p>
+            <div id="pilot-replay-routes"></div>
+            <details>
+              <summary>Replay provenance</summary>
+              <div id="pilot-replay-provenance"></div>
+            </details>
+          </article>
+          <article class="panel stacked" id="pilot-workload-panel" aria-labelledby="pilot-workload-title" hidden>
+            <h2 id="pilot-workload-title">False review trace</h2>
+            <p id="pilot-workload-result" class="muted"></p>
+            <div id="pilot-workload-trace"></div>
+            <section id="pilot-similar-panel" aria-labelledby="pilot-similar-title" hidden>
+              <h3 id="pilot-similar-title">Similar warranted alerts</h3>
+              <div id="pilot-similar-trace"></div>
+            </section>
+            <details>
+              <summary>Kept warranted reviews</summary>
+              <ul id="pilot-warranted-list"></ul>
+            </details>
+          </article>
+          <article class="panel stacked" id="pilot-review-gate-panel" aria-labelledby="pilot-review-gate-title" hidden>
+            <h2 id="pilot-review-gate-title">Evidence review gate</h2>
+            <p id="pilot-review-gate-summary" class="muted"></p>
+            <div id="pilot-review-gate-trace"></div>
+            <details>
+              <summary>Warranted alerts and evidence provenance</summary>
+              <div id="pilot-review-gate-kept"></div>
+            </details>
+            <button class="button subtle" type="button" data-nav="flood">See how camera evidence reaches the app</button>
+          </article>
+          <article class="panel stacked" id="pilot-operator-panel" aria-labelledby="pilot-operator-title" hidden>
+            <div class="panel-heading"><h2 id="pilot-operator-title">Operator decision and audit trail</h2><span class="pill amber">Synthetic replay</span></div>
+            <p id="pilot-operator-decision" role="status"></p>
+            <div id="pilot-operator-audit"></div>
+            <p class="muted">An acknowledgement here records a review disposition in the replay. This candidate still counts once toward the frozen pilot workload.</p>
+            <details>
+              <summary>Audit digest chain</summary>
+              <div id="pilot-operator-digests"></div>
+            </details>
+          </article>
+          <article class="panel stacked workload-fit" id="pilot-fit-panel" aria-labelledby="pilot-fit-title" hidden>
+            <h2 id="pilot-fit-title">Fit a line to daily review workload</h2>
+            <p class="muted">Each point is the retained review count for one day in the fresh cohort. The dashed lines show residuals, the vertical differences between the observed counts and the line.</p>
+            <figure>
+              <svg id="pilot-fit-chart" viewBox="0 0 560 248" role="img" aria-label="Daily review counts and fitted line"></svg>
+              <figcaption class="muted">Dots · observed reviews. Dashed lines · errors. Solid line · current fit.</figcaption>
+            </figure>
+            <div class="fit-controls">
+              <label for="pilot-fit-slope">Slope as a share of the best fit</label>
+              <input id="pilot-fit-slope" type="range" min="0" max="150" step="1" value="0">
+              <button class="button subtle" type="button" id="pilot-fit-best">Fit best line</button>
+            </div>
+            <p id="pilot-fit-current" role="status"></p>
+            <p id="pilot-fit-summary" class="muted"></p>
+            <p class="muted">Mean squared error is the average squared residual. The line pivots around the mean day and mean review count. Least squares finds the best slope by dividing the sum of day–count cross-products by the sum of squared day deviations. This fit has no effect on the pilot decision.</p>
+          </article>
+          <article class="panel stacked" aria-labelledby="pilot-case-title">
+            <div class="panel-heading"><h2 id="pilot-case-title" tabindex="-1">Case drill-down</h2></div>
+            <p class="muted">Acknowledgement timing comes from the incident clock. A separate synthetic routing register identifies independently adjudicated misses.</p>
+            <label for="pilot-case-filter">Case filter</label>
+            <select id="pilot-case-filter">
+              <option value="exceptions">Exceptions</option>
+              <option value="late">Late acknowledgements</option>
+              <option value="unacknowledged">No acknowledgement recorded</option>
+              <option value="missed">Adjudicated misses</option>
+              <option value="replayed" hidden>Replayed cases</option>
+              <option value="all">All cases</option>
+            </select>
+            <p id="pilot-case-summary" class="muted" role="status"></p>
+            <div id="pilot-case-table"></div>
+            <section id="pilot-case-detail" class="context-banner" aria-labelledby="pilot-case-detail-title" hidden></section>
+          </article>
+        </div>
+      </section>
+      <section class="view" id="flood" data-group="indicators" hidden>
+        <div class="page-intro">
+          <div><h1>Flood review</h1><p class="lede">Review suspected inundation at an intake camera with a separate level reading.</p></div>
+          <span class="pill amber">Synthetic operator walkthrough</span>
+        </div>
+        <article class="panel" aria-labelledby="flood-see-title">
+          <div class="panel-heading"><h2 id="flood-see-title">See · Intake evidence</h2><span class="pill" id="flood-input-status"></span></div>
+          <label for="flood-scenario">Evidence packet</label>
+          <select id="flood-scenario"><option value="current">Current camera and level</option><option value="stale">Stale camera, current level</option><option value="abstained">Current camera, simulated model abstention</option></select>
+          <div id="flood-inputs" class="context-inline">
+            <p id="flood-gauge-evidence"></p>
+            <p id="flood-camera-evidence"></p>
+          </div>
+          <figure class="flood-figure">
+            <div class="flood-grid" id="flood-image" role="img"></div>
+            <figcaption id="flood-legend" class="muted"></figcaption>
+          </figure>
+        </article>
+        <article class="panel stacked" aria-labelledby="flood-segment-title">
+          <div class="panel-heading"><h2 id="flood-segment-title">Segment · Camera region of interest</h2><span class="pill neutral">Hand-labeled example</span></div>
+          <p id="flood-mask-result" class="context-inline" role="status"></p>
+          <button type="button" class="button subtle" id="flood-mask" aria-pressed="false">Water mask</button>
+          <p class="muted">The walkthrough uses a hand-labeled binary mask. A released SegFormer-B0 checkpoint would predict water and background in a qualified camera frame. Excluded pixels stay out of the area calculation.</p>
+        </article>
+        <article class="panel stacked" aria-labelledby="flood-model-title">
+          <div class="panel-heading"><h2 id="flood-model-title">Camera model</h2><span id="flood-service-status" class="pill amber">Live vision unavailable</span></div>
+          <p id="flood-api-status" class="context-inline" role="status">Checking the local model service.</p>
+          <div class="button-row">
+            <button type="button" id="flood-model-refresh" class="button subtle">Check model status</button>
+            <a id="flood-api-docs" class="button subtle" href="/edge/docs" target="_blank" rel="noopener" hidden>Open model API</a>
+          </div>
+          <p id="flood-model-evidence" class="context-inline" role="status"></p>
+          <p id="flood-metrics-unavailable" class="muted">Release metrics unavailable.</p>
+          <dl id="flood-target-metrics" class="setting-list" aria-label="Target-site validation" hidden>
+            <div><dt>Target evaluation</dt><dd id="flood-target-cohort"></dd></div>
+            <div><dt>Target Boundary F1</dt><dd id="flood-target-boundary"></dd></div>
+            <div><dt>Dry frames with predicted water</dt><dd id="flood-target-dry"></dd></div>
+            <div><dt>Warm inference p95</dt><dd id="flood-target-p95"></dd></div>
+          </dl>
+          <dl id="flood-release-metrics" class="setting-list" hidden>
+            <div><dt>Training receipt generated</dt><dd id="flood-training-receipt">Unavailable</dd></div>
+            <div><dt>Held-out water IoU</dt><dd id="flood-model-score">Unavailable</dd></div>
+            <div><dt>Held-out boundary F1</dt><dd id="flood-model-boundary">Unavailable</dd></div>
+            <div><dt>Water mask threshold</dt><dd id="flood-model-threshold">Unavailable</dd></div>
+          </dl>
+          <details>
+            <summary>Camera API requirements</summary>
+            <p class="muted"><code>POST /v1/vision/analyze</code> requires an approved camera release, permission to evaluate cases and a frame in the approved scope.</p>
+          </details>
+        </article>
+        <article class="panel stacked" aria-labelledby="flood-decide-title">
+          <div class="panel-heading"><h2 id="flood-decide-title">Decide · Operator review</h2><span class="pill" id="flood-decision"></span></div>
+          <p id="flood-action" role="status"></p>
+          <p class="muted">The duty operator verifies the evidence against the site procedure and acknowledges the case. A supervisor approves any simulated handoff. Physical isolation remains a separate authorized site decision.</p>
+          <button class="button subtle" type="button" id="flood-disposition"></button>
+          <p id="flood-disposition-status" class="context-inline" role="status"></p>
+        </article>
+      </section>
+      <section class="view" id="evidence" data-group="indicators" hidden>
+        <div class="page-intro"><div><p class="eyebrow">EVIDENCE EXPLORER</p><h1>Satellite evidence</h1><p class="lede">Historical public observations for the Itajaí–Blumenau research area.</p></div><span class="pill teal">Public research</span></div>
+        <div class="metrics evidence-metrics" aria-label="Public evidence indicators">
+          <article class="stat"><span class="stat-name">Layers present</span><strong id="satellite-coverage"></strong><span>Configured source coverage</span></article>
+          <article class="stat"><span class="stat-name">IMERG observations</span><strong id="satellite-intervals"></strong><span id="satellite-grid">Half-hours</span></article>
+          <article class="stat"><span class="stat-name">IMERG precipitation</span><strong id="satellite-rainfall"></strong><span id="satellite-window">One native cell</span></article>
+        </div>
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">SOURCE MANIFEST</p><h2>Observed layers</h2></div><span class="pill amber">Independent review pending</span></div>
+          <div id="satellite-layers"></div>
+          <div class="context-banner">
+            <strong id="satellite-decision"></strong>
+            <p id="satellite-claim"></p>
+            <p id="satellite-assumptions"></p>
+          </div>
+          <button class="button subtle" data-nav="playground" data-preset="/demo/v1/provenance">Inspect provenance in playground</button>
+        </article>
+        <figure class="map-panel stacked">
+          <div class="panel-heading"><div><h2>Itajaí–Blumenau</h2></div><span class="pill teal">Public geography</span></div>
+          <div class="map-display">
+            <canvas id="globe" aria-label="Interactive globe of southern Brazil" aria-describedby="map-description" tabindex="0"></canvas>
+            <div class="map-coordinate"><span></span><div><strong id="globe-location">Itajaí–Blumenau</strong><small>Santa Catarina, Brazil</small></div></div>
+            <div class="map-zoom" aria-label="Globe controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset-globe" aria-label="Reset globe">⌖</button></div>
+          </div>
+          <div class="map-places" aria-label="Focus a map location"><button class="text-button" data-map-place="blumenau">Blumenau</button><button class="text-button" data-map-place="itajai">Itajaí</button></div>
+          <figcaption class="map-description" id="map-description">
+            Two markers locate Blumenau and downstream Itajaí in Santa Catarina, southern Brazil. The public study area is near Blumenau. The source table gives layer dates and coverage.
+            <a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener">Basemap source</a>
+          </figcaption>
+        </figure>
+      </section>
+      <section class="view" id="settings" data-group="technical" hidden>
+        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Execution policy, provider roles, and the local evaluation receipt.</p></div><span class="pill neutral">Read-only profile</span></div>
+        <div class="secondary-grid">
+          <article class="panel">
+            <div class="panel-heading"><h2>Execution policy</h2></div>
+            <dl class="setting-list">
+              <div><dt>Decision authority</dt><dd>Typed Python gates</dd></div>
+              <div><dt>Orchestration</dt><dd>LangGraph replay · ADK research</dd></div>
+              <div><dt>Context</dt><dd>Revision-bound scoped evidence</dd></div>
+              <div><dt>Memory</dt><dd>Session state · local receipts</dd></div>
+              <div><dt>Model tool calls</dt><dd>Disabled</dd></div>
+              <div><dt>Telemetry</dt><dd>Local report · tracing disabled</dd></div>
+            </dl>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><h2>Provider routing</h2></div>
+            <dl class="setting-list">
+              <div><dt>Gemini</dt><dd>Optional evidence critic. May add a hold or request human review.</dd></div>
+              <div><dt>OpenRouter</dt><dd>Optional cited presentation. Use a scoped, pinned route.</dd></div>
+              <div><dt>Fallback</dt><dd>Deterministic decision and cited excerpts</dd></div>
+              <div><dt>Provider access</dt><dd>Off in the local demo</dd></div>
+            </dl>
+          </article>
+        </div>
+        <article class="panel stacked">
+          <div class="panel-heading"><div><h2>Framework replay</h2><p class="muted" id="framework-scope"></p></div><span class="pill teal" id="framework-status"></span></div>
+          <div id="framework-table"></div>
+          <p class="context-inline" id="framework-cost"></p>
+        </article>
+      </section>
+      <section class="view" id="agent-contract" data-group="technical" hidden>
+        <div class="page-intro">
+          <div><h1>Agent contracts</h1><p class="lede">Check the interfaces and skills advertised by both local services.</p></div>
+          <button type="button" id="agent-contract-refresh" class="button subtle">Check agent cards</button>
+        </div>
+        <div class="secondary-grid">
+          <article class="panel" aria-labelledby="agent-contract-name">
+            <div class="panel-heading"><h2 id="agent-contract-name">Research evidence service</h2><span class="pill neutral" id="agent-contract-state">Checking</span></div>
+            <p id="agent-contract-description" class="muted" role="status">Checking the local agent card.</p>
+            <time id="agent-contract-checked" class="contract-checked" hidden></time>
+            <dl id="agent-contract-interface" class="setting-list" hidden></dl>
+            <ul id="agent-contract-skills" class="contract-skills" hidden></ul>
+            <a id="agent-contract-json" class="button subtle" href="/.well-known/agent-card.json" target="_blank" rel="noopener" hidden>Open agent card JSON</a>
+          </article>
+          <article class="panel" aria-labelledby="routing-contract-name">
+            <div class="panel-heading"><h2 id="routing-contract-name">Synthetic routing reviewer</h2><span class="pill neutral" id="routing-contract-state">Checking</span></div>
+            <p id="routing-contract-description" class="muted" role="status">Checking the local agent card.</p>
+            <time id="routing-contract-checked" class="contract-checked" hidden></time>
+            <dl id="routing-contract-interface" class="setting-list" hidden></dl>
+            <ul id="routing-contract-skills" class="contract-skills" hidden></ul>
+            <a id="routing-contract-json" class="button subtle" href="/demo/routing-review/a2a/.well-known/agent-card.json" target="_blank" rel="noopener" hidden>Open routing card JSON</a>
+          </article>
+        </div>
+      </section>
+      <section class="view" id="duplicate-review" data-group="technical" hidden>
+        <div class="page-intro">
+          <div><h1>Duplicate review</h1><p class="lede">Review the MaSTr1325 contact sheets and export your decisions for dataset validation.</p></div>
+        </div>
+        <p id="duplicate-review-offline" class="context-inline" hidden>
+          <a href="http://127.0.0.1:8765/#duplicate-review">Open the review in the local HydroShield dashboard</a>.
+        </p>
+        <iframe id="duplicate-review-worksheet" class="duplicate-review-worksheet"
+          data-src="/duplicate-review/" title="MaSTr1325 human duplicate-review worksheet"
+          sandbox="allow-scripts allow-forms allow-downloads allow-popups" referrerpolicy="no-referrer" hidden></iframe>
+      </section>
+      <section class="view" id="playground" data-group="technical" hidden>
+        <div class="page-intro"><div><p class="eyebrow">DEVELOPER</p><h1>API playground</h1><p class="lede">Try read-only requests against public evidence and a service-status fixture.</p></div><span class="pill teal">Local simulation</span></div>
+        <div class="secondary-grid">
+          <article class="panel">
+            <div class="panel-heading"><h2>Request</h2></div>
+            <form id="request-form" class="stack-form">
+              <label>Endpoint
+                <select id="endpoint"><option value="/demo/v1/evidence">GET /demo/v1/evidence</option><option value="/demo/v1/provenance">GET /demo/v1/provenance</option><option value="/v1/system/status">GET /v1/system/status</option></select>
+              </label>
+              <p id="scope-hint" class="muted"></p>
+              <label>Demo credential <select id="active-key"></select></label>
+              <div class="button-row"><button type="submit" class="button primary">Run request</button><button type="button" class="button subtle" data-nav="keys">Manage keys</button></div>
+            </form>
+          </article>
+          <article class="panel response-panel">
+            <div class="panel-heading"><h2>Response</h2><span id="response-status" class="pill neutral" role="status">Ready</span></div>
+            <pre id="request-output" aria-label="JSON response">Run a request to inspect its local response.</pre>
+          </article>
+        </div>
+      </section>
+      <section class="view" id="keys" data-group="technical" hidden>
+        <div class="page-intro"><div><p class="eyebrow">DEVELOPER</p><h1>API keys</h1><p class="lede">Create a scoped credential for this browser session. Reloading clears demo keys.</p></div><span class="pill teal">Local simulation</span></div>
+        <article class="panel">
+          <div class="panel-heading"><h2>Create demo key</h2></div>
+          <form id="key-form" class="key-form">
+            <label>Key name <input id="key-name" required maxlength="48" placeholder="e.g. Evidence review" autocomplete="off"></label>
+            <label>Scope <select id="key-scope"><option value="evidence:read">evidence:read</option><option value="system:read">system:read</option></select></label>
+            <button type="submit" class="button primary">Create key</button>
+          </form>
+          <div id="key-created" class="key-created" hidden><strong>Copy this demo key now</strong><code id="new-token"></code><div class="button-row"><button type="button" class="button subtle" id="copy-key">Copy key</button><button type="button" class="button subtle" id="hide-key">Dismiss</button></div></div>
+          <p class="muted" id="key-feedback" tabindex="-1" role="status"></p>
+        </article>
+        <article class="panel stacked"><div class="panel-heading"><h2>Session keys</h2></div><div id="key-list"></div></article>
+      </section>
+      <section class="view" id="usage" data-group="technical" hidden>
+        <div class="page-intro"><div><p class="eyebrow">DEVELOPER</p><h1>Usage</h1><p class="lede">Requests executed through the playground in this browser session.</p></div><span class="pill teal">Local simulation</span></div>
+        <div class="metrics evidence-metrics">
+          <article class="stat"><span class="stat-name">Total requests</span><strong id="usage-total">0</strong><span>Current session</span></article>
+          <article class="stat"><span class="stat-name">Successful</span><strong id="usage-ok">0</strong><span>HTTP 200</span></article>
+          <article class="stat"><span class="stat-name">Denied</span><strong id="usage-denied">0</strong><span>HTTP 401 and 403</span></article>
+        </div>
+        <article class="panel"><div class="panel-heading"><h2>Recent requests</h2><button class="button subtle" data-nav="playground">Open playground</button></div><div id="usage-table"></div></article>
+      </section>
+      <section class="view" id="controls" data-group="review" hidden>
+        <div class="page-intro"><div><p class="eyebrow">GOVERNANCE</p><h1>NIST CSF 2.0 controls</h1><p class="lede">The project’s read-only risk profile, with evidence gaps and target outcomes.</p></div><span class="pill neutral">27 Nov 2026 profile</span></div>
+        <article class="panel"><p class="context-inline">Use this profile to plan risk work. It provides no certification or security assurance.</p><div class="table-wrap"><table class="controls-table"><thead><tr><th>Function</th><th>Current</th><th>Evidence and gap</th><th>Target outcome</th></tr></thead><tbody id="nist-rows"></tbody></table></div><a class="external" href="https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20" target="_blank" rel="noopener">NIST CSF 2.0 reference ↗</a></article>
+      </section>
+      <footer class="workspace-footer"><span>HydroShield research prototype</span><span>Public satellite context · synthetic operational cases</span></footer>
+    </main>
+  </div>
+</body>
+</html>

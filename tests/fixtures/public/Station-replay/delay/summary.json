@@ -1,0 +1,138 @@
+{
+  "deployment_authorized": false,
+  "empire_sha256": "cd131adbce74d0a2d2e973c25b2d70433dc65175b9b53294f87916ecff996e51",
+  "external_sha256": "c07b1f25f2f18c47eb59422a7a641adbdfd14a8e9c5fbee7714eb5131d0a0f1f",
+  "frozen_sha256": "16283fb8f268b17000f3415e53ec57681d346aff25b26c41170ae68279292f16",
+  "refitted": false,
+  "scope": "Historical sensitivity with assumed delays. No actual receipt times.",
+  "sha256": {
+    "joint.csv": "f866f55cfb7700dab6feded85af1523b9b5f367d578ebad5a00c7f2f73ed1e85",
+    "monthly.csv": "114efb9c34f36ddde714dbd6b32127b48c9f9c94d85fdd257ca7a2f590621b8b",
+    "monthly_slots.csv": "f3dbe4877d89e3edb964e4f8a7fad7bad43efc39f2aa1fe18ba7631dc73d151d",
+    "reviews.csv": "ac2d4e16de7e558ab25ae62a109ef6ef374e734135f4092430e131e687ad0de9",
+    "sensitivity.csv": "14c22f3e07fbf453e6641e583f8fa780ee50c418347750bb9c5bef7797c2743d"
+  },
+  "stations": {
+    "USGS-073802512": {
+      "joint_lora": {
+        "distinct_times": 205,
+        "review_days": 164,
+        "same_time": 97,
+        "selections": 302,
+        "two_review_days": 41
+      },
+      "lags_min": [
+        0,
+        15,
+        30,
+        45,
+        60,
+        90,
+        120
+      ],
+      "useful": {
+        "120": {
+          "current": [
+            73,
+            73,
+            32,
+            32,
+            19,
+            11,
+            0
+          ],
+          "lora": [
+            69,
+            69,
+            35,
+            35,
+            21,
+            9,
+            0
+          ]
+        },
+        "30": {
+          "current": [
+            41,
+            41,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "lora": [
+            39,
+            39,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "USGS-07380260": {
+      "joint_lora": {
+        "distinct_times": 46,
+        "review_days": 40,
+        "same_time": 30,
+        "selections": 76,
+        "two_review_days": 6
+      },
+      "lags_min": [
+        0,
+        15,
+        30,
+        45,
+        60,
+        90,
+        120
+      ],
+      "useful": {
+        "120": {
+          "current": [
+            20,
+            20,
+            11,
+            11,
+            5,
+            3,
+            0
+          ],
+          "lora": [
+            18,
+            18,
+            10,
+            10,
+            6,
+            2,
+            0
+          ]
+        },
+        "30": {
+          "current": [
+            9,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "lora": [
+            8,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "trace_sha256": "a5934087b356c1b090a188c6523835b1155613a05abb5b92143ec80c9b00e9a3"
+}

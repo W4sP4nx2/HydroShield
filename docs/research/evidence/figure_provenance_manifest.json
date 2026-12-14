@@ -1,0 +1,240 @@
+{
+  "figures": [
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "architecture diagram; no observations plotted",
+      "does_not_prove": "that a gate passed or that the product works",
+      "evidence_class": "conceptual",
+      "figure": "docs/research/figures/data_to_metrics_lifecycle.png",
+      "figure_sha256": "9da866d758de1e537d33278a3ae7bfe7d56a79b520201b8f35091275ffe35a43",
+      "generated_at_utc": "2026-11-27T00:46:21.629828Z",
+      "grouping": "declared lifecycle stages",
+      "missing_value_treatment": "not applicable",
+      "proves": "only the documented order of pipeline gates",
+      "random_seed": null,
+      "sample_counts": {
+        "conceptual_nodes": 7,
+        "data_rows": 0
+      },
+      "schema_version": "1.0",
+      "sources": [],
+      "units": "not applicable"
+    },
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "versioned governance decisions",
+      "does_not_prove": "that any dataset is sufficient for the product claim",
+      "evidence_class": "governance descriptive",
+      "figure": "docs/research/figures/dataset_scope_decisions.png",
+      "figure_sha256": "3a19fbd9bf648a4c8704512052287c87a42bcd6d2a6274a596eb860abf4abf96",
+      "generated_at_utc": "2026-11-27T00:46:21.196366Z",
+      "grouping": "explore, audit, or separate/exclude",
+      "missing_value_treatment": "not applicable",
+      "proves": "the project records distinct uses rather than merging incompatible datasets",
+      "random_seed": null,
+      "sample_counts": {
+        "decision_rows": 8
+      },
+      "schema_version": "1.0",
+      "sources": [
+        {
+          "columns_used": [
+            "dataset",
+            "decision",
+            "model_track",
+            "reason"
+          ],
+          "path": "data/reports/water_quality/dataset_decisions.csv",
+          "sha256": "4b1d004b66ed591ba226073e5c4c4307ca37d3d89caccfa4010b32946f537331"
+        }
+      ],
+      "units": "not applicable"
+    },
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "revision-bound implementation and public-proxy receipts",
+      "does_not_prove": "that evidence from one class substitutes for another",
+      "evidence_class": "evidence audit",
+      "figure": "docs/research/figures/implementation_evidence_ledger.png",
+      "figure_sha256": "ec8f40e42b7899c8dfa0c877a7ff5f2edc700120445d3098e7d78df7208daa5b",
+      "generated_at_utc": "2026-11-27T00:46:21.858946Z",
+      "grouping": "implementation, proxy exploration, target/field evidence",
+      "missing_value_treatment": "missing evidence is displayed as zero accepted target receipts",
+      "proves": "which evidence classes currently exist",
+      "random_seed": null,
+      "sample_counts": {
+        "evidence_classes": 3,
+        "public_proxy_rows": 3276
+      },
+      "schema_version": "1.0",
+      "sources": [
+        {
+          "columns_used": [
+            "tests_collected",
+            "tests_passed",
+            "test_modules"
+          ],
+          "path": "docs/research/evidence/implementation_test_receipt.json",
+          "sha256": "f6489f46be6019b1ec7b474b3660bd83a4a403a15d0d764f08da795c8743043f"
+        },
+        {
+          "columns_used": [
+            "rows",
+            "status"
+          ],
+          "path": "data/reports/water_quality/readiness.json",
+          "sha256": "afca511273dbba758105b17c1b305147640ee80b12e6191c0091531395191181"
+        },
+        {
+          "columns_used": [
+            "average_precision",
+            "roc_auc",
+            "sensitivity"
+          ],
+          "path": "data/reports/water_quality/baseline_metrics.csv",
+          "sha256": "86e7749a7712f48884f6c580709e446ecaf03a7ef167ba38b65d82c326a510f1"
+        }
+      ],
+      "units": "counts and unitless scores"
+    },
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "versioned thesis release-gate configuration",
+      "does_not_prove": "model, deployment, operator, or climate-impact performance",
+      "evidence_class": "governance audit",
+      "figure": "docs/research/figures/release_gate_evidence_matrix.png",
+      "figure_sha256": "f809f72653ce7a32ce5998e40a5b48408021e69e79a72a31e4287e20629e7d44",
+      "generated_at_utc": "2026-11-27T00:46:21.980738Z",
+      "grouping": "one row per independent release gate",
+      "missing_value_treatment": "missing gates remain explicitly missing",
+      "proves": "the current recorded release decision for each gate",
+      "random_seed": null,
+      "sample_counts": {
+        "release_gates": 7
+      },
+      "schema_version": "1.0",
+      "sources": [
+        {
+          "columns_used": [
+            "gate",
+            "state",
+            "current_evidence",
+            "release_decision"
+          ],
+          "path": "configs/thesis_evidence.yaml",
+          "sha256": "3cad6572ea7f9df334b9abb8fe1bd1c3bf7ea8b6a43fe89a8adfda3299e6cb5a"
+        }
+      ],
+      "units": "not applicable"
+    },
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "contract diagram; real run results are kept in a controlled receipt",
+      "does_not_prove": "threshold validity, event detection, contamination, or operator value",
+      "evidence_class": "conceptual contract",
+      "figure": "docs/research/figures/satellite_context_contract.png",
+      "figure_sha256": "904de2b22c67ed2b35641fba1abd9242308aa327d345e0687d4b3365530207e6",
+      "generated_at_utc": "2026-11-27T00:46:21.759049Z",
+      "grouping": "GPM, Sentinel-1 and Sentinel-2",
+      "missing_value_treatment": "shown as fail-closed branches",
+      "proves": "the declared equation, provenance, ablation and claim-ceiling design",
+      "random_seed": null,
+      "sample_counts": {
+        "data_rows": 0,
+        "source_families": 3
+      },
+      "schema_version": "1.0",
+      "sources": [
+        {
+          "columns_used": [],
+          "path": "configs/satellite_context.yaml",
+          "sha256": "958b448fb3e8b997541a0f072e3a7d9bcc65560f5d19826da492a2b66c1b0b3e"
+        }
+      ],
+      "units": "not applicable"
+    },
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "derived frozen audit tables",
+      "does_not_prove": "geographic transfer, target model validity, or field effectiveness",
+      "evidence_class": "exploratory diagnostic",
+      "figure": "docs/research/figures/water_quality_audit_dashboard.png",
+      "figure_sha256": "89b196dd469abb4c38bfc982c458a392450a526867b371802ff7b1a2f467fa82",
+      "generated_at_utc": "2026-11-27T00:46:21.525724Z",
+      "grouping": "five deterministic row-stratified exploratory folds",
+      "missing_value_treatment": "reported, not silently imputed in the missingness panel",
+      "proves": "the pipeline computes declared missingness and proxy baseline summaries",
+      "random_seed": null,
+      "sample_counts": {
+        "features": 9,
+        "model_rows": 3,
+        "proxy_rows": 3276
+      },
+      "schema_version": "1.0",
+      "sources": [
+        {
+          "columns_used": [
+            "feature",
+            "missing_count",
+            "missing_percent"
+          ],
+          "path": "data/reports/water_quality/missingness.csv",
+          "sha256": "86ddfd8785367ba84df6d091481f76a6943240e7e3945cda32a406e6953b6908"
+        },
+        {
+          "columns_used": [
+            "model",
+            "average_precision",
+            "roc_auc",
+            "balanced_accuracy",
+            "positive_prevalence"
+          ],
+          "path": "data/reports/water_quality/baseline_metrics.csv",
+          "sha256": "86e7749a7712f48884f6c580709e446ecaf03a7ef167ba38b65d82c326a510f1"
+        }
+      ],
+      "units": "missingness percent and unitless classification scores"
+    },
+    {
+      "code_path": "docs/research/build_analysis_figures.py",
+      "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+      "data_state": "canonicalized public proxy; pairwise-complete plotted rows; no plot imputation",
+      "does_not_prove": "causality, contamination, utility transfer, model accuracy, or operational benefit",
+      "evidence_class": "exploratory descriptive",
+      "figure": "docs/research/figures/water_quality_proxy_scatter.png",
+      "figure_sha256": "1a1d3068b65d13567037e3d687eb29ecb015ec05c95ff028245e363ed74899e9",
+      "generated_at_utc": "2026-11-27T00:46:21.381271Z",
+      "grouping": "point colour by public proxy label; no target-site or causal grouping",
+      "missing_value_treatment": "exclude only rows missing either plotted axis; retain all other rows",
+      "proves": "the selected public-proxy features overlap and missingness changes panel denominators",
+      "random_seed": null,
+      "sample_counts": {
+        "input_rows": 3276,
+        "ph_hardness_pairwise_complete": 2785,
+        "turbidity_trihalomethanes_pairwise_complete": 3114
+      },
+      "schema_version": "1.0",
+      "sources": [
+        {
+          "columns_used": [
+            "ph",
+            "hardness",
+            "turbidity",
+            "trihalomethanes",
+            "potable_proxy"
+          ],
+          "path": "data/processed/water_quality/potability_model_table.csv",
+          "sha256": "abd86c95a99c7c03456c16755d23f41641e8546a19a635a4d06463ed60e47cdd"
+        }
+      ],
+      "units": "source units are absent from the dataset and intentionally labelled unknown"
+    }
+  ],
+  "schema_version": "1.0"
+}

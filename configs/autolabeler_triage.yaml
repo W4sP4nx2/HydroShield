@@ -1,0 +1,30 @@
+version: 1
+
+source:
+  repository: https://github.com/caiochf/autolabeler
+  revision: null
+  license_status: no_explicit_license_file_verified
+  integration: output_contract_only_no_vendored_code
+
+scope:
+  task: whole_image_water_presence_triage
+  allowed_classes: [non_water, water]
+  prohibited_outputs:
+    - segmentation_mask
+    - mask_path
+    - verified_ground_truth
+    - automatic_training_authorization
+  forced_output_state:
+    split: excluded
+    quality_status: quarantined
+    training_eligible: false
+    label_provenance: unverified_autolabeler_suggestion
+
+acceptance:
+  minimum_votes: 3
+  minimum_score: 0.70
+  reject_fallback_predictions: true
+  human_review_required_before_annotation_use: true
+  require_source_and_output_sha256: true
+
+claim_ceiling: WHOLE_IMAGE_TRIAGE_ONLY_NOT_SEGMENTATION_GROUND_TRUTH

@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "matched_cohort_sha256": "18a27713bb4c62e6b8188d75261e4d36ded68ee57b99e2f392bc4f0d859f5f85",
+  "adjudication_revision": "synthetic-routing-register-v1",
+  "baseline_missed_case_ids": [],
+  "pilot_missed_case_ids": ["PILOT-7", "PILOT-8"]
+}

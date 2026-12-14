@@ -1,0 +1,79 @@
+version: 1
+
+mission:
+  id: drinking_water_risk_screen_v1
+  outcome: Rank samples for qualified human review using measured water-quality features.
+  target: potable_proxy
+  operator_owner: qualified_water_quality_reviewer
+  release_owner: human_model_release_owner
+  non_goals:
+    - declare regulatory compliance
+    - replace certified laboratory testing
+    - infer missing measurements as facts
+    - combine environmental, air, cybersecurity, and potability labels into one target
+
+input_contract:
+  required_identity:
+    - sample_id
+    - source_dataset
+    - source_revision
+    - site_id
+    - sampled_at
+    - group_id
+  measurements:
+    - ph
+    - hardness
+    - total_dissolved_solids
+    - chloramines
+    - sulfate
+    - conductivity
+    - total_organic_carbon
+    - trihalomethanes
+    - turbidity
+  units_required: true
+  lab_method_required_for_release: true
+
+data_gates:
+  - immutable_source_revision_and_license
+  - units_and_detection_limits_recorded
+  - real_facility_or_station_groups
+  - chronological_or_grouped_holdout
+  - duplicate_and_missingness_audit
+  - target_definition_and_adjudication
+  - protected_attribute_and_site_slice_review
+
+modeling:
+  first_baselines:
+    - prevalence_dummy
+    - median_imputed_logistic_regression
+    - median_imputed_histogram_gradient_boosting
+  accelerator_policy: CPU baselines first; TPU is unjustified for 3,276 rows.
+  future_foundation_option: Self-supervised tabular pretraining only after harmonized multi-site measurements exist.
+
+evaluation:
+  primary: average_precision
+  report:
+    - roc_auc
+    - balanced_accuracy
+    - sensitivity
+    - specificity
+    - f1
+    - brier_score
+    - expected_calibration_error
+    - coverage_and_review_load
+  slices:
+    - source_dataset
+    - site_id
+    - time_period
+    - missingness_pattern
+  promotion_rule: No fixed score target until a representative site-grouped holdout exists.
+
+output_contract:
+  fields:
+    - risk_probability
+    - model_revision
+    - source_revision
+    - available_measurements
+    - missing_measurements
+    - review_reason
+  action: human_review_only

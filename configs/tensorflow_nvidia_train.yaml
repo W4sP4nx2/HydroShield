@@ -1,0 +1,66 @@
+version: 1
+
+runtime:
+  require_nvidia_gpu: true
+  mixed_precision: true
+  deterministic_ops: true
+  # Keep XLA off until the exact NVIDIA runtime and input pipeline are profiled.
+  jit_compile: false
+
+model:
+  architecture: mobilenet_v2_unet_binary
+  encoder_weights: imagenet
+  encoder_alpha: 0.5
+  role: tensorflow_framework_ablation
+  production_authority: false
+
+training:
+  image_size: 512
+  seed: 20261127
+
+smoke_test:
+  batch_size: 2
+  epochs: 0
+  learning_rate: 0.001
+  fine_tune_learning_rate: 0.0001
+  frozen_encoder_epochs: 0
+  unfreeze_last_layers: 20
+  gradient_accumulation_steps: 1
+
+overfit_gate:
+  sample_count: 10
+  batch_size: 2
+  epochs: 50
+  learning_rate: 0.001
+  fine_tune_learning_rate: 0.0001
+  frozen_encoder_epochs: 0
+  unfreeze_last_layers: 30
+  gradient_accumulation_steps: 1
+  target_water_iou: 0.95
+
+warm_training:
+  batch_size: 4
+  epochs: 20
+  learning_rate: 0.0003
+  fine_tune_learning_rate: 0.00003
+  frozen_encoder_epochs: 3
+  unfreeze_last_layers: 30
+  gradient_accumulation_steps: 4
+
+diagnostics:
+  # A heuristic annotation for curve review, never a release threshold.
+  possible_overfit_relative_gap: 0.05
+  minimum_relative_train_loss_reduction: 0.20
+
+augmentation:
+  horizontal_flip_probability: 0.5
+  brightness: 0.15
+  contrast: 0.15
+  gaussian_noise_std: 0.01
+  sun_glint_probability: 0.25
+  shadow_probability: 0.25
+
+export:
+  format: keras_v3
+  edge_promoted: false
+  required_next_gate: convert_to_onnx_and_measure_provider_parity

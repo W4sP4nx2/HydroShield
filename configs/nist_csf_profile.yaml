@@ -1,0 +1,112 @@
+schema_version: "1.0"
+profile_date: "2026-11-27"
+claim_level: "research current/target profile; not certification, authorization, compliance, or proof of security"
+framework:
+  name: "NIST Cybersecurity Framework 2.0"
+  doi: "https://doi.org/10.6028/NIST.CSWP.29"
+  ot_reference: "https://doi.org/10.6028/NIST.SP.800-82r3"
+
+headline_outcomes:
+  - id: acknowledgement_time
+    measure: "median minutes from anomaly onset to operator acknowledgement"
+  - id: false_review_burden
+    measure: "false review cases per independently registered eligible station-day"
+
+cia:
+  confidentiality:
+    current_controls:
+      - "local-first processing"
+      - "minimum reference-only optional ledger payload"
+      - "exact-scope retrieval filter"
+    critical_gaps:
+      - "deny-by-default named-user authentication and roles"
+      - "secure transport and encryption-at-rest evidence"
+      - "secret rotation, retention, deletion, backup, and tenant-isolation evidence"
+    target_evidence:
+      - "role and cross-tenant negative tests"
+      - "transport and encrypted-backup configuration receipt"
+      - "credential rotation plus retention/deletion receipt"
+  integrity:
+    current_controls:
+      - "source and artifact SHA-256"
+      - "schema, scope, revision, and policy gates"
+      - "HMAC-SHA256 release bundle"
+    critical_gaps:
+      - "key custody and rotation"
+      - "durable append-only audit and trusted-time evidence"
+      - "authenticated corpus ingestion, index lineage, revocation, and clean rebuild"
+    target_evidence:
+      - "key-rotation and synchronized-clock exercise"
+      - "append-only exported audit receipt"
+      - "signed corpus manifest, index digest, tombstone, and clean-rebuild tests"
+  availability:
+    current_controls:
+      - "health and readiness endpoints"
+      - "fail-closed analysis"
+      - "no dependency from plant control to HydroShield"
+    critical_gaps:
+      - "single-device failure domain"
+      - "no measured service objective, capacity envelope, recovery targets, or restore drill"
+      - "no exercised manual and deterministic-template fallbacks"
+    target_evidence:
+      - "declared service window, SLO, and monitored alert thresholds"
+      - "whole-path load, latency, error, peak RSS, and swap benchmark"
+      - "measured RTO/RPO, backup/restore, incident, and fallback exercises"
+
+csf_functions:
+  GOVERN:
+    current_status: partial
+    evidence: ["claim ceiling", "human authority", "pilot stop rules"]
+    gaps: ["named risk/system/data owners", "supplier and exception governance"]
+    target: "approved roles, risk register, evidence cadence, and supplier requirements"
+  IDENTIFY:
+    current_status: partial
+    evidence: ["fixture source inventory", "data contracts", "release manifest"]
+    gaps: ["authorized target asset/data-flow inventory", "threat and impact assessment"]
+    target: "approved current/target profile, asset inventory, dependency inventory, and threat model"
+  PROTECT:
+    current_status: partial
+    evidence: ["local-first design", "minimum payload", "read-only plant boundary"]
+    gaps: ["identity/RBAC", "secure transport", "encrypted stores", "authenticated RAG ingestion"]
+    target: "deny-by-default access, secrets lifecycle, encryption, backups, and hardened configuration"
+  DETECT:
+    current_status: partial
+    evidence: ["validation receipts", "readiness checks"]
+    gaps: ["security telemetry", "integrity and corpus-change alerts", "capacity monitoring"]
+    target: "tested security, integrity, retrieval-drift, and capacity detection"
+  RESPOND:
+    current_status: missing
+    evidence: ["product fail-closed states", "pilot stop rules"]
+    gaps: ["approved and exercised cybersecurity incident plan"]
+    target: "exercised credential, evidence, corpus, model, privacy, and availability response"
+  RECOVER:
+    current_status: missing
+    evidence: ["manual research rebuild is possible"]
+    gaps: ["tested restore", "measured RTO/RPO", "revocation and communications plan"]
+    target: "clean rebuild, restore, revocation, operator communication, and post-incident evidence"
+
+rag_release_gates:
+  - authenticated_approved_corpus_ingestion
+  - effective_exact_scope_policy_filter_before_vector_search
+  - corpus_manifest_and_reproducible_index_digest
+  - supersession_tombstone_and_clean_rebuild
+  - prompt_injection_and_no_tool_call_tests
+  - citation_precision_recall_and_unsupported_claim_evaluation
+  - approved_action_and_abstention_tests
+  - cross_tenant_negative_test
+  - deterministic_template_outage_fallback
+  - durable_case_and_security_audit_export
+
+engineering_gates:
+  - authorized_target_data_and_frozen_outcomes
+  - satellite_context_provenance_quality_and_ablation
+  - security_profile_approved_with_evidence
+  - whole_path_8gb_mac_benchmark_under_declared_load
+  - operator_protocol_workload_budget_and_manual_fallback
+  - backup_restore_incident_and_recovery_exercise
+
+deferred_not_mvp:
+  - satellite_foundation_model_training
+  - hosted_or_cross_utility_vector_service
+  - agentic_rag_or_llm_tools
+  - plant_control_or_automatic_public_health_action

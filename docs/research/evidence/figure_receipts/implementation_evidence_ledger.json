@@ -1,0 +1,48 @@
+{
+  "code_path": "docs/research/build_analysis_figures.py",
+  "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+  "data_state": "revision-bound implementation and public-proxy receipts",
+  "does_not_prove": "that evidence from one class substitutes for another",
+  "evidence_class": "evidence audit",
+  "figure": "docs/research/figures/implementation_evidence_ledger.png",
+  "figure_sha256": "ec8f40e42b7899c8dfa0c877a7ff5f2edc700120445d3098e7d78df7208daa5b",
+  "generated_at_utc": "2026-11-27T00:46:21.858946Z",
+  "grouping": "implementation, proxy exploration, target/field evidence",
+  "missing_value_treatment": "missing evidence is displayed as zero accepted target receipts",
+  "proves": "which evidence classes currently exist",
+  "random_seed": null,
+  "sample_counts": {
+    "evidence_classes": 3,
+    "public_proxy_rows": 3276
+  },
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "columns_used": [
+        "tests_collected",
+        "tests_passed",
+        "test_modules"
+      ],
+      "path": "docs/research/evidence/implementation_test_receipt.json",
+      "sha256": "f6489f46be6019b1ec7b474b3660bd83a4a403a15d0d764f08da795c8743043f"
+    },
+    {
+      "columns_used": [
+        "rows",
+        "status"
+      ],
+      "path": "data/reports/water_quality/readiness.json",
+      "sha256": "afca511273dbba758105b17c1b305147640ee80b12e6191c0091531395191181"
+    },
+    {
+      "columns_used": [
+        "average_precision",
+        "roc_auc",
+        "sensitivity"
+      ],
+      "path": "data/reports/water_quality/baseline_metrics.csv",
+      "sha256": "86e7749a7712f48884f6c580709e446ecaf03a7ef167ba38b65d82c326a510f1"
+    }
+  ],
+  "units": "counts and unitless scores"
+}

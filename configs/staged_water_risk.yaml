@@ -1,0 +1,95 @@
+version: 1
+
+product:
+  name: HydroShield staged water-risk platform
+  claim: Detect and route possible water-quality incidents; never declare contamination, compliance, or health effects.
+  first_customer: water utility or environmental operator
+  later_beneficiary: healthcare facility
+  human_authority:
+    - qualified utility operator
+    - approved laboratory
+    - public-health authority
+
+case_types:
+  water_quality_incident:
+    primary_triggers:
+      - frozen_iot_or_scada_detector_trigger
+      - approved_abnormal_laboratory_interpretation
+    optional_context: [camera, climate]
+    camera_required: false
+  flood_context:
+    primary_triggers:
+      - accepted_camera_observation
+      - climate_record_with_triggered_event_status_and_decision_basis
+    optional_context: [iot, scada, laboratory]
+
+vision_context:
+  role: optional_context_for_water_quality_incidents
+  output:
+    - reviewed water mask
+    - waterline position
+    - conformal decision
+    - model and source revision
+  model: SegFormer-B0 ONNX
+  primary_metric:
+    name: boundary_f1
+    tolerance_pixels: 3
+  fail_closed_statuses:
+    - NEEDS_HUMAN_REVIEW
+    - SENSOR_DEGRADED
+
+incident_evidence:
+  join_key: [jurisdiction, basin_id, station_id, observed_at_utc]
+  join_window_minutes: 30
+  sources:
+    iot:
+      examples: [turbidity, ph, chlorine_residual, pressure]
+      role: early_warning_only
+    scada:
+      examples: [tank_level, flow, pump_state]
+      role: read_only_operational_context
+    climate:
+      examples: [rainfall, drought_index, river_level]
+      role: environmental_context
+    laboratory:
+      examples: [microbes, lead, pfas, chemical_concentration]
+      role: confirmation_evidence_for_authorized_humans
+      trigger_rule: valid_result_and_explicit_abnormal_interpretation_with_approved_decision_basis
+  invariant: Each source is validated independently and never concatenated into one model table.
+
+governed_rag:
+  precondition:
+    - at_least_one_case_type_primary_trigger_is_valid
+    - every_supplied_record_passes_its_source_contract
+    - effective_scoped_policy_available
+  retrieval_index: embedded_qdrant
+  mandatory_prefilter: [jurisdiction, basin_id]
+  context_ledger: native_local_mcp
+  synthesis: ollama_on_demand
+  claim_ceiling: RISK_SIGNAL_ONLY_HUMAN_AND_LAB_CONFIRMATION_REQUIRED
+
+mvp_indicators:
+  - name: median_anomaly_onset_to_operator_acknowledgement_minutes
+    owner: duty_operator
+    purpose: primary climate-resilience outcome; report acknowledgement coverage beside it
+    proposed_gate:
+      relative_median_reduction_percent_min: 25.0
+      p90_must_not_worsen: true
+      status: proposed_not_measured
+  - name: false_reviews_per_station_day
+    owner: duty_operator
+    purpose: unnecessary operator-review burden
+    proposed_gate:
+      maximum: 0.10
+      status: proposed_not_measured
+    safety_guardrail:
+      metric: event_recall
+      minimum: 0.90
+      status: proposed_not_measured
+
+technical_release_gates:
+  - name: waterline_boundary_f1
+    threshold: 0.82
+    tolerance_pixels: 3
+    status: proposed_not_measured
+    applies_when: camera_vision_module_is_deployed

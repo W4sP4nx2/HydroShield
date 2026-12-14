@@ -1,0 +1,21 @@
+{
+  "code_path": "docs/research/build_analysis_figures.py",
+  "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+  "data_state": "architecture diagram; no observations plotted",
+  "does_not_prove": "that a gate passed or that the product works",
+  "evidence_class": "conceptual",
+  "figure": "docs/research/figures/data_to_metrics_lifecycle.png",
+  "figure_sha256": "9da866d758de1e537d33278a3ae7bfe7d56a79b520201b8f35091275ffe35a43",
+  "generated_at_utc": "2026-11-27T00:46:21.629828Z",
+  "grouping": "declared lifecycle stages",
+  "missing_value_treatment": "not applicable",
+  "proves": "only the documented order of pipeline gates",
+  "random_seed": null,
+  "sample_counts": {
+    "conceptual_nodes": 7,
+    "data_rows": 0
+  },
+  "schema_version": "1.0",
+  "sources": [],
+  "units": "not applicable"
+}

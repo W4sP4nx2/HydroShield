@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "detector_revision": "example-not-approved",
+  "grouping": "facility_event_time",
+  "operator_review_budget": 0.0,
+  "threshold_selection": {
+    "objective": "maximize_event_recall_subject_to_review_budget",
+    "selected_on": "development_replay_only"
+  }
+}

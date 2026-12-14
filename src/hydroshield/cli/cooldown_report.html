@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>HydroShield · Review timing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:#122e38;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:0 auto;padding:38px 24px}
+header{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:13px;letter-spacing:.06em;color:#10615d}
+h1{letter-spacing:-.045em;line-height:1.1;font-size:clamp(30px,4vw,44px);margin:28px 0 14px}
+h2{font-size:20px;letter-spacing:-.025em;margin:0 0 10px}
+p{margin:7px 0;max-width:88ch}
+.note,small{font-size:14px;color:#465f69}
+section{background:#fff;border:1px solid #d5e1e3;border-radius:12px;padding:22px;margin:18px 0}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+label{font-size:13px;font-weight:600;flex:1;color:#435e67}
+select{display:block;width:100%;margin-top:5px;padding:9px 10px;border-radius:7px;font:500 15px system-ui;color:#172f38;background:white;border:1px solid #b5c9cb}
+select,button{cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin:18px 0}
+button{text-align:left;border-radius:8px;border:1px solid #d4dfdf;background:#fff;padding:14px;font:inherit;color:inherit}
+button[aria-pressed=true]{border-color:#15796e;box-shadow:inset 0 0 0 1px #15796e;background:#ecf8f5}
+button:hover{background:#f0f8f7}
+button b,button span{display:block}
+button b{font-size:17px}
+button span{margin:4px 0;font-size:14px}
+.track{background:#dce7e7;height:6px;border-radius:4px;margin:7px 0 12px;overflow:hidden}
+.track i{display:block;height:100%;background:#14776c}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+td,th{padding:9px 8px;border-bottom:1px solid #dfebec}
+td:first-child,th:first-child{text-align:left}
+th{font-size:13px;font-weight:600;color:#465f69}
+.scroll{overflow:auto;max-height:330px}
+thead th{position:sticky;top:0;background:#fff}
+a{color:#07675d;text-underline-offset:3px}
+nav{display:flex;gap:16px;flex-wrap:wrap;margin:15px 0;font-size:14px}
+#case td{white-space:nowrap}
+.recovered{color:#006755}.lost{color:#964619}
+@media(max-width:600px){main{padding:22px 12px}section{padding:15px}.grid{grid-template-columns:1fr 1fr}button{padding:9px}td,th{padding:6px 4px}label{flex:1 1 46%}label:last-child{flex-basis:100%}button span,button small{font-size:13px}}
+</style>
+<main>
+<header><b>HYDROSHIELD &nbsp; / &nbsp; MODEL REVIEW</b><span>USGS · 2025 · HISTORICAL REPLAY</span></header>
+<h1>Does changing review timing help?</h1>
+<p><strong>Keep the daily limit as the benchmark.</strong> None of the four cooldowns consistently caught more rises at equal review counts. The models and triggers stayed fixed.</p>
+<div class="filters">
+<label>Station<select id="station"><option>Hackberry Bay</option><option>Empire Waterway</option></select></label>
+<label>Forecast window<select id="lead"><option value="30">30 minutes</option><option value="120">2 hours</option></select></label>
+<label>Method<select id="model"><option value="lora">LoRA</option><option value="current">Current reading</option></select></label>
+<label>Workload comparison<select id="design"><option value="chronological">Carry unused reviews</option><option value="full-budget">Original review count</option><option value="common-budget">Same count across methods</option></select></label>
+</div>
+<section>
+<h2>Choose a cooldown</h2>
+<p id="basis" class="note"></p>
+<div id="options" class="grid"></div>
+<p id="denom" class="note"></p>
+</section>
+<section aria-live="polite">
+<h2 id="heading"></h2>
+<p id="swap"></p>
+<div class="scroll"><table><thead><tr><th>Measure</th><th>Daily limit</th><th id="selected"></th><th>Change</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p id="evidence"></p><p class="note" id="caveat"></p>
+</section>
+<section>
+<h2>Rises that changed</h2>
+<p class="note">A recovered rise was caught only with the cooldown. A lost rise was caught only under the daily limit. All times are UTC. A dash means no matching review.</p>
+<div class="scroll" tabindex="0"><table id="case"><thead><tr><th>Outcome</th><th>Crossing</th><th>FNU</th><th>Daily review</th><th>Cooldown review</th></tr></thead><tbody id="events"></tbody></table></div>
+</section>
+<p class="note">An episode starts on the first qualifying check after a gap or a check that did not qualify. The cooldown starts with an accepted episode and continues through midnight. Each first rise above 60.3 FNU counts once. Outcomes missing follow-up still use a review. The figures describe sensor crossings and simulated work.</p>
+<nav><a href="../daily-errors/missed-rises.csv">Missed rises</a><a href="../daily-errors/false-reviews.csv">False reviews</a><a href="review-log.csv">Review log</a><a href="changed-rises.csv">Changed rises</a><a href="README.md">Methods and limits</a></nav>
+</main>
+<script type="application/json" id="data">__TABLE_PAYLOAD__</script>
+<script>
+const el = id => document.getElementById(id);
+const tables=JSON.parse(el('data').textContent);
+const put=(id,value)=>{el(id).textContent=value};
+const delta=n=>n>0?'+'+n:String(n);
+const stamp=s=>s?s.slice(0,16).replace('T',' '):'—';
+const tag=(kind,value,cls)=>{const e=document.createElement(kind);e.textContent=value;if(cls)e.className=cls;return e};
+const row=(id,values,cls)=>{const tr=tag('tr','');values.forEach((v,i)=>tr.append(tag('td',v,i===0?cls:'')));el(id).append(tr)};
+let hours=6;
+function render(){
+ const design=el('design').value;
+ const filter=r=>r.station===el('station').value && r.horizon_min===+el('lead').value && r.method===el('model').value;
+ const group=tables[design].filter(filter), record=group.find(x=>x.cooldown_hours===hours);
+ const live=design==='chronological';
+ put('basis',live?'Earn one review on the first qualifying check of a UTC day. Unused reviews carry forward. Both policies spend the same total in each comparison.':
+ (design==='full-budget'?'Match the original daily review count separately for each method.':'Match both methods to the smaller daily review count for this station and forecast window.')+' These retrospective results show the midpoint sampling schedule.');
+ el('options').replaceChildren();
+ for(const r of group){
+  const button=tag('button','');
+  button.setAttribute('aria-pressed',String(hours===r.cooldown_hours));
+  button.append(tag('b',r.cooldown_hours+' h cooldown'),tag('span',r.episode_detected+' caught · '+delta(r.delta_detected)+' vs daily'));
+  const track=tag('div','','track'), fill=tag('i','');
+  fill.style.width=(100*r.episode_detected/r.reachable)+'%';track.append(fill);
+  button.append(track,tag('small',r.episode_false+' false reviews'));
+  button.onclick=()=>{hours=r.cooldown_hours;render();el('options').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+  el('options').append(button);
+ }
+ const r=record;
+ put('denom','Each bar runs from 0 to '+r.reachable+' reachable rises. The daily comparator is matched separately to each cooldown.');
+ put('heading',r.reviews_each+' reviews each · '+hours+' h cooldown');
+ put('selected',hours+' h cooldown');
+ put('swap',r.recovered+' rises recovered, '+r.lost+' lost. Both policies detected '+r.both_detected+' of the same rises.');
+ el('metrics').replaceChildren();
+ for(const [key,label] of [['detected','Rises caught'],['missed','Missed rises'],['false','False reviews'],['unknown','Unknown outcomes'],['multi_review_days','Days with multiple reviews'],['max_per_day','Most reviews in a day']]){
+  const a=r['daily_'+key],b=r['episode_'+key];row('metrics',[label,a,b,delta(b-a)]);
+ }
+ if(live){
+  put('evidence','The estimated 95% interval for the change in rises caught is '+delta(r.delta_detected_low)+' to '+delta(r.delta_detected_high)+' using paired weekly resampling.');
+  put('caveat',r.unspent_credits?'One review remained unused. The daily comparison excludes its last selection to match the '+r.reviews_each+' reviews made.':'Both policies used the full original review count.');
+ }else{
+  const both=design==='common-budget', prefix=both?'episode_':'';
+  put('evidence','Across all sampling offsets, the cooldown caught '+r[prefix+'mean_detected'].toFixed(1)+' rises on average (range '+r[prefix+'min_detected']+'–'+r[prefix+'max_detected']+'). Daily average '+(both?r.daily_mean_detected:r.daily_detected).toFixed(1)+'.');
+  put('caveat','Sampling requires the full archive count. The range describes schedule sensitivity. The case list below uses the midpoint schedule.');
+ }
+ const events=tables['changed-rises'].filter(x=>filter(x)&&x.cooldown_hours===hours&&x.comparison===design.replace('-','_'));
+ el('events').replaceChildren();
+ for(const item of events)row('events',[{lost:'Lost',recovered:'Recovered',timing_changed:'Timing changed'}[item.change],stamp(item.crossing_utc),item.crossing_fnu,stamp(item.daily_check_utc),stamp(item.episode_check_utc)],item.change);
+ if(!events.length)row('events',['No changes','—','—','—','—']);
+ el('events').closest('.scroll').scrollTop=0;
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=render);render();
+</script>
+</html>

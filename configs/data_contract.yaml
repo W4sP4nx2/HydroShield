@@ -1,0 +1,48 @@
+version: 1
+
+manifest:
+  required_columns:
+    - sample_id
+    - manifest_version
+    - modality
+    - dataset
+    - source_revision
+    - license_id
+    - authorization_status
+    - site_id
+    - group_id
+    - condition_tags
+    - file_path
+    - content_sha256
+    - label_provenance
+    - quality_status
+    - split
+    - split_rationale
+  allowed_modalities: [image, tabular]
+  allowed_splits: [train, calibration, test, excluded]
+
+# These are source-label mappings, not learned classes. Unknown values fail the
+# audit instead of being silently treated as background.
+mask_mappings:
+  mastr1325:
+    background_values: [0, 2]
+    water_values: [1]
+    ignore_values: [4, 255]
+    output_ignore_value: 255
+  floodnet:
+    # FloodNet's explicit Water class only. Flooded-road/building labels remain
+    # background until a reviewed policy says their pixels represent open water.
+    background_values: [0, 1, 2, 3, 4, 6, 7, 8, 9]
+    water_values: [5]
+    ignore_values: [255]
+    output_ignore_value: 255
+  binary:
+    background_values: [0]
+    water_values: [1]
+    ignore_values: [255]
+    output_ignore_value: 255
+
+duplicate_detection:
+  # dHash distance 0 catches visually identical encodings; raise only after a
+  # reviewer inspects false positives on the chosen dataset.
+  max_dhash_distance: 0

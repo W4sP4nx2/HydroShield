@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "kind": "synthetic_iot",
+  "expected": [
+    {
+      "observation_id": "fixture-reading-1",
+      "timestamp_utc": "2026-01-01T01:00:00Z",
+      "group_id": "fixture-north",
+      "split": "train"
+    },
+    {
+      "observation_id": "fixture-reading-2",
+      "timestamp_utc": "2026-01-01T02:00:00Z",
+      "group_id": "fixture-north",
+      "split": "train"
+    },
+    {
+      "observation_id": "fixture-reading-3",
+      "timestamp_utc": "2026-01-01T03:00:00Z",
+      "group_id": "fixture-central",
+      "split": "calibration"
+    },
+    {
+      "observation_id": "fixture-reading-4",
+      "timestamp_utc": "2026-01-01T04:00:00Z",
+      "group_id": "fixture-central",
+      "split": "calibration"
+    },
+    {
+      "observation_id": "fixture-reading-5",
+      "timestamp_utc": "2026-01-01T05:00:00Z",
+      "group_id": "fixture-south",
+      "split": "test"
+    },
+    {
+      "observation_id": "fixture-reading-6",
+      "timestamp_utc": "2026-01-01T06:00:00Z",
+      "group_id": "fixture-south",
+      "split": "test"
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "fixture-reading-1",
+      "timestamp_utc": "2026-01-01T01:00:00Z",
+      "value": 0.2,
+      "unit": "1"
+    },
+    {
+      "observation_id": "fixture-reading-2",
+      "timestamp_utc": "2026-01-01T02:00:00Z",
+      "value": 0.7,
+      "unit": "1"
+    },
+    {
+      "observation_id": "fixture-reading-3",
+      "timestamp_utc": "2026-01-01T03:00:00Z",
+      "value": 0.1,
+      "unit": "1"
+    },
+    {
+      "observation_id": "fixture-reading-4",
+      "timestamp_utc": "2026-01-01T04:00:00Z",
+      "value": 0.8,
+      "unit": "1"
+    },
+    {
+      "observation_id": "fixture-reading-5",
+      "timestamp_utc": "2026-01-01T05:00:00Z",
+      "value": 0.3,
+      "unit": "1"
+    },
+    {
+      "observation_id": "fixture-reading-6",
+      "timestamp_utc": "2026-01-01T06:00:00Z",
+      "value": 0.9,
+      "unit": "1"
+    }
+  ]
+}

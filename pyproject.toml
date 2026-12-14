@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hydroshield-ai"
+version = "0.1.0"
+description = "SegFormer water segmentation and local evidence review"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "matplotlib>=3.8,<4",
+  "numpy>=2.3,<3",
+  "onnx>=1.23.2",
+  "onnxruntime>=1.32.0",
+  "onnxscript>=0.7.2",
+  "opencv-python-headless>=4.11,<5",
+  "pandas>=2.2,<3",
+  "Pillow>=13,<14",
+  "pydantic>=2.11,<3",
+  "PyYAML>=6,<7",
+  "scikit-learn>=1.7,<2",
+  "segmentation-models-pytorch>=0.3,<1",
+  "torch==2.9.1",
+  "torchvision==0.24.1",
+  "tqdm>=4.66,<5",
+  "transformers>=5,<6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10"]
+geo = ["rasterio>=1.4,<2", "requests>=2.32,<3"]
+tensorflow = ["tensorflow[and-cuda]>=2.18,<3; sys_platform == 'linux'"]
+
+[project.scripts]
+hydroshield-score-frame = "hydroshield.cli.score_frame:main"
+hydroshield-doctor = "hydroshield.cli.doctor:main"
+hydroshield-duplicate-review = "hydroshield.cli.duplicate_review:main"
+hydroshield-refreeze-mastr-bundle = "hydroshield.cli.refreeze_mastr_bundle:main"
+hydroshield-issue-run-authorization = "hydroshield.run_authorization:main"
+hydroshield-embed = "hydroshield.cli.embed:main"
+hydroshield-evaluate = "hydroshield.cli.evaluate:main"
+hydroshield-executive-agent = "hydroshield.cli.executive_agent:main"
+hydroshield-preprocess-check = "hydroshield.cli.preprocess_check:main"
+hydroshield-agent-study = "hydroshield.cli.pretraining_agent:main"
+hydroshield-agent-benchmark = "hydroshield.cli.agent_benchmark:main"
+hydroshield-colab-handoff = "hydroshield.cli.colab_handoff:main"
+hydroshield-model-candidate-audit = "hydroshield.cli.model_candidate_audit:main"
+hydroshield-vision-data-gap-audit = "hydroshield.cli.vision_data_gap:main"
+hydroshield-public-benchmark = "hydroshield.cli.public_benchmark:main"
+hydroshield-release = "hydroshield.cli.release:main"
+hydroshield-vote = "hydroshield.cli.vote:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hydroshield", "backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

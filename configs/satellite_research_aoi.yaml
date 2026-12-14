@@ -1,0 +1,47 @@
+schema_version: "1.0"
+purpose: "Public-data pipeline proof; not a utility intake or contamination study"
+
+aoi:
+  aoi_id: "itajai_blumenau_research_aoi_v1"
+  basin_id: "itajai_acu_research"
+  jurisdiction: "BR-SC"
+  bbox_wgs84: [-49.09, -26.95, -49.04, -26.90]
+  observation_window_utc:
+    start: "2023-09-01T00:00:00Z"
+    end: "2023-09-30T23:59:59Z"
+  boundary: >-
+    Research-only rectangle near Blumenau, Santa Catarina. It is not asserted to
+    be a utility intake, service territory, or validated flood-event boundary.
+
+sentinel_2:
+  stac_endpoint: "https://earth-search.aws.element84.com/v1/search"
+  collection: "sentinel-2-l2a"
+  selection: "lowest item-level cloud cover intersecting the frozen AOI/window"
+  assets: [green, nir, swir16, scl]
+
+sentinel_1:
+  stac_endpoint: "https://planetarycomputer.microsoft.com/api/stac/v1/search"
+  collection: "sentinel-1-rtc"
+  sign_endpoint: "https://planetarycomputer.microsoft.com/api/sas/v1/sign"
+  selection: "first RTC item intersecting the frozen AOI/window"
+  assets: [vv, vh]
+
+gpm_imerg:
+  cmr_endpoint: "https://cmr.earthdata.nasa.gov/search/granules.json"
+  short_name: "GPM_3IMERGHH"
+  version: "07"
+  metadata_window_utc:
+    start: "2023-09-09T00:00:00Z"
+    end: "2023-09-10T00:00:00Z"
+  expected_intervals: 48
+  image_service: "https://gis.earthdata.nasa.gov/portal/rest/services/GESDISC/GPM_3IMERGHH/ImageServer"
+
+research_only_thresholds:
+  ndwi: 0.0
+  mndwi: 0.0
+  status: "exploratory_not_calibrated_do_not_use_for_alerting"
+
+claim_ceiling: >-
+  The run can prove that traceable public satellite pixels pass through the
+  declared cleaning and equation code. It cannot prove contamination, potability,
+  utility benefit, event causation, or target-site model performance.

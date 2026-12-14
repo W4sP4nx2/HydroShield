@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": "example-not-approved",
+  "development_data_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "grouping": "facility_event_time",
+  "rules": [
+    {
+      "rule_id": "example-turbidity-high",
+      "source_kind": "iot",
+      "jurisdiction": "utility-1",
+      "basin_id": "basin-1",
+      "station_id": "station-1",
+      "measurement": "turbidity",
+      "unit": "NTU",
+      "baseline_median": 1.0,
+      "baseline_mad": 0.1,
+      "robust_z_threshold": 4.0,
+      "required_observations": 3,
+      "minimum_breaches": 2,
+      "lower_limit": null,
+      "upper_limit": null,
+      "absolute_delta_threshold": null
+    }
+  ]
+}

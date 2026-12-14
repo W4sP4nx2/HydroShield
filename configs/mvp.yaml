@@ -1,0 +1,47 @@
+task:
+  name: water_patch_classification
+  classes: [non_water, water]
+  input: rgb
+  image_size: 224
+
+runtime:
+  device: auto
+  batch_size: 2
+  run_models_sequentially: true
+
+# The five ImageNet backbones used by caiochf/autolabeler. Each model writes a
+# separate embedding archive so an 8 GB Mac never holds all five in memory.
+models:
+  - key: efficientnet_v2_s
+    source: torchvision
+  - key: resnet50
+    source: torchvision
+  - key: vgg16
+    source: torchvision
+  - key: densenet121
+    source: torchvision
+  - key: convnext_tiny
+    source: torchvision
+
+prototype:
+  pooling: class_mean
+  normalize_embeddings: true
+  metric: cosine
+
+calibration:
+  method: temperature_scaling
+  split: val
+
+ensemble:
+  method: weighted_soft_vote
+  initial_weights: equal
+  min_votes: 3
+  min_confidence: 0.70
+  min_margin: 0.15
+  reject_label: needs_review
+
+evaluation:
+  shots: [1, 2, 4, 8, 16]
+  seeds: [11, 22, 33, 44, 55]
+  primary_metric: macro_f1
+  report_coverage: true

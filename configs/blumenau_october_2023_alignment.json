@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "case_id": "blumenau_october_12_2023_historical_alignment",
+  "jurisdiction": "BR-SC",
+  "local_day": "2023-10-12",
+  "local_timezone": "America/Sao_Paulo",
+  "bounds_wgs84": [-49.09, -26.95, -49.04, -26.90],
+  "reference_stage_m": 10.76,
+  "optical_search_utc": ["2023-10-04T03:00:00Z", "2023-10-16T03:00:00Z"],
+  "radar_search_utc": ["2023-09-01T00:00:00Z", "2023-11-01T00:00:00Z"],
+  "optical_quality_probes": {
+    "sentinel_2": "S2A_22JFR_20231011_0_L2A",
+    "landsat_9": "LC09_L2SP_220079_20231014_02_T2"
+  },
+  "sources": {
+    "municipal_register": "https://defesacivil.blumenau.sc.gov.br/p/enchentes",
+    "cems_mapping": "https://rapidmapping.emergency.copernicus.eu/backend/dashboard-api/public-activations-info/",
+    "asf_search": "https://api.daac.asf.alaska.edu/services/search/param",
+    "sentinel_1_rtc_search": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+    "optical_search": "https://earth-search.aws.element84.com/v1/search",
+    "landsat_quality_provider": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+    "landsat_qa_documentation": "https://www.usgs.gov/landsat-missions/landsat-collection-2-quality-assessment-bands",
+    "imerg_collection": "https://cmr.earthdata.nasa.gov/search/granules.json"
+  }
+}

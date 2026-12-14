@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: hydroshield-api:research
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      HYDROSHIELD_OLLAMA_ENABLED: "false"
+      HYDROSHIELD_DATA_ROOT: /app/state/data
+      HYDROSHIELD_QDRANT_PATH: /app/state/qdrant
+      HYDROSHIELD_AUDIT_LEDGER_PATH: /app/state/audit/hydroshield.sqlite3
+      HYDROSHIELD_RELEASE_BUNDLE_PATH: /app/release/release_bundle.json
+    volumes:
+      - hydroshield_state:/app/state
+      - ../artifacts/release:/app/release:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: "no"
+
+volumes:
+  hydroshield_state:

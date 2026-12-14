@@ -1,0 +1,34 @@
+{
+  "code_path": "docs/research/build_analysis_figures.py",
+  "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+  "data_state": "canonicalized public proxy; pairwise-complete plotted rows; no plot imputation",
+  "does_not_prove": "causality, contamination, utility transfer, model accuracy, or operational benefit",
+  "evidence_class": "exploratory descriptive",
+  "figure": "docs/research/figures/water_quality_proxy_scatter.png",
+  "figure_sha256": "1a1d3068b65d13567037e3d687eb29ecb015ec05c95ff028245e363ed74899e9",
+  "generated_at_utc": "2026-11-27T00:46:21.381271Z",
+  "grouping": "point colour by public proxy label; no target-site or causal grouping",
+  "missing_value_treatment": "exclude only rows missing either plotted axis; retain all other rows",
+  "proves": "the selected public-proxy features overlap and missingness changes panel denominators",
+  "random_seed": null,
+  "sample_counts": {
+    "input_rows": 3276,
+    "ph_hardness_pairwise_complete": 2785,
+    "turbidity_trihalomethanes_pairwise_complete": 3114
+  },
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "columns_used": [
+        "ph",
+        "hardness",
+        "turbidity",
+        "trihalomethanes",
+        "potable_proxy"
+      ],
+      "path": "data/processed/water_quality/potability_model_table.csv",
+      "sha256": "abd86c95a99c7c03456c16755d23f41641e8546a19a635a4d06463ed60e47cdd"
+    }
+  ],
+  "units": "source units are absent from the dataset and intentionally labelled unknown"
+}

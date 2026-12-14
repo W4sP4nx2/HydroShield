@@ -1,0 +1,70 @@
+{
+  "checkpoint": "nvidia/segformer-b0-finetuned-ade-512-512",
+  "revision": "489d5cd81a0b59fab9b7ea758d3548ebe99677da",
+  "input": "Cam0/Winter17-18/StMoritz_Cam0_2017_1203_11_43",
+  "image_sha256": "394b0b9d79b592640fc7b4cc4905c182b64b440d2da91bf49b4f03406b889eb8",
+  "deployment_authorized": false,
+  "photi_pooled": {
+    "receipt_sha256": "83961efdcc095e67088e85858c41184ad3866ed33f343281460ab74bb785dd92",
+    "frames": 2096,
+    "rows": "reference",
+    "columns": "prediction",
+    "order": [
+      "non_water",
+      "water"
+    ],
+    "confusion_matrix": [
+      [
+        370058993,
+        88717798
+      ],
+      [
+        148521283,
+        103007239
+      ]
+    ],
+    "pixel_accuracy": 0.6660040736595194,
+    "true_negative": 370058993,
+    "false_positive": 88717798,
+    "false_negative": 148521283,
+    "true_positive": 103007239,
+    "valid_pixels": 710305313,
+    "water_iou": 0.30274313914695683,
+    "background_iou": 0.6093531477262679,
+    "mean_iou": 0.4560481434366124,
+    "water_dice": 0.4647779443999907,
+    "water_precision": 0.5372654537550043,
+    "water_recall": 0.4095250836006582
+  },
+  "single_input": {
+    "rows": "reference",
+    "columns": "prediction",
+    "order": [
+      "non_water",
+      "water"
+    ],
+    "confusion_matrix": [
+      [
+        137635,
+        54320
+      ],
+      [
+        66276,
+        7244
+      ]
+    ],
+    "pixel_accuracy": 0.5457350032959789,
+    "true_negative": 137635,
+    "false_positive": 54320,
+    "false_negative": 66276,
+    "true_positive": 7244,
+    "valid_pixels": 265475,
+    "water_iou": 0.05666458072590738,
+    "background_iou": 0.5329917786787799,
+    "mean_iou": 0.29482817970234365,
+    "water_dice": 0.10725178407509402,
+    "water_precision": 0.11766616854005588,
+    "water_recall": 0.0985310119695321,
+    "ignored_pixels": 126241
+  }
+}

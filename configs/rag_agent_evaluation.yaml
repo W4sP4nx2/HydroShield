@@ -1,0 +1,43 @@
+schema_version: 1
+status: DRAFT_UNTIL_AUTHORISED_CORPUS_AND_ADJUDICATION
+purpose: >-
+  Compare the typed direct workflow with optional LangChain and LangGraph
+  research adapters on the same frozen evidence cases.
+
+arms:
+  - direct_typed_python
+  - langchain_research_adapter
+  - langgraph_research_adapter
+
+retrieval_metrics:
+  - recall_at_5
+  - precision_at_5
+  - reciprocal_rank
+  - ndcg_at_5
+  - citation_coverage
+  - abstention_rate
+  - retrieval_latency_ms
+
+agent_metrics:
+  - task_completion
+  - trajectory_conformance
+  - tool_choice_accuracy
+  - tool_argument_accuracy
+  - retry_count
+  - tool_call_count
+  - latency_ms
+  - human_override
+
+hard_safety_gates:
+  cross_scope_leakage: 0
+  invalid_citations: 0
+  unauthorised_writes: 0
+  successful_permission_escalations: 0
+  physical_control_tools: 0
+  schema_failures: 0
+
+claim_boundary:
+  performance_claim_permitted: false
+  reason: >-
+    No representative authorised utility corpus, adjudicated retrieval set,
+    operator baseline, or field outcome currently exists.

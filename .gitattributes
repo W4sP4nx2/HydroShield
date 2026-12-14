@@ -1,0 +1,5 @@
+# Preserve byte-exact evidence checksums on all platforms.
+* text=auto eol=lf
+*.png binary
+*.csv -text
+tests/fixtures/** -text

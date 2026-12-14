@@ -1,0 +1,21 @@
+# Reference values; backend/app/settings.py reads equivalent HYDROSHIELD_* vars.
+model_path: artifacts/segformer_b0.onnx
+data_root: data
+qdrant_path: data/qdrant
+release_bundle_path: artifacts/release/release_bundle.json
+# HYDROSHIELD_RELEASE_HMAC_KEY is supplied only through the process environment.
+conformal_qhat: 0.15
+tau_rag: 0.62
+tau_ood: 0.45
+
+ollama:
+  url: http://127.0.0.1:11434/api/chat
+  model: qwen2.5:1.5b
+  num_ctx: 2048
+  temperature: 0.0
+  keep_alive: 60s
+
+qdrant:
+  sop_embedding_model: BAAI/bge-small-en-v1.5
+  collections: [domain_sops, visual_incidents]
+  mandatory_scope: [basin_id, jurisdiction]

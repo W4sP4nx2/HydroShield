@@ -1,0 +1,51 @@
+{
+  "adapter_parameters": 0,
+  "base_encoder_unchanged": true,
+  "decoder_parameters": 395266,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.2482538792220028,
+      "validation_water_iou": 0.1355586225134914
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.06507208943367,
+      "validation_water_iou": 0.16797843093654613
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.9278278540481221,
+      "validation_water_iou": 0.1826132681518974
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.8893287208947268,
+      "validation_water_iou": 0.18883342378570012
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.8697071834044023,
+      "validation_water_iou": 0.2238156894197986
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.8945381614294919,
+      "validation_water_iou": 0.22428015477919572
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.8557463098656047,
+      "validation_water_iou": 0.2420149948703439
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.8078454705801877,
+      "validation_water_iou": 0.25320061322412224
+    }
+  ],
+  "finite_loss_and_gradient_checks": 176,
+  "selected_epoch": 8,
+  "steps": 176,
+  "validation_water_iou": 0.25320061322412224
+}

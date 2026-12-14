@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "replay_id": "synthetic-routing-replay-v1",
+  "source_comparison_sha256": "48deb61512d3441118760a37a419e8bbc834d0ebf6c5d8874909763a923450d8",
+  "routes": [
+    {
+      "case_id": "PILOT-7",
+      "prior_case_evidence_sha256": "f985dd49291c815d598f2d50c6ec90297ad256ff038e845dfa4999741f4ab49e",
+      "delivered_at_utc": "2026-10-07T00:08:00Z",
+      "review_id": "REPLAY-PILOT-7-duty-review",
+      "operator_acknowledged_at_utc": "2026-10-07T00:20:00Z"
+    },
+    {
+      "case_id": "PILOT-8",
+      "prior_case_evidence_sha256": "ebf4245e8fbc37a964712f0073ce94eb0bd3fde2fd65c19e7f7befb3a4094267",
+      "delivered_at_utc": "2026-10-08T00:11:00Z",
+      "review_id": "REPLAY-PILOT-8-duty-review",
+      "operator_acknowledged_at_utc": "2026-10-08T00:22:00Z"
+    }
+  ]
+}

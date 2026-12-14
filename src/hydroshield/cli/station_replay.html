@@ -1,0 +1,100 @@
+<section class="view" data-group="indicators" id="turbidity" hidden>
+  <style>
+    #turbidity { font-variant-numeric: tabular-nums; }
+    #turbidity .page-intro { margin-bottom: 1rem; }
+    #turbidity .page-intro .lede { margin-top: .5rem; }
+    #turbidity .timeline-controls, #turbidity .time-buttons, #turbidity .arrange {
+      display: flex; flex-wrap: wrap; gap: .6rem; align-items: end;
+    }
+    #turbidity .arrange { justify-content: space-between; align-items: center; }
+    #turbidity .timeline-controls label { margin: 0; color: var(--muted); font-size: .8rem; min-width: 0; }
+    #turbidity .timeline-controls select {
+      display: block; max-width: 100%; padding: .45rem; width: auto; margin: .2rem 0 0;
+      background: var(--panel-deep); border-color: var(--border); color: var(--text); font-size: .9rem;
+    }
+    #turbidity .time-buttons button { margin: 0; min-height: 38px; }
+    #turbidity :disabled { opacity: .55; cursor: default; }
+    #turbidity .now-line { display:flex; flex-wrap:wrap; gap:.35rem 1rem; align-items:baseline; margin-top:.85rem; }
+    #turbidity .now-line strong { font-size:1.65rem; letter-spacing:-.04em; }
+    #turbidity .proof-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: .8rem; margin: .85rem 0; }
+    #turbidity .proof-grid .stat { min-width: 0; padding: 1rem; }
+    #turbidity .proof-grid h2 { font-size: 1rem; margin: 0; }
+    #turbidity .proof-grid strong { font-size: 1.55rem; line-height: 1.3; letter-spacing: -.02em; }
+    #turbidity .proof-grid .pill { font-size: .75rem; }
+    #turbidity .status-text { margin: .25rem 0 0; font-size: .9rem; }
+    #turbidity summary { cursor:pointer; color:var(--accent); }
+    #turbidity summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    #turbidity details + details { margin-top:.85rem; }
+    #turbidity .footnote { margin-top:.65rem; }
+    #turbidity #ts-plot { margin:.5rem 0 0; width:100%; height:176px; display:block; }
+    #turbidity #ts-reveal { margin-left:auto; }
+    #turbidity .comparison { display:grid; gap:.4rem; margin-top:.75rem; }
+    #turbidity .comparison p { margin:0; }
+    #turbidity .gauge-line { margin-top:1rem; }
+    @media(max-width:560px) {
+      #turbidity .time-buttons { gap:.4rem; }
+      #turbidity .time-buttons button { padding:.4rem .55rem; }
+      #turbidity .timeline-controls label:first-child { width:100%; }
+      #turbidity .timeline-controls select { width:100%; }
+      #turbidity #ts-reveal { margin-left:0; }
+    }
+  </style>
+  <div class="page-intro">
+    <div>
+      <p class="eyebrow">USGS · LOUISIANA ESTUARIES</p>
+      <h1>Turbidity replay</h1>
+      <p class="lede">Would either model have flagged a new rise? Inspect one half-hour at a time, then reveal what happened.</p>
+    </div>
+    <span class="pill neutral">Historical research</span>
+  </div>
+  <!-- LATEST_OBSERVATION -->
+  <article class="panel" aria-label="Observation history">
+    <div class="timeline-controls">
+      <label>Monitoring station<select id="ts-station"></select></label>
+      <label>Day · UTC<select id="ts-date"></select></label>
+      <label>Time · UTC<select id="ts-time"></select></label>
+      <div class="time-buttons">
+        <button type="button" class="button subtle" id="ts-prev" aria-label="Previous half hour">−30 min</button>
+        <button type="button" class="button subtle" id="ts-next" aria-label="Next half hour">+30 min</button>
+        <button type="button" class="button subtle" id="ts-flag">Next review</button>
+      </div>
+    </div>
+    <div class="now-line">
+      <strong id="ts-now"></strong>
+      <span id="ts-diff"></span>
+      <span id="ts-at" class="muted"></span>
+    </div>
+    <svg id="ts-plot" role="img" aria-label="Past twelve hours of turbidity"></svg>
+    <div class="arrange">
+      <p class="muted" id="ts-coverage"></p>
+      <p class="muted" id="ts-history"></p>
+    </div>
+  </article>
+  <div id="ts-live" aria-live="polite" aria-atomic="true">
+    <div class="proof-grid" id="ts-cards"></div>
+    <article class="panel" aria-label="Review comparison">
+      <div class="arrange">
+        <div>
+          <h2>Current reading benchmark</h2>
+          <p id="ts-baseline" class="status-text"></p>
+        </div>
+        <button type="button" class="button primary" id="ts-reveal" aria-expanded="false" aria-controls="ts-outcome">Reveal outcome</button>
+      </div>
+      <div id="ts-outcome" class="comparison" hidden></div>
+    </article>
+  </div>
+  <article class="panel stacked">
+    <details>
+      <summary>Compare results across both stations</summary>
+      <div class="comparison" id="ts-comparison"></div>
+    </details>
+    <details>
+      <summary>How the replay works</summary>
+      <p id="ts-training"></p>
+      <p>We score five consecutive readings ending at or below the research cutoff. Each forecast looks for the first crossing above that cutoff. Each method gets one simulated review per UTC day for each horizon. A gap before a confirmed rise leaves the outcome unknown and still uses the review. The scores rank the chance of a rise. They are uncalibrated and should not be read as probabilities. The separate publisher check marks a reading delayed at two hours, a local display rule.</p>
+      <p>Next review jumps to the next time a method used its allowance. The graph shows only information through the chosen time. The replay assumes immediate receipt of each observation. Delivery delays are unverified.</p>
+      <p class="muted">These are research cutoffs, separate from any plant rule. Only approved historical observations enter this replay.</p>
+    </details>
+    <p class="muted footnote" id="ts-source"></p>
+  </article>
+</section>

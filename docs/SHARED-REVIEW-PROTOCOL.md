@@ -1,0 +1,25 @@
+# ADR-017 · One daily review across two forecast horizons
+
+13 December 2026 · Local, retrospective research only
+
+## Question and scope
+
+Would the two frozen turbidity classifiers still be useful if one reviewer could open just one check per UTC day? The [original policy](ADR-015-USGS-RISE-STUDY.md) allowed each horizon its own review. We retain that historical result and test a shared policy separately. The current-reading and logistic controls receive the same budget and outcomes. No rising-water forecast is issued on a fresh reading.
+
+We know the 2025 error patterns and some untrimmed daily counts. Treat 2025 as a diagnostic at both Empire Waterway and Hackberry Bay. Attempt an additional check on the same [Hackberry series](ADR-016-EXTERNAL-RISE-REPLAY.md), from 1 January 2026 inclusive to 1 October 2026 exclusive in UTC. Use whatever approved coverage exists on that fixed grid. Separate that period even if coverage is limited. Do not borrow another year to fill it. Freeze these choices before viewing later sensor values or later outcomes. This is an internal plan, with no external registration or independent approval.
+
+## Frozen design
+
+Use the same hashed ONNX graphs and calibration thresholds, including the current-reading threshold, and the original logistic regression coefficients. Use the same on-grid FNU readings and 60.3 FNU crossing label. Require five consecutive half-hour measurements and a last value at or below 60.3. No interpolation. Only approved, pinned series data can enter. Report gaps, coverage, approved revisions and a sensitivity excluding any revised values. Stop on identity, source-integrity, parity or threshold drift.
+
+Each schedule processes checks in chronological order. The first qualifying check arriving on a UTC date consumes the entire daily allowance. The first of either LoRA trigger qualifies. The two signals at the same timestamp count once. Apply the same rule to the two logistic triggers. Current FNU has one common trigger. Keep checking after midnight. Do not remove a review when a later outcome is missing. Retain short-only and long-only schedules as comparators for understanding any gain or loss from combining them.
+
+Primary outcome is a distinct first observed crossing within two hours of the observation. Also score exactly the same selected checks within 30 minutes. Report the windows separately and never sum their detections. A 30-minute selection with a crossing only after 90 minutes is a short-window false review, even if the common two-hour outcome succeeds. A gap before the first crossing or the end of an incomplete window makes the outcome unknown. A repeat consumes a review without a second hit. A useful hit must arrive strictly before the crossing. A late detection is retained separately. Count the jump subgroup from five valid readings before the crossing, none above cutoff, final step at least 10 FNU. Report both jump hits and jumps with at least one hour left.
+
+Keep the native schedules. For matched workload, truncate the shared LoRA, logistic and current schedules to the smallest review count in each UTC receipt month. Keep each method's first reviews within the month. Use only times and scores for choices. These retrospective quotas cannot run live. Evaluate constant delays of 0, 15, 30, 60 and 120 minutes. Zero delay is the reference. Report differences in useful hits and false reviews on fixed matched schedules with paired resampling of consecutive seven-day blocks (2,000 draws with seed 42). Use crossing dates for hits and review dates for false selections. Uncertainty estimates describe the observed period only.
+
+Separately check whether the previously fitted 2024 Hackberry corrections repeat on later approved data, when corresponding upstream observations are available. Test Bayou Perot level plus Davis Pond flow for 30 minutes and Perot level for two hours. Keep 2024 coefficients, calibration shifts, lag of one hour, four-hour sensitivity and the existing flow-range check. Test each horizon separately against LoRA and current FNU at matched monthly counts as in the preceding study. Exclude estimated or off-grid upstream inputs. Unavailable features fall back to the corresponding LoRA score. Never treat a fallback as new upstream evidence. No new correction, threshold search, joint training or rain fitting.
+
+## Exit conditions
+
+Consider another test of the shared queue only with a positive lower difference in useful detections over both references, no additional false or unknown reviews at equal monthly workload and no extra native workload. Check delay sensitivity. A signal addition needs more jump hits without losses in all rises or additional false or unknown reviews against both controls, including the lag and range checks. A sparse sample, no covered high flows, or unknown delivery times leaves generalization unresolved. These checks do not authorize fine-tuning, model release, publication or utility action. The next decision belongs to an independent reviewer.

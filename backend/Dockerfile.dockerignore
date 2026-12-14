@@ -1,0 +1,12 @@
+*
+!backend/
+!backend/**
+!src/
+!src/**
+**/.DS_Store
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/__pycache__
+**/*.pyc

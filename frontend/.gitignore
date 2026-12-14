@@ -1,0 +1,37 @@
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+
+# Node modules
+node_modules/
+npm-debug.log*
+yarn.lock
+pnpm-lock.yaml
+.pnp.js
+
+# Build outputs
+build/
+dist/
+*.min.js
+*.min.css
+*.bundle.js
+*.webpack.*.js
+*.esm.mjs
+*.csp
+.env.production
+
+# IDE settings
+.idea/
+.vscode/
+*.vscode
+*.swp
+*~
+.DS_Store
+
+# Logs
+logs/
+*.log
+coverage/
+.nyc_output/
+*.tmp

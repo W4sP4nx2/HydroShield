@@ -1,0 +1,11 @@
+{
+  "authorization_id": "REPLACE_WITH_SIGNED_SCOPE_ID",
+  "data_owner": "REPLACE_WITH_DATA_OWNER",
+  "approved_by": "REPLACE_WITH_APPROVER",
+  "approved_at_utc": "2026-11-27T00:00:00Z",
+  "research_purpose": "Bounded read-only HydroShield thesis evaluation",
+  "permitted_source_ids": ["REPLACE_WITH_AUTHORIZED_SOURCE_ID"],
+  "compute_location": "REPLACE_WITH_APPROVED_LOCAL_COMPUTE_LOCATION",
+  "retention_until_utc": "2027-11-27T00:00:00Z",
+  "allowed_outputs": ["aggregate audit receipt", "de-identified thesis tables"]
+}

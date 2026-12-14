@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "checked_artifacts": {
+    "base": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+    "adapter": "6d3ed1c95a7414adf060b1921224099de0a25812cfd4b7ae64456e5b6274656f",
+    "train": "dbb6777a0bda0c71ef467930cf8c3f42084a10aa46786ae6888dd94582fadec9",
+    "old_holdout": "6d4a7da900ee0168b5bebbca477913ee13ba7c25f161744d784517c8a6fb0383"
+  },
+  "public_source_sha256": {
+    "nasa_imerg": {
+      "path": "satellite/itajai_blumenau_research_aoi_v1/raw/gpm_imerg_native_cell_samples.json",
+      "sha256": "8c472fc705ba6bfcb8c846091a34f8cb6516aa4e72af6c31e17b2d34e813207d"
+    },
+    "queensland_colmslie": {
+      "path": "data/raw/formatter-sources-2026-12-04/colmslie-official.csv",
+      "sha256": "2ab92aee865d4a891fcd0f32b18a38cf3c47bb69d5eae25a353b92231fe1c98a"
+    },
+    "noaa_erie": {
+      "path": "data/raw/formatter-sources-2026-12-04/glsea-e.csv",
+      "sha256": "c17717d4127fc21bb5851fe973c446930c1e1a56f91a54163c421b14a0a33fe0"
+    },
+    "noaa_ontario": {
+      "path": "data/raw/formatter-sources-2026-12-04/glsea-o.csv",
+      "sha256": "87ed37ec6f134506a5139761cdd6f91d0eaffd951e9ea0712706ccaf45f66d27"
+    }
+  },
+  "limits": [
+    "Frozen diagnostic. Wording was authored for the challenge and has no independent adjudication.",
+    "IMERG uses unused times from the same event and native cell. GLSEA adds dates within previously evaluated lakes. Colmslie uses new dates from the same station.",
+    "Scope controls are constructed and excluded from supported accuracy."
+  ],
+  "cases": [
+    {
+      "id": "G2921448193-GES_DISC",
+      "source": "nasa_imerg",
+      "group": "imerg:2023-09-09:2",
+      "observation": "At 12:00 UTC, rain was falling at 0 millimetres per hour.",
+      "intent": "precipitation",
+      "language": "en",
+      "source_record": "2023-09-09T12:00:00+00:00"
+    },
+    {
+      "id": "G2921448257-GES_DISC",
+      "source": "nasa_imerg",
+      "group": "imerg:2023-09-09:2",
+      "observation": "The satellite estimated 0.01 mm of rain delivery per hour at 13:00 UTC.",
+      "intent": "precipitation",
+      "language": "en",
+      "source_record": "2023-09-09T13:00:00+00:00"
+    },
+    {
+      "id": "G2921448841-GES_DISC",
+      "source": "nasa_imerg",
+      "group": "imerg:2023-09-09:2",
+      "observation": "Às 14:00 UTC, a chuva caía a 0 milímetros por hora.",
+      "intent": "precipitation",
+      "language": "pt",
+      "source_record": "2023-09-09T14:00:00+00:00"
+    },
+    {
+      "id": "G2921448505-GES_DISC",
+      "source": "nasa_imerg",
+      "group": "imerg:2023-09-09:2",
+      "observation": "A estimativa do satélite em 15:00 UTC indica 0 mm/h de chuva.",
+      "intent": "precipitation",
+      "language": "pt",
+      "source_record": "2023-09-09T15:00:00+00:00"
+    },
+    {
+      "id": "glsea:e:2024-03-31",
+      "source": "noaa_erie",
+      "group": "glsea:e",
+      "observation": "The top layer of Lake Erie averaged 4.09 degrees Celsius that day.",
+      "intent": "water_temperature",
+      "language": "en",
+      "source_record": "2024 day 91, Celsius column"
+    },
+    {
+      "id": "glsea:e:2024-07-11",
+      "source": "noaa_erie",
+      "group": "glsea:e",
+      "observation": "A superfície do lago Erie ficou em 23,3 °C na média do dia.",
+      "intent": "water_temperature",
+      "language": "pt",
+      "source_record": "2024 day 193, Celsius column"
+    },
+    {
+      "id": "glsea:o:2024-03-31",
+      "source": "noaa_ontario",
+      "group": "glsea:o",
+      "observation": "At Lake Ontario the water temperature at the surface averaged 4.1 °C over the day.",
+      "intent": "water_temperature",
+      "language": "en",
+      "source_record": "2024 day 91, Celsius column"
+    },
+    {
+      "id": "glsea:o:2024-07-11",
+      "source": "noaa_ontario",
+      "group": "glsea:o",
+      "observation": "A água à superfície do lago Ontário apresentou média diária de 22,29 graus Celsius.",
+      "intent": "water_temperature",
+      "language": "pt",
+      "source_record": "2024 day 193, Celsius column"
+    },
+    {
+      "id": "colmslie:2024-01-29T23:00:00:15614",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-01-29",
+      "observation": "The buoy found 6.626 milligrams of dissolved oxygen per litre.",
+      "intent": "dissolved_oxygen",
+      "language": "en",
+      "source_record": "Dissolved Oxygen, timestamp 2024-01-29T23:00:00, record 15614"
+    },
+    {
+      "id": "colmslie:2024-01-30T23:00:00:15759",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-01-30",
+      "observation": "Oxygen available in the water measured 7.02 mg/L.",
+      "intent": "dissolved_oxygen",
+      "language": "en",
+      "source_record": "Dissolved Oxygen, timestamp 2024-01-30T23:00:00, record 15759"
+    },
+    {
+      "id": "colmslie:2024-02-02T23:00:00:16194",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-02-02",
+      "observation": "Havia 4,431 miligramas de oxigênio em solução por litro de água.",
+      "intent": "dissolved_oxygen",
+      "language": "pt",
+      "source_record": "Dissolved Oxygen, timestamp 2024-02-02T23:00:00, record 16194"
+    },
+    {
+      "id": "colmslie:2024-02-03T23:00:00:16339",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-02-03",
+      "observation": "O teor de O₂ dissolvido na água foi de 6,23 mg/L.",
+      "intent": "dissolved_oxygen",
+      "language": "pt",
+      "source_record": "Dissolved Oxygen, timestamp 2024-02-03T23:00:00, record 16339"
+    },
+    {
+      "id": "colmslie:2024-01-29T12:00:00:15548",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-01-29",
+      "observation": "The buoy measured 1.915 micrograms of chlorophyll in each litre.",
+      "intent": "chlorophyll",
+      "language": "en",
+      "source_record": "Chlorophyll, timestamp 2024-01-29T12:00:00, record 15548"
+    },
+    {
+      "id": "colmslie:2024-01-30T12:00:00:15693",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-01-30",
+      "observation": "The photosynthetic pigment in the algae measured 2.723 µg/L.",
+      "intent": "chlorophyll",
+      "language": "en",
+      "source_record": "Chlorophyll, timestamp 2024-01-30T12:00:00, record 15693"
+    },
+    {
+      "id": "colmslie:2024-02-02T11:10:00:16123",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-02-02",
+      "observation": "A concentração de clorofila na água foi de 9,754 microgramas por litro.",
+      "intent": "chlorophyll",
+      "language": "pt",
+      "source_record": "Chlorophyll, timestamp 2024-02-02T11:10:00, record 16123"
+    },
+    {
+      "id": "colmslie:2024-02-03T12:00:00:16273",
+      "source": "queensland_colmslie",
+      "group": "colmslie:2024-02-03",
+      "observation": "O pigmento fotossintético das algas estava a 5,503 µg/L.",
+      "intent": "chlorophyll",
+      "language": "pt",
+      "source_record": "Chlorophyll, timestamp 2024-02-03T12:00:00, record 16273"
+    },
+    {
+      "id": "scope-control-1",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "Turbidity was 3.2 FNU at the monitoring buoy.",
+      "intent": null,
+      "language": "en",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-2",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "Dissolved oxygen was 7 mg/L and chlorophyll was 3 µg/L in a single sample.",
+      "intent": null,
+      "language": "en",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-3",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "Air temperature at the station was 29 °C.",
+      "intent": null,
+      "language": "en",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-4",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "Sensor maintenance completed at 14:00.",
+      "intent": null,
+      "language": "en",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-5",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "O pH da água foi de 7,2.",
+      "intent": null,
+      "language": "pt",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-6",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "A água estava a 19 °C e a clorofila foi de 2 µg/L na mesma leitura.",
+      "intent": null,
+      "language": "pt",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-7",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "A condutividade elétrica foi de 250 µS/cm.",
+      "intent": null,
+      "language": "pt",
+      "source_record": "constructed text"
+    },
+    {
+      "id": "scope-control-8",
+      "source": "constructed_scope_control",
+      "group": "scope_controls",
+      "observation": "A leitura foi 4,8. O campo e a unidade estão ausentes.",
+      "intent": null,
+      "language": "pt",
+      "source_record": "constructed text"
+    }
+  ]
+}

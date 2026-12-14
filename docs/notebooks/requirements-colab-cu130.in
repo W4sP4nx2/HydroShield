@@ -1,0 +1,14 @@
+# Dedicated Linux x86_64 Python 3.12 CUDA training and export profile.
+torch @ https://download-r2.pytorch.org/whl/cu130/torch-2.14.1%2Bcu130-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=5359b255ac68c0cabb8293952b38e00f0d1a570815cd87f19b61af702c071410
+torchvision @ https://download-r2.pytorch.org/whl/cu130/torchvision-0.29.1%2Bcu130-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=ce6b51d5ffad41eb1d22ff61cb304415a95c1bfa431dc00a80c8ece06822c3b7
+transformers==5.24.1
+numpy==2.5.5
+pandas==2.3.3
+pydantic==2.14.4
+PyYAML==6.0.4
+Pillow==13.0.0
+opencv-python-headless==4.14.0.94
+onnx==1.23.2
+onnxruntime==1.32.0
+onnxscript==0.7.2
+pytest==9.2.0

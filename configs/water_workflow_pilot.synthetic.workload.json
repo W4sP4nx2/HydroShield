@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "replay_id": "synthetic-acknowledgement-replay-v1",
+  "workload_policy_revision": "synthetic-exact-packet-dedup-v1",
+  "source_comparison_sha256": "7b008ed118a2ce549a3dddda1f2ad7fefbce77602b88d522771fc43c47de493b",
+  "source_request_sha256": "ffb8812259abb615676fdac0d675adcae9566d3cd526652c1109eb5b30a8e0de",
+  "acknowledgements": [
+    {
+      "case_id": "PILOT-5",
+      "prior_case_evidence_sha256": "b7812c3ecfb247cf5e40e0da6ba93004c0d024027fcf707a090c80cb0bd43056",
+      "review_id": "PILOT-5-review",
+      "delivered_at_utc": "2026-10-05T00:07:00Z",
+      "operator_acknowledged_at_utc": "2026-10-05T00:16:00Z"
+    },
+    {
+      "case_id": "PILOT-6",
+      "prior_case_evidence_sha256": "9802e95a70b535f1be8d480a4912f356423210d63d5ba02594c146a250aedea4",
+      "review_id": "PILOT-6-review",
+      "delivered_at_utc": "2026-10-06T00:10:00Z",
+      "operator_acknowledged_at_utc": "2026-10-06T00:21:00Z"
+    }
+  ],
+  "review_packets": [
+    {"review_id": "PILOT-1-review", "packet_id": "fixture-intake-packet-1", "payload_sha256": "ea8aeff56746c09a6166ae05b8b566bc9ab02bf41063cd2cde168688bb44e6c5"},
+    {"review_id": "PILOT-false-1", "packet_id": "fixture-intake-packet-1", "payload_sha256": "ea8aeff56746c09a6166ae05b8b566bc9ab02bf41063cd2cde168688bb44e6c5"},
+    {"review_id": "PILOT-2-review", "packet_id": "fixture-intake-packet-2", "payload_sha256": "c821c0b0568e1abd76f43fac34487204401620f72eda96d4f07b8e42751e33ba"},
+    {"review_id": "PILOT-false-2", "packet_id": "fixture-intake-packet-2", "payload_sha256": "c821c0b0568e1abd76f43fac34487204401620f72eda96d4f07b8e42751e33ba"},
+    {"review_id": "PILOT-false-3", "packet_id": "fixture-intake-packet-3-later", "payload_sha256": "a1bf3b16cbc89732fd3bf3852c8f5014c0d63e2e63b75b72f348d7f31524ede8"}
+  ]
+}

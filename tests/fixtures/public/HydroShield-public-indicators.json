@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "scope": "historical public research",
+  "dataset_alignment": "INDEPENDENT_SCOPES",
+  "decision": "REQUEST_INDEPENDENT_REVIEW",
+  "indicators": [
+    {
+      "id": "nasa_rainfall",
+      "title": "NASA rainfall and river stage",
+      "scope": "Blumenau, Santa Catarina, Brazil \u00b7 one native IMERG cell and one municipal stage record",
+      "window": "2023-10-12 03:00 UTC to 2023-10-13 03:00 UTC (end excluded)",
+      "status": "Hold for flood extent validation",
+      "primary_value": "69.225 mm rainfall",
+      "observations": [
+        "NASA IMERG Final V07 covered 48/48 half-hours at 0.1\u00b0 native resolution.",
+        "The municipal register records 10.76 m on 2023-10-12 local time and gives no peak timestamp."
+      ],
+      "limit": "The retained catalogues lack imagery on the registered day and an independent event extent.",
+      "source_receipts": [
+        {
+          "path": "HydroShield-data/satellite/blumenau_october_2023_alignment_2026-12-11/EVENT_ALIGNMENT.json",
+          "sha256": "7446bcf3260983de245fd60512a419773491bd3c7cf37023e15867d472bf4851"
+        }
+      ],
+      "next_action": "Obtain a usable image for the registered event window and an independent flood extent reference."
+    },
+    {
+      "id": "water_quality",
+      "title": "Chlorophyll-a review model",
+      "scope": "Western Lake Erie \u00b7 spatial holdout at WE6 and WE9",
+      "window": "8 held-out visits from 2017-04-25 to 2022-10-11",
+      "status": "Hold pending independent replication",
+      "primary_value": "67.3% average precision",
+      "observations": [
+        "The logistic models fit 18 development samples and were compared on 16 held-out samples using the 20.055 \u00b5g/L research cutoff.",
+        "Average precision was 57.8% with field data and 68.8% for a constant score.",
+        "The paired 95% interval for imagery gain spans -10.1 to +33.3 percentage points."
+      ],
+      "limit": "The 12-sample forward-time subset includes only 3 samples at or below the research cutoff.",
+      "source_receipts": [
+        {
+          "path": "HydroShield-data/data/evidence/lake-erie-pilot-v3/CLASSIFICATION_SCORECARD.v2.json",
+          "sha256": "9fdeb3cd03134b4432b3dcd98ad05da4fc14ff6403715df71c8939dfd89556c2"
+        }
+      ],
+      "next_action": "Expand the independent forward-time cohort before relying on imagery for sample prioritization."
+    },
+    {
+      "id": "flood_model",
+      "title": "Satellite floodwater benchmark",
+      "scope": "GEOID-Flood v1.1 \u00b7 separate external activations on a 10 m grid",
+      "window": "Flood activations from 2026-01-10 to 2026-03-31",
+      "status": "Measured research baseline",
+      "primary_value": "25.8% event-mean floodwater IoU",
+      "observations": [
+        "The fixed pre/post VH rule scored 32 tiles across 8 activations. 31,639,114 of 33,554,432 pixels were eligible.",
+        "Pooled floodwater IoU was 49.8% for the transition rule and 48.3% for post-event VH alone.",
+        "Post-event VH alone reached 26.8% mean floodwater IoU across activations."
+      ],
+      "limit": "Radar pairs were 17\u2013774 days apart. The longest intervals span seasonal changes.",
+      "source_receipts": [
+        {
+          "path": "HydroShield-data/satellite/geoid_flood_v11_heldout_reference_2026-12-11/REFERENCE_EVALUATION.json",
+          "sha256": "a511c90f9e2e4e0794ab81ef8bac86df67410831a652f16d54066f56bd4d6143"
+        }
+      ],
+      "next_action": "Compare a frozen flood model against the fixed rules on independent, time-matched events."
+    }
+  ],
+  "fine_tuning": {
+    "title": "Observation formatter",
+    "status": "RESEARCH_ONLY",
+    "primary_value": "8/16 supported prompts correct",
+    "observations": [
+      "6/8 out-of-scope prompts received a category. 8 wrong or out-of-scope replies had high confidence.",
+      "English 6/8 and Portuguese 2/8 on the fixed wording challenge.",
+      "SmolLM2 rank-8 LoRA scored 40/40 on the original templates. Training completion date unrecorded.",
+      "Pinned historical receipt verified. Local inference was not requested."
+    ],
+    "limit": "Research classification of precipitation, water temperature, dissolved oxygen and chlorophyll. The model's confidence is uncalibrated.",
+    "source_receipts": [
+      {
+        "path": "HydroShield/configs/formatter_wording_challenge.json",
+        "sha256": "6f9e965b0b1563bb5d7fbb097edc86c87a9bc1b8a42f8604f4697d897db9d768"
+      },
+      {
+        "path": "HydroShield/outputs/HydroShield-formatter-wording-audit.json",
+        "sha256": "308e3dea27b5c06f5ce3e17e2ad017fcfd80ffacc509067fb474c2743d6481e4"
+      },
+      {
+        "path": "HydroShield-data/models/evidence-formatter/smollm2-public-trl-v1/metrics.json",
+        "sha256": "3958d2a998a062471cbceec1c8a4c034cacd77626c12981b5d1036a680d23fe0"
+      }
+    ],
+    "next_action": "Require independent sources, scope controls and an abstention comparison against typed rules before admitting the formatter."
+  },
+  "evidence_sha256": "5a0b4dc5d8f9ad5f8b23577ab08b325c9ee1a1f935ef14c0c9e5088eb3fc52c0",
+  "advisory": {
+    "status": "FALLBACK",
+    "focus": "flood_model",
+    "packet_sha256": "5a0b4dc5d8f9ad5f8b23577ab08b325c9ee1a1f935ef14c0c9e5088eb3fc52c0",
+    "reason": "OFFLINE",
+    "mode": "LOCAL_DEFAULT",
+    "network_called": false
+  }
+}

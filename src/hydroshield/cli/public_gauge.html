@@ -1,0 +1,118 @@
+<template id="public-gauge-panel-template">
+  <article class="panel" id="public-gauge-panel" aria-labelledby="public-gauge-title">
+    <div class="panel-heading">
+      <h2 id="public-gauge-title">Savages Crossing</h2>
+      <span class="pill neutral">Public river gauge</span>
+    </div>
+    <p class="muted">Brisbane River · Station 143001C · regional research context</p>
+    <dl class="setting-list">
+      <div><dt>River height</dt><dd data-gauge-height>Awaiting source check</dd></div>
+      <div><dt>Turbidity</dt><dd data-gauge-turbidity>Awaiting source check</dd></div>
+    </dl>
+    <div class="button-row">
+      <button type="button" class="button subtle" id="public-gauge-check">Check public gauge</button>
+      <a class="button subtle" href="https://water-monitoring.information.qld.gov.au/mobile/basins/BRISBANE.htm"
+         target="_blank" rel="noopener">Queensland data source</a>
+    </div>
+    <p class="muted" id="public-gauge-status" role="status">One publisher check per hour, shared across sessions.</p>
+    <p class="muted">© State of Queensland · WMIP ·
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+      HydroShield converts AEST to UTC and marks readings delayed after two hours.</p>
+  </article>
+</template>
+<style>
+  #public-gauge-panel { margin-top:16px; }
+  #public-gauge-panel dd[data-delayed="true"] { color:var(--amber); }
+</style>
+<script>
+(() => {
+  const template = document.getElementById('public-gauge-panel-template');
+  document.getElementById('overview-research-content').append(template.content.cloneNode(true));
+  const panel = document.getElementById('public-gauge-panel');
+  const check = document.getElementById('public-gauge-check');
+  const status = document.getElementById('public-gauge-status');
+  const height = panel.querySelector('[data-gauge-height]');
+  const turbidity = panel.querySelector('[data-gauge-turbidity]');
+  let latest;
+  let receivedAt;
+  let timer;
+
+  function showReading(field, reading, unit, missing, elapsed) {
+    if (reading === null) {
+      field.textContent = missing;
+      delete field.dataset.delayed;
+      return;
+    }
+    const observed = Date.parse(reading.observed_at_utc);
+    if (!Number.isFinite(observed) || !Number.isFinite(reading.value) ||
+        (unit === 'NTU' && reading.value < 0) ||
+        !Number.isInteger(reading.quality_code) || reading.quality_code < 0 || reading.quality_code > 150 ||
+        !Number.isSafeInteger(reading.age_seconds) || reading.age_seconds < 0 ||
+        reading.delayed !== (reading.age_seconds >= latest.delay_after_seconds)) {
+      throw new Error('Invalid public reading');
+    }
+    const seconds = reading.age_seconds + elapsed;
+    const delayed = seconds >= latest.delay_after_seconds;
+    const quality = reading.quality_code === 130
+      ? 'Unvalidated (130)' : 'Quality code ' + reading.quality_code;
+    const utc = new Date(observed).toISOString().slice(0, 19).replace('T', ' ');
+    field.dataset.delayed = String(delayed);
+    field.textContent = reading.value.toFixed(3) + ' ' + unit + ' · ' + quality + ' · '
+      + (delayed ? 'Delayed · ' : '') + Math.floor(seconds / 60) + ' min old · '
+      + reading.source_time + ' AEST · ' + utc + ' UTC';
+  }
+
+  function clearReadings(text) {
+    clearTimeout(timer);
+    latest = null;
+    height.textContent = turbidity.textContent = text;
+    delete height.dataset.delayed;
+    delete turbidity.dataset.delayed;
+  }
+
+  function renderAge() {
+    clearTimeout(timer);
+    if (!latest) return;
+    const elapsed = Math.max(0, Math.floor((Date.now() - receivedAt) / 1000));
+    showReading(height, latest.gauge_height, 'm gauge height', 'No reading published for this variable', elapsed);
+    showReading(turbidity, latest.turbidity, 'NTU', 'The publisher returned no turbidity reading', elapsed);
+    const readings = [latest.gauge_height, latest.turbidity].filter(Boolean);
+    if (readings.length && !document.hidden) {
+      const wait = Math.min(...readings.map(row => 60 - (row.age_seconds + elapsed) % 60));
+      timer = setTimeout(renderAge, wait * 1000);
+    }
+  }
+
+  if (!['http:', 'https:'].includes(location.protocol)) {
+    check.hidden = true;
+    height.textContent = turbidity.textContent = 'Open the local demo server to check';
+    return;
+  }
+
+  document.addEventListener('visibilitychange', renderAge);
+  check.addEventListener('click', async () => {
+    check.disabled = true;
+    clearReadings('Checking…');
+    status.textContent = 'Checking Queensland’s public source…';
+    try {
+      const response = await fetch('/demo/research/savages-crossing', {
+        cache: 'no-store', signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok) throw new Error('Source check failed');
+      const result = await response.json();
+      if (result.status !== 'available' || result.delay_after_seconds !== 7200 ||
+          !Number.isFinite(Date.parse(result.checked_at_utc))) throw new Error('Source unavailable');
+      latest = result;
+      receivedAt = Date.now();
+      renderAge();
+      status.textContent = 'Publisher checked ' + result.checked_at_utc.slice(0, 16).replace('T', ' ')
+        + ' UTC · shared across sessions for one hour';
+    } catch {
+      clearReadings('Reading unavailable');
+      status.textContent = 'The public source could not be verified. Publisher checks are shared hourly.';
+    } finally {
+      check.disabled = false;
+    }
+  });
+})();
+</script>

@@ -1,0 +1,31 @@
+{
+  "code_path": "docs/research/build_analysis_figures.py",
+  "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+  "data_state": "versioned governance decisions",
+  "does_not_prove": "that any dataset is sufficient for the product claim",
+  "evidence_class": "governance descriptive",
+  "figure": "docs/research/figures/dataset_scope_decisions.png",
+  "figure_sha256": "3a19fbd9bf648a4c8704512052287c87a42bcd6d2a6274a596eb860abf4abf96",
+  "generated_at_utc": "2026-11-27T00:46:21.196366Z",
+  "grouping": "explore, audit, or separate/exclude",
+  "missing_value_treatment": "not applicable",
+  "proves": "the project records distinct uses rather than merging incompatible datasets",
+  "random_seed": null,
+  "sample_counts": {
+    "decision_rows": 8
+  },
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "columns_used": [
+        "dataset",
+        "decision",
+        "model_track",
+        "reason"
+      ],
+      "path": "data/reports/water_quality/dataset_decisions.csv",
+      "sha256": "4b1d004b66ed591ba226073e5c4c4307ca37d3d89caccfa4010b32946f537331"
+    }
+  ],
+  "units": "not applicable"
+}

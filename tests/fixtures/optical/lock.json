@@ -1,0 +1,39 @@
+{
+  "artifacts": {
+    "adapter.safetensors": "c0694f2c2a64552fe1567d15d1bfe1eb10da87763cf8904e6c9352a4717e6ab7",
+    "decoder.json": "6626d871803b8fe499f9fff033f22959ca53435f8bbb19b5a36396622d79adaa",
+    "decoder.safetensors": "63fffe823cff70039ed1b6a0333eb5d45f4beef017dca0f444502e363364a985",
+    "linear.json": "032634f5e6ada1e8e171915c9b3ac1578665de129d2e2d7578704deeb0f6fe8f",
+    "lora.json": "29e30e84b0f1012eebdfb63aa29d5bf27aaac3c8f11de1c3bf79a67dcb6c9cf6",
+    "lora.safetensors": "880d5efd91c466794a4dde6815bc8ad569e60943c578afae910aee0f1433c2a7",
+    "manifest.json": "3442a3da56bd75a30cf15510732b7523a1e5bc8321f14a7f73cef5ee58eab42d"
+  },
+  "base": "nvidia/segformer-b0-finetuned-ade-512-512",
+  "environment": {
+    "numpy": "2.5.5",
+    "rasterio": "1.5.2",
+    "safetensors": "0.8.0",
+    "scikit-learn": "1.9.1",
+    "torch": "2.9.1",
+    "transformers": "5.24.1"
+  },
+  "revision": "489d5cd81a0b59fab9b7ea758d3548ebe99677da",
+  "seed": 42,
+  "source": {
+    "cli/fetch_sen1.py": "848d2c693882ba63b64cb27f03bacd78207981757edab0b1ffea5abff27a1117",
+    "cli/train_sen1.py": "8717a2da922419fefd6057fcda5b4e0d45a554f47a61d01004bcbb934ca06f86",
+    "evaluation/local_optical.py": "678f97bbdca8000d378d625607d546ea080432ba6e615b37bc862aba5a304f6e",
+    "evaluation/metrics.py": "bf4f804aaaa01b491b1fab4d9a06f66aa370abe2cc3f26174dc6d53065b54190",
+    "evaluation/photi_lakeice_ade20k.py": "be786492be3847733bb7246615a689a98ea4ad32742fd0868dbc39fe090d546e",
+    "evaluation/sentinel_water.py": "ce00bdf171f2b617f45c23d36e9ae88f22b2106f8a4cbf7447b73e88ab71f908",
+    "pipelines/segformer_lora.py": "143ccbc1ec91fd4624e60c06c2221757c73af71bf121979de3faa08df7acaa14",
+    "pipelines/sen1_optical.py": "3131e58b2e59b6939606e064a13b3ea85edf684266ff76be1e46020bf2ea4bbd"
+  },
+  "spectral_threshold": 0,
+  "threshold": 0.5,
+  "weights": {
+    "config.json": "eea482dfd58ec2382474247c6ab6035d1399a23fe7c3dcad4cca0cc657cd9fe9",
+    "model.safetensors": "6ae39addd01de6b1b8bde2cf677d43a5cd733424b8d186de3f95d1c51fee23f9",
+    "preprocessor_config.json": "dbafe7a959475fb78f817e495f16a8180dd2c4cb8f5dd30ea1d702bb94f5fdd7"
+  }
+}

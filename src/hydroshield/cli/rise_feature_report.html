@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>HydroShield · Missed rises and feature tests</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:#122e38;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1050px;padding:36px 22px}
+header,nav,.row{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{font-size:13px;color:#11665e;letter-spacing:.07em}
+h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;line-height:1.12;margin:24px 0 12px}
+h2{font-size:20px;letter-spacing:-.02em;margin:0 0 7px}
+p{max-width:89ch;margin:8px 0}
+.note,label{font-size:14px;color:#425c65}
+section{margin:16px 0;padding:22px;border-radius:12px;border:1px solid #d4e2e3;background:white}
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 10px}
+label{font-weight:600;flex:1 1 160px;min-width:0}
+label.wide{flex:2 1 240px}
+select,button{border:1px solid #afbfc5;background:#fff;color:#122e38;cursor:pointer;font:500 15px system-ui;padding:10px;border-radius:7px}
+select{display:block;margin-top:5px;width:100%}
+button:disabled{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right}
+th,td{padding:9px 6px;border-bottom:1px solid #dfebec}
+th{color:#435f66;font-weight:600}
+td:first-child,th:first-child{text-align:left}
+tr.selected{background:#e7f6f1;color:#075b51;font-weight:600}
+.scroll{overflow:auto}
+.bar{height:6px;background:#e7eeee;max-width:250px;margin-top:5px;display:block}
+.bar i{background:#127568;display:block;height:100%}
+#case{background:#f6f9f9;padding:14px;border-radius:8px;margin-bottom:10px}
+#history{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;gap:3px;margin:8px 0}
+#history div{color:#45616a;font-size:13px}
+#history b{display:block;font-size:20px;color:#123944}
+#history div:last-child b{color:#9e491d}
+nav{justify-content:flex-start;gap:16px}
+a{color:#006557;font-size:14px;text-underline-offset:3px}
+@media(max-width:600px){main{padding:20px 10px}section{padding:14px}.filters{gap:9px}#history b{font-size:15px}#history div{font-size:11px}th,td{padding:7px 5px}#case{padding:9px}}
+</style>
+<main>
+<header><b>HYDROSHIELD &nbsp; / &nbsp; FEATURE TESTS</b><span>HACKBERRY BAY · 2025 · UTC</span></header>
+<h1>Which rises could we recover?</h1>
+<p><strong>134 distinct crossings</strong> stayed below the LoRA trigger at one or both forecast horizons. Of these, 69 were missed at both. No feature consistently improved detection at equal review counts across the two stations.</p>
+<div class="filters">
+<label>Forecast<select id="h"><option value="30">30 minutes</option><option value="120">2 hours</option></select></label>
+<label class="wide">Candidate<select id="arm"></select></label>
+</div>
+<section>
+<h2 id="work"></h2>
+<p class="note" id="def"></p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Method</th><th>Detected</th><th>False</th><th>Unknown</th><th>Recovered</th><th>Last review</th></tr></thead>
+<tbody id="results"></tbody></table></div>
+<p id="trade"></p>
+<p id="calendar" class="note"></p>
+</section>
+<section>
+<h2>Patterns before the crossing</h2>
+<p class="note" id="group-note"></p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Final five readings</th><th>All rises</th><th>Never triggered</th><th>Review available</th><th>Recovered</th></tr></thead>
+<tbody id="patterns"></tbody></table></div>
+<p class="note">Each rise belongs to the first matching group in the order shown. The bar length shows the share of reachable rises in that group where LoRA never triggered, from 0 to 100%.</p>
+</section>
+<section>
+<h2>Inspect individual misses</h2>
+<div class="filters"><label class="wide">Pattern<select id="pattern"><option value="">All patterns</option></select></label>
+<label>Matched result<select id="status"><option value="">All cases</option><option value="yes" selected>Recovered</option><option value="no">Still missed</option></select></label>
+<label>Original allowance<select id="available"><option value="">All</option><option value="yes">Available</option><option value="no">Already used</option></select></label>
+</div>
+<div class="row"><button id="back">Previous</button><strong id="number"></strong><button id="next">Next</button></div>
+<div id="case" aria-live="polite">
+<b id="date"></b>
+<div id="history"></div>
+<p class="note">Half-hourly readings in FNU. The last value is the observed crossing above 60.3. Only earlier readings could inform the forecast.</p>
+<p id="score"></p><p id="new"></p><p id="budget" class="note"></p></div>
+</section>
+<p class="note">These research scores use the saved 2025 archive. LoRA feature tests adjust frozen scores using separate logistic models. The original neural weights are unchanged. A false review means no observed crossing in a complete forecast window. Unknown outcomes still count toward workload.</p>
+<nav><a href="README.md">Findings and limits</a><a href="never-triggered.csv">203 cases</a><a href="matched.csv">Both stations</a><a href="changed-events.csv">Gained and lost rises</a><a href="case-results.csv">All case results</a></nav>
+</main>
+<script id="data" type="application/json">__FEATURE_PAYLOAD__</script>
+<script>
+const get=id=>document.getElementById(id), put=(id,text)=>{get(id).textContent=text};
+const data=JSON.parse(get('data').textContent);
+const names={lora:'Frozen LoRA',current:'Current reading',logistic:'Logistic control',gap:'gap to cutoff',positive_step:'positive change',acceleration:'acceleration',volatility:'volatility',rising_run:'consecutive rises',prior_peak:'previous peak',recent_high:'prior high flag',position:'range position',combined:'all eight features'};
+const groups={recent_high:'Previously above 60.3',jump:'Jump ≥10 FNU',sustained_rise:'Consecutive increases',rebound:'One-step rebound',drop:'Drop ≥10 FNU',flat_or_falling:'Flat or gently falling'};
+const title=a=>a.includes('+')?(a.startsWith('lora')?'LoRA':'Logistic')+' + '+names[a.split('+')[1]]:names[a];
+for (const a of Object.keys(data.features['30']))get('arm').add(new Option(title(a),a));
+get('arm').value='lora+rising_run';
+for(const [k,name] of Object.entries(groups))get('pattern').add(new Option(name,k));
+function row(id,values,selected){
+ const tr=document.createElement('tr');if(selected)tr.className='selected';
+ for(const text of values){const td=document.createElement('td');td.textContent=text;tr.append(td)}
+ get(id).append(tr);return tr;
+}
+const fmt=t=>t.slice(0,16).replace('T',' ');
+let matches=[],pos=0;
+function render(){
+ const h=get('h').value,a=get('arm').value,all=data.features[h],r=all[a],ref=all.lora;
+ put('work',r.reviews+' reviews per method · 310 reachable rises');
+ put('def','Each method uses its first '+r.reviews+' daily reviews. Recovered counts only the original '+data.cases[h].length+' rises where LoRA never triggered. Last review dates differ.');
+ get('results').replaceChildren();
+ for(const k of new Set(['lora','current','logistic',a])){
+  const x=all[k];row('results',[title(k),x.detected,x.false,x.unknown,x.recovered_never_triggered,x.last_review_utc.slice(0,10)],k===a);
+ }
+ put('trade',title(a)+' gained '+r.gained_vs_lora+' and lost '+r.lost_vs_lora+' rises against matched LoRA. '+r.recovered_never_triggered+' of those gains were original below-trigger misses.');
+ put('calendar','Holding review counts equal within each month ('+r.budget+' total), average detections were '+r.hits.toFixed(2)+' vs '+ref.hits.toFixed(2)+' for LoRA. Average false reviews were '+r.fp.toFixed(2)+' vs '+ref.fp.toFixed(2)+'. These are averages across alternative schedules.');
+ const patterns=data.patterns[h][a];
+ const available=Object.values(patterns).reduce((total,g)=>total+g.allowance_available,0);
+ put('group-note','Under the original daily rule, '+available+' of '+data.cases[h].length+' misses had at least one chance to spend a review. Other cases require changing an earlier selection.');
+ get('patterns').replaceChildren();
+ for(const [k,name] of Object.entries(groups)){
+  const g=patterns[k],percent=100*g.never_triggered/g.all_reachable;
+  const tr=row('patterns',[name,g.all_reachable,g.never_triggered+' ('+percent.toFixed(0)+'%)',g.allowance_available,g.matched_caught],false);
+  const bar=document.createElement('span'),fill=document.createElement('i');bar.className='bar';fill.style.width=percent+'%';bar.append(fill);tr.firstChild.append(bar);
+ }
+ filter();
+}
+function filter(){
+ const a=get('arm').value,h=get('h').value,p=get('pattern').value,status=get('status').value,available=get('available').value;
+ matches=data.cases[h].filter(r=>(!p||r.pattern===p)&&(!status||r.tests[a][0]===(status==='yes'))&&(!available||r.allowance_available_at_any_check===(available==='yes')));
+ pos=0;display();
+}
+function display(){
+ const r=matches[pos];
+ get('case').hidden=!r;get('back').disabled=!pos;get('next').disabled=pos+1>=matches.length;
+ put('number',r?(pos+1)+' of '+matches.length:'No matching cases');
+ if(!r)return;
+ const a=get('arm').value,[hit,best,value,trigger,outcome,lead]=r.tests[a];
+ put('date',fmt(r.crossing_utc)+' UTC · '+groups[r.pattern]);
+ const history=get('history');history.replaceChildren();
+ const vals=[r.fnu_120m_before_check,r.fnu_90m_before_check,r.fnu_60m_before_check,r.fnu_30m_before_check,r.check_fnu,r.crossing_fnu];
+ vals.forEach((v,i)=>{const d=document.createElement('div'),b=document.createElement('b');d.textContent=i===5?'Rise':'−'+(5-i)*30+'m';b.textContent=v.toFixed(1);d.append(b);history.append(d)});
+ put('score','LoRA peaked at '+r.maximum_lora_score.toFixed(4)+' against a '+r.trigger.toFixed(4)+' trigger. '+(r.both_horizons?'Missed at both horizons.':''));
+ const reason=hit?'Recovered with '+lead+' minutes of lead.':outcome==='hit'?'Outside the matched review count.':outcome==='blocked'?'An earlier review used the allowance.':'Below trigger at every eligible check.';
+ put('new',title(a)+' · best value '+value.toFixed(4)+' vs '+trigger.toFixed(4)+(a==='current'?' FNU':'')+' at '+fmt(best)+' UTC. '+reason);
+ put('budget',r.allowance_available_at_any_check?'Original LoRA allowance available for at least one check.':'Original LoRA allowance spent earlier at '+fmt(r.earlier_lora_reviews_utc)+' UTC.');
+}
+for(const key of ['h','arm'])get(key).onchange=render;
+for(const key of ['pattern','status','available'])get(key).onchange=filter;
+get('back').onclick=()=>{pos--;display()};get('next').onclick=()=>{pos++;display()};render();
+</script></html>

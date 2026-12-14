@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "principals": [
+    {
+      "principal_id": "analyst-example",
+      "token_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "roles": ["analyst"]
+    },
+    {
+      "principal_id": "approver-example",
+      "token_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "roles": ["approver"]
+    },
+    {
+      "principal_id": "recorder-example",
+      "token_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "roles": ["recorder"]
+    }
+  ]
+}

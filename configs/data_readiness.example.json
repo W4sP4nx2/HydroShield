@@ -1,0 +1,35 @@
+{
+  "authorization_id": "REPLACE_WITH_APPROVED_RECORD",
+  "authorized_scope": {
+    "jurisdiction": "utility-1",
+    "basin_id": "basin-1",
+    "station_ids": [
+      "station-1"
+    ]
+  },
+  "source_contract_version": 1,
+  "source_reports": {
+    "iot": {
+      "status": "blocked",
+      "reason": "Replace this example with an audited permissioned export.",
+      "records_checked": 0,
+      "contract_errors": 1,
+      "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "group_count": 0,
+      "timezone_coverage": 0.0,
+      "unit_coverage": 0.0,
+      "time_start_utc": "",
+      "time_end_utc": ""
+    }
+  },
+  "split_strategy": "facility_then_time_block",
+  "outcome_definitions": {
+    "anomaly_onset": "protocol-v1",
+    "operator_acknowledgement": "protocol-v1",
+    "review_episode": "protocol-v1",
+    "station_day": "protocol-v1"
+  },
+  "blocking_gaps": [
+    "Example only; no target-utility authorization or source audit is attached."
+  ]
+}

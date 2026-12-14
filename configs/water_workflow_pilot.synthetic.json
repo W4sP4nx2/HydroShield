@@ -1,0 +1,344 @@
+{
+  "baseline": {
+    "observation_end_utc": "2026-10-13T00:00:00+00:00",
+    "acknowledgement_window_minutes": 60,
+    "cases": [
+      {
+        "case_id": "PILOT-1",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-01T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-01T00:12:00+00:00"
+      },
+      {
+        "case_id": "PILOT-2",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-02T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-02T00:18:00+00:00"
+      },
+      {
+        "case_id": "PILOT-3",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-03T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-03T00:24:00+00:00"
+      },
+      {
+        "case_id": "PILOT-4",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-04T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-04T00:27:00+00:00"
+      },
+      {
+        "case_id": "PILOT-5",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-05T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-05T00:33:00+00:00"
+      },
+      {
+        "case_id": "PILOT-6",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-06T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-06T00:36:00+00:00"
+      },
+      {
+        "case_id": "PILOT-7",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-07T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-07T00:45:00+00:00"
+      },
+      {
+        "case_id": "PILOT-8",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-08T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-08T00:56:00+00:00"
+      },
+      {
+        "case_id": "PILOT-pending",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-12T23:30:00+00:00",
+        "acknowledged_at_utc": "2026-10-12T23:34:00+00:00"
+      }
+    ],
+    "reviews": [
+      {
+        "review_id": "BASE-false-1",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-01T02:00:00+00:00",
+        "reference_requires_review": false
+      },
+      {
+        "review_id": "BASE-1-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-01T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-2-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-02T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-3-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-03T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-4-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-04T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-5-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-05T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-6-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-06T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-7-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-07T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "BASE-8-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-08T00:00:00+00:00",
+        "reference_requires_review": true
+      }
+    ],
+    "eligible_station_days": [
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-01"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-02"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-03"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-04"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-05"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-06"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-07"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-08"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-09"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-10"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-11"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-12"
+      }
+    ],
+    "missed_event_count": 0,
+    "cohort_scope": {
+      "site_id": "fixture-water-utility-intake",
+      "rule_revision": "fixture-intake-turbidity-v1"
+    }
+  },
+  "pilot": {
+    "observation_end_utc": "2026-10-13T00:00:00+00:00",
+    "acknowledgement_window_minutes": 60,
+    "cases": [
+      {
+        "case_id": "PILOT-1",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-01T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-01T00:07:00+00:00"
+      },
+      {
+        "case_id": "PILOT-2",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-02T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-02T00:12:00+00:00"
+      },
+      {
+        "case_id": "PILOT-3",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-03T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-03T00:24:00+00:00"
+      },
+      {
+        "case_id": "PILOT-4",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-04T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-04T01:00:00+00:00"
+      },
+      {
+        "case_id": "PILOT-5",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-05T00:00:00+00:00",
+        "acknowledged_at_utc": null
+      },
+      {
+        "case_id": "PILOT-6",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-06T00:00:00+00:00",
+        "acknowledged_at_utc": "2026-10-06T01:06:00+00:00"
+      },
+      {
+        "case_id": "PILOT-7",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-07T00:00:00+00:00",
+        "acknowledged_at_utc": null
+      },
+      {
+        "case_id": "PILOT-8",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-08T00:00:00+00:00",
+        "acknowledged_at_utc": null
+      },
+      {
+        "case_id": "PILOT-pending",
+        "station_id": "fixture-intake",
+        "anomaly_onset_utc": "2026-10-12T23:30:00+00:00",
+        "acknowledged_at_utc": "2026-10-12T23:34:00+00:00"
+      }
+    ],
+    "reviews": [
+      {
+        "review_id": "PILOT-false-1",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-01T02:00:00+00:00",
+        "reference_requires_review": false
+      },
+      {
+        "review_id": "PILOT-false-2",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-02T02:00:00+00:00",
+        "reference_requires_review": false
+      },
+      {
+        "review_id": "PILOT-false-3",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-03T02:00:00+00:00",
+        "reference_requires_review": false
+      },
+      {
+        "review_id": "PILOT-1-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-01T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "PILOT-2-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-02T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "PILOT-3-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-03T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "PILOT-4-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-04T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "PILOT-5-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-05T00:00:00+00:00",
+        "reference_requires_review": true
+      },
+      {
+        "review_id": "PILOT-6-review",
+        "station_id": "fixture-intake",
+        "observed_at_utc": "2026-10-06T00:00:00+00:00",
+        "reference_requires_review": true
+      }
+    ],
+    "eligible_station_days": [
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-01"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-02"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-03"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-04"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-05"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-06"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-07"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-08"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-09"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-10"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-11"
+      },
+      {
+        "station_id": "fixture-intake",
+        "date_utc": "2026-10-12"
+      }
+    ],
+    "missed_event_count": 2,
+    "cohort_scope": {
+      "site_id": "fixture-water-utility-intake",
+      "rule_revision": "fixture-intake-turbidity-v1"
+    }
+  }
+}

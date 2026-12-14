@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "source_id": "REPLACE_WITH_AUTHORIZED_SOURCE_ID",
+      "source_kind": "iot",
+      "path": "/CONTROLLED/ABSOLUTE/PATH/source.csv",
+      "source_revision": "REPLACE_WITH_EXPORT_REVISION",
+      "required_columns": [
+        "record_id",
+        "station_id",
+        "observed_at_utc",
+        "measurement_name",
+        "value",
+        "unit"
+      ],
+      "timestamp_columns": ["observed_at_utc"],
+      "numeric_ranges": {"value": [null, null]}
+    }
+  ]
+}

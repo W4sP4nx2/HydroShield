@@ -1,0 +1,2 @@
+-r requirements-edge.txt
+mcp>=2,<3

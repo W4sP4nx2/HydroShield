@@ -1,0 +1,86 @@
+        <details class="panel overview-research" id="pipeline-tour">
+          <summary>Walk through the data and LangChain pipelines</summary>
+          <p class="pt-scope">Explore five saved examples. Switching views here never changes a case, contacts a model or sends a message.</p>
+          <div class="pt-steps" role="group" aria-label="Choose a walkthrough step">
+            <button type="button" data-tour-step="0" aria-pressed="true" aria-controls="pt-intake">1 &nbsp; Intake rule</button>
+            <button type="button" data-tour-step="1" aria-pressed="false" aria-controls="pt-match">2 &nbsp; Match sources</button>
+            <button type="button" data-tour-step="2" aria-pressed="false" aria-controls="pt-fit">3 &nbsp; Test the model</button>
+            <button type="button" data-tour-step="3" aria-pressed="false" aria-controls="pt-lookup">4 &nbsp; LangChain</button>
+            <button type="button" data-tour-step="4" aria-pressed="false" aria-controls="pt-human">5 &nbsp; Human review</button>
+          </div>
+          <div class="pt-stage">
+            <section id="pt-intake" aria-labelledby="pt-title-1">
+              <span class="pt-tag">Municipal queue · Synthetic cases</span>
+              <h2 id="pt-title-1" tabindex="-1">Why does only one case qualify?</h2>
+              <p>The demo rule requires two scheduled, valid readings above 30 NTU. A reading older than two minutes fails the freshness check. Sensor feed status and laboratory values provide context.</p>
+              <div class="pt-pair">
+                <article><h3>INTAKE-01 · Two readings</h3><b>34 → 38 NTU</b>
+                  <p>09:00 and 09:05 UTC. The feed is current. The bench sample reads 35 NTU.</p>
+                  <strong>Ready for operator review at 09:05</strong></article>
+                <article class="pt-hold"><h3>INTAKE-02 · Missing sample</h3><b>36 → missing</b>
+                  <p>At 10:05 the last value is five minutes old. The 18 NTU bench result cannot fill a missing sensor slot.</p>
+                  <strong>Hold for a supervisor to review the feed</strong></article>
+              </div>
+              <p>Python applies the rule. The operator and supervisor own separate decisions. The next example uses real public observations at a different site.</p>
+            </section>
+            <section id="pt-match" aria-labelledby="pt-title-2" hidden>
+              <span class="pt-tag">Old River, California · 30 September 2024 · UTC</span>
+              <h2 id="pt-title-2" tabindex="-1">Which observations belong together?</h2>
+              <p>At USGS station 11313405, match the preceding camera frame and approved turbidity observation to a Sentinel-2 scene. Require the same station, a five-minute window and enough clear pixels near water.</p>
+              <div class="pt-trio">
+                <article><h3>19:00:00 · Gauge</h3><b>0.7 FNU</b><p>The approved archive was revised later. Preserve FNU separately from the demo’s NTU.</p></article>
+                <article><h3>19:01:38 · Camera</h3><b>+98 seconds</b><p>Drop the top 81 pixels before image comparison to exclude the timestamp and logo.</p></article>
+                <article><h3>19:03:53.660 · Satellite</h3><b>95.3% clear</b><p>132 of 256 Sentinel-2 scene cells carry a water class. Scene classes help screen quality.</p></article>
+              </div>
+              <p><strong>37 of 40 station dates matched.</strong> Two lacked a qualifying gauge reading and one lacked a frame. Twelve development, three validation and five test rows were separated by date or site. Seventeen more were reserved to avoid shared scenes and sites.</p>
+              <p>A time match leaves the camera footprint uncertain. These records support a review exercise. They supply no independent water masks or verified intake incidents.</p>
+            </section>
+            <section id="pt-fit" aria-labelledby="pt-title-3" hidden>
+              <span class="pt-tag">Satellite research · Separate Sen1Floods11 events</span>
+              <h2 id="pt-title-3" tabindex="-1">Did supervised LoRA improve transfer?</h2>
+              <p>We checked 232 Copernicus Sentinel-2 images with hand-drawn masks. Fifteen had less than half usable coverage. We trained on 85 chips from India and Pakistan, selected checkpoints on 65 from Paraguay and tested once on 67 from the US.</p>
+              <h3>Water intersection over union (IoU) · US event</h3>
+              <div class="pt-bars" aria-label="Water intersection over union on the US event">
+                <div><span>MNDWI · green and SWIR</span><meter min="0" max="100" value="76.54" aria-label="MNDWI water IoU"></meter><b>76.54%</b></div>
+                <div><span>NDWI · green and NIR</span><meter min="0" max="100" value="52.94" aria-label="NDWI water IoU"></meter><b>52.94%</b></div>
+                <div><span>Decoder only</span><meter min="0" max="100" value="18.46" aria-label="Decoder water IoU"></meter><b>18.46%</b></div>
+                <div><span>SegFormer-B0 + LoRA</span><meter min="0" max="100" value="17.14" aria-label="LoRA water IoU"></meter><b>17.14%</b></div>
+                <div><span>Published ADE20K model</span><meter min="0" max="100" value="7.21" aria-label="Published water IoU"></meter><b>7.21%</b></div>
+                <div><span>RGB logistic regression</span><meter min="0" max="100" value="5.50" aria-label="RGB water IoU"></meter><b>5.50%</b></div>
+              </div>
+              <p>Higher overlap is better. Both spectral indices have infrared information unavailable to RGB. LoRA missed every water pixel on 24 chips. <strong>Keep the model offline.</strong> The static HydroLAKES outline inventory does not supply dated training masks.</p>
+            </section>
+            <section id="pt-lookup" aria-labelledby="pt-title-4" hidden>
+              <span class="pt-tag">LangChain · Signed synthetic release</span>
+              <h2 id="pt-title-4" tabindex="-1">Which procedure may the reviewer see?</h2>
+              <p>The read-only LangChain adapter validates a structured query and calls <code>/v1/evidence/search</code>. FastAPI checks the analyst’s scope and effective policy. Embedded Qdrant filters the allowed records and ranks them with local MiniLM embeddings. The adapter checks the returned scope and count.</p>
+              <label for="pt-scenario">Inspect a recorded request</label>
+              <select id="pt-scenario">
+                <option value="match">Right basin and effective date</option>
+                <option value="early">Before the policy took effect</option>
+                <option value="wrong">Wrong basin</option>
+                <option value="write">Unexpected write instruction</option>
+              </select>
+              <div class="pt-return" role="status" id="pt-return">
+                <strong>One eligible procedure · sop-1</strong>
+                <p>“Review the synthetic turbidity sequence. Keep camera and satellite evidence separate. Do not draw operational conclusions.”</p>
+              </div>
+              <p>These results came from a temporary signed test release. The lookup made zero language-model calls. Technical settings shows a separate LangGraph comparison of deterministic checks.</p>
+            </section>
+            <section id="pt-human" aria-labelledby="pt-title-5" hidden>
+              <span class="pt-tag">Old River · Local research replay</span>
+              <h2 id="pt-title-5" tabindex="-1">What reaches the human reviewer?</h2>
+              <p>In this separate LangChain replay, the pipeline rechecked observation hashes, site and times. Qdrant compared the camera colors and satellite classes with 11 earlier examples. The three closest were 20 September, 5 September and 27 July. Similarity can reflect a fixed camera background.</p>
+              <div class="pt-pair">
+                <article><h3>Scoped instruction · REACH-QA</h3><p>Check all three observation times and confirm that the camera and satellite show the same reach before using this observation for training.</p>
+                  <strong>Citation verified on retry</strong></article>
+                <article class="pt-hold"><h3>Model timeout</h3><p>The first LangChain request to Ollama exceeded its read timeout. The reviewer still received the retrieved excerpt. The system discarded any unverified model text.</p>
+                  <strong>Pending human review</strong></article>
+              </div>
+              <p>On retry, local Ollama ran Qwen 3.5 4B and reproduced the retrieved wording and citation exactly. A reviewer still needs location evidence to confirm the field of view. No intake alert, approval or training permission follows from this replay.</p>
+            </section>
+          </div>
+          <div class="pt-actions"><button type="button" id="pt-prev" class="button subtle" disabled>Previous</button>
+            <span id="pt-progress" role="status">Step 1 of 5</span>
+            <button type="button" id="pt-next" class="button subtle">Next step</button></div>
+        </details>

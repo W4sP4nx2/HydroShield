@@ -1,0 +1,40 @@
+schema_version: 1
+enabled: false
+purpose: "Optional revision-bound review of aggregate pre-training evidence"
+provider:
+  orchestrator: google-adk
+  model_sdk: google-genai
+  model_from_environment: HYDROSHIELD_GEMINI_MODEL
+  api_key_from_environment: GEMINI_API_KEY
+data_boundary:
+  allowed:
+    - aggregate_gate_receipt
+    - revision_hash
+    - evidence_manifest_hash
+    - blocker_codes
+  forbidden:
+    - raw_utility_records
+    - images
+    - personal_data
+    - credentials
+authority:
+  allowed_decisions:
+    - HOLD
+    - ESCALATE
+    - NO_NEW_BLOCKER
+  forbidden_actions:
+    - approve_training
+    - start_training
+    - publish_artifact
+    - change_policy
+    - control_equipment
+trajectory_gates:
+  require_revision_match: true
+  require_evidence_manifest_match: true
+  require_all_deterministic_review_steps: true
+  gemini_tools: []
+  fail_on_unapproved_tool: true
+release:
+  human_owner_required: true
+  exact_revision_approval_required: true
+  default_action: HOLD

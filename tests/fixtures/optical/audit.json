@@ -1,0 +1,28 @@
+{
+  "change": {
+    "added_correct": 112899,
+    "added_false": 672591,
+    "false_also_mndwi": 23424,
+    "lost_correct": 45371,
+    "missed_but_mndwi_correct": 408161,
+    "removed_false": 175737
+  },
+  "chips_with_water": 67,
+  "support": {
+    "test": {
+      "valid": 17415398,
+      "water": 792224
+    },
+    "train": {
+      "valid": 19147290,
+      "water": 2143839
+    },
+    "validation": {
+      "valid": 16525154,
+      "water": 1349113
+    }
+  },
+  "top_five_false": 296956,
+  "verified_masks": 402,
+  "zero_lora_overlap": 24
+}

@@ -1,0 +1,79 @@
+<section class="view" data-group="indicators" id="timing" hidden>
+  <style>
+    .study-focus,.study-focus>div,.study-focus b{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+    .study-focus{justify-content:space-between;margin-bottom:1rem;gap:1rem;border-left:3px solid var(--accent)}
+    .study-focus>div{display:grid;gap:.16rem}
+    .study-focus :is(h2,b){font-size:1rem;line-height:1.4;margin:0}
+    .study-focus :is(small,.muted){font-size:.8rem;color:var(--muted);font-weight:400}
+    #timing{font-variant-numeric:tabular-nums}
+    #timing .page-intro{margin-bottom:.9rem}
+    #timing h2,#timing p,#timing h3{margin:0}
+    #timing h2{font-size:1.05rem}
+    #timing .note{color:var(--muted);font-size:.84rem;line-height:1.5}
+    #timing .clock-controls{display:flex;align-items:end;gap:.9rem;flex-wrap:wrap}
+    #timing label{display:grid;margin:0;gap:.35rem;font-size:.8rem;color:var(--muted);min-width:0}
+    #timing select{display:block;max-width:100%;width:auto;font-size:.92rem;background:var(--panel-deep);color:var(--text);padding:.54rem .6rem;margin:0}
+    #timing .lag{display:flex;flex-wrap:wrap;gap:.3rem}
+    #timing .lag button{font-size:.84rem;font-weight:600;min-width:2.65rem;min-height:40px;background:var(--panel-deep);border:1px solid var(--border);border-radius:.5rem;color:var(--text);padding:0 .6rem;cursor:pointer}
+    #timing .lag [aria-pressed=true]{color:#061721;background:var(--accent);border-color:var(--accent)}
+    #timing .time-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:.85rem;margin:.85rem 0}
+    #timing .time-cards article{min-width:0}
+    #timing .timing-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.2rem .8rem}
+    #timing .timing-row strong{font-size:1.55rem;letter-spacing:-.025em}
+    #timing .bar{height:7px;border-radius:5px;background:var(--border);margin:.2rem 0 .4rem;overflow:hidden}
+    #timing .bar span{display:block;height:100%;background:var(--accent)}
+    #timing .row-current span{background:var(--muted)}
+    #timing .data-row{margin-top:.75rem}
+    #timing .readout{margin-top:.9rem;padding-top:.7rem;border-top:1px solid var(--border);font-size:.9rem}
+    #timing .panel+.panel,#timing div[role=status]+article{margin-top:.8rem}
+    #timing summary{color:var(--accent);cursor:pointer;font-weight:600}
+    #timing details p{margin-top:.45rem}
+    #timing details :is(h3,details){margin-top:1rem;font-size:1rem}
+    #timing .caution{color:var(--amber);font-weight:600}
+    #timing .time-cards article.panel{margin:0}
+    #timing button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    @media(max-width:560px){#timing .clock-controls label{width:100%}#timing .lag button{min-width:2.4rem;padding:0 .4rem}}
+  </style>
+  <div class="page-intro">
+    <div><p class="eyebrow">RESEARCH · 2025 UTC</p><h1>Review timing</h1>
+    <p class="lede">How many warnings would reach a reviewer before turbidity crossed 60.3 FNU?</p></div>
+    <button class="button subtle" type="button" id="timing-open" data-nav="turbidity">Inspect one reading</button>
+  </div>
+  <article class="panel" aria-label="Timing assumptions">
+    <div class="clock-controls">
+      <label>Station<select id="timing-site"></select></label>
+      <label>Workload rule<select id="timing-rule">
+        <option value="monthly">Equal reviews each month</option>
+        <option value="matched">Equal reviews for the year</option>
+        <option value="fixed">Original daily selections</option>
+        <option value="receipt_day">Daily cap at receipt</option>
+      </select></label>
+      <div>
+        <p id="timing-lag-label" class="note" style="margin-bottom:.35rem">Simulated delay in minutes</p>
+        <div class="lag" id="timing-lag" role="group" aria-labelledby="timing-lag-label"></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:.8rem" id="timing-note"></p>
+  </article>
+  <div role="status" aria-atomic="true">
+    <div class="time-cards" id="timing-cards"></div>
+    <article class="panel">
+      <h2>Both LoRA windows together</h2>
+      <p id="timing-joint" style="margin-top:.35rem"></p>
+      <p class="note">Original daily schedules, one review per window. Simultaneous selections count once. A single daily allowance shared by both windows would need its own replay.</p>
+    </article>
+  </div>
+  <article class="panel" id="timing-upstream">
+    <details><summary>Did upstream observations help with sudden jumps?</summary>
+    <div id="timing-findings"></div>
+    <p class="note">Separate Hackberry study of 41 jumps, using water and weather data at least an hour old. The delay controls above affect only the original LoRA and current reading. Rain from either airport gave no consistent gain.</p></details>
+  </article>
+  <article class="panel">
+    <details><summary>Training, delivery and review definitions</summary>
+    <p id="timing-fit"></p>
+    <p>Both horizons use supervised binary classification with frozen rank-2 LoRA adapters. The reference method uses the latest available turbidity alone. Scores rank checks. Each method can spend one simulated review per UTC day per horizon.</p>
+    <p>A useful warning arrives strictly before the first observed crossing. A late detection still matched a rise. A false review had a complete window with no crossing. Gaps before a known outcome count as unknown. A repeat uses a review without earning another detection.</p>
+    <p>Delivery times are assumed. Historical sensor records do not establish when data were available or how operators would respond. No new observations enter model inference.</p></details>
+  </article>
+  <p class="note" style="margin-top:1rem" id="timing-scope"></p>
+</section>

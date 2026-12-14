@@ -1,0 +1,9 @@
+fastapi>=0.121,<1
+httpx>=0.28,<1
+numpy>=2.3,<3
+onnxruntime>=1.23,<2
+opencv-python-headless>=4.11,<5
+Pillow>=13,<14
+pydantic>=2.11,<3
+qdrant-client[fastembed]>=1.15,<2
+uvicorn[standard]>=0.38,<1

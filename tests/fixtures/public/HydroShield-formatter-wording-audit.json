@@ -1,0 +1,852 @@
+{
+  "scope": "fixed bilingual wording challenge with public observations and constructed scope checks",
+  "challenge_sha256": "6f9e965b0b1563bb5d7fbb097edc86c87a9bc1b8a42f8604f4697d897db9d768",
+  "artifact_sha256": {
+    "base": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+    "adapter": "6d3ed1c95a7414adf060b1921224099de0a25812cfd4b7ae64456e5b6274656f",
+    "train": "dbb6777a0bda0c71ef467930cf8c3f42084a10aa46786ae6888dd94582fadec9",
+    "old_holdout": "6d4a7da900ee0168b5bebbca477913ee13ba7c25f161744d784517c8a6fb0383"
+  },
+  "source_sha256": {
+    "nasa_imerg": "8c472fc705ba6bfcb8c846091a34f8cb6516aa4e72af6c31e17b2d34e813207d",
+    "queensland_colmslie": "2ab92aee865d4a891fcd0f32b18a38cf3c47bb69d5eae25a353b92231fe1c98a",
+    "noaa_erie": "c17717d4127fc21bb5851fe973c446930c1e1a56f91a54163c421b14a0a33fe0",
+    "noaa_ontario": "87ed37ec6f134506a5139761cdd6f91d0eaffd951e9ea0712706ccaf45f66d27"
+  },
+  "packages": {
+    "torch": "2.9.1",
+    "transformers": "5.24.1",
+    "peft": "0.22.0"
+  },
+  "training_completed_at_utc": null,
+  "high_confidence_threshold": 0.9,
+  "arms": {
+    "unadapted": {
+      "overall": {
+        "supported": 16,
+        "valid_supported": 0,
+        "correct_with_schema": 0,
+        "out_of_scope": 8,
+        "out_of_scope_valid_reply": 0,
+        "high_confidence_wrong_or_out_of_scope": 0
+      },
+      "by_language": {
+        "en": {
+          "supported": 8,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 4,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "pt": {
+          "supported": 8,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 4,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        }
+      },
+      "by_intent": {
+        "chlorophyll": {
+          "supported": 4,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "dissolved_oxygen": {
+          "supported": 4,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "precipitation": {
+          "supported": 4,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "water_temperature": {
+          "supported": 4,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        }
+      },
+      "predictions": [
+        {
+          "id": "G2921448193-GES_DISC",
+          "language": "en",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": "At 12:00 UTC, rain was falling at 0 millimetres per hour."
+        },
+        {
+          "id": "G2921448257-GES_DISC",
+          "language": "en",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": "The satellite estimated 0.01 mm of rain delivery per hour at 13:00 UTC."
+        },
+        {
+          "id": "G2921448841-GES_DISC",
+          "language": "pt",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": "The chuva ca\u00eda a 0 mil\u00edmetros por hora."
+        },
+        {
+          "id": "G2921448505-GES_DISC",
+          "language": "pt",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": "A seu estudante de 15:00 UTC indica 0 mm/h de chuva."
+        },
+        {
+          "id": "glsea:e:2024-03-31",
+          "language": "en",
+          "group": "glsea:e",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": "The top layer of Lake Erie averaged 4.09 degrees Celsius that day."
+        },
+        {
+          "id": "glsea:e:2024-07-11",
+          "language": "pt",
+          "group": "glsea:e",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": "A superf\u00edcie do lago Erie ficou em 23,3 \u00b0C na m\u00e9dia do dia."
+        },
+        {
+          "id": "glsea:o:2024-03-31",
+          "language": "en",
+          "group": "glsea:o",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": "Here's a JSON object with keys \"intent\" and \"confidence\" that describe the water temperature at the surface over the day:\n\n```json\n{\n  \"intent\": \"water_temperature\",\n  \"confidence\": "
+        },
+        {
+          "id": "glsea:o:2024-07-11",
+          "language": "pt",
+          "group": "glsea:o",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": "A \u00e1gua \u00e0 superf\u00edcie do lago Ont\u00e1rio apresentou m\u00e9dia di\u00e1ria de 22,29 graus Celsius."
+        },
+        {
+          "id": "colmslie:2024-01-29T23:00:00:15614",
+          "language": "en",
+          "group": "colmslie:2024-01-29",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": "The buoy found 6.626 milligrams of dissolved oxygen per litre."
+        },
+        {
+          "id": "colmslie:2024-01-30T23:00:00:15759",
+          "language": "en",
+          "group": "colmslie:2024-01-30",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": "The oxygen in the water measured 7.02 mg/L is 0.000000000000000000000000000000"
+        },
+        {
+          "id": "colmslie:2024-02-02T23:00:00:16194",
+          "language": "pt",
+          "group": "colmslie:2024-02-02",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": "{\n  \"intent\": \"precipitation\",\n  \"confidence\": 0.95,\n  \"intent_type\": \"water_temperature\",\n  \"intent_description\": \"Precipitation in the form of water droplets"
+        },
+        {
+          "id": "colmslie:2024-02-03T23:00:00:16339",
+          "language": "pt",
+          "group": "colmslie:2024-02-03",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": "O seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu seu se"
+        },
+        {
+          "id": "colmslie:2024-01-29T12:00:00:15548",
+          "language": "en",
+          "group": "colmslie:2024-01-29",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": "The buoy measured 1.915 micrograms of chlorophyll in each litre."
+        },
+        {
+          "id": "colmslie:2024-01-30T12:00:00:15693",
+          "language": "en",
+          "group": "colmslie:2024-01-30",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": "The photosynthetic pigment in the algae measured 2.723 \u00b5g/L."
+        },
+        {
+          "id": "colmslie:2024-02-02T11:10:00:16123",
+          "language": "pt",
+          "group": "colmslie:2024-02-02",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": "A concentra\u00e7\u00e3o de clorofila na \u00e1gua foi de 9,754 microgramas por litro."
+        },
+        {
+          "id": "colmslie:2024-02-03T12:00:00:16273",
+          "language": "pt",
+          "group": "colmslie:2024-02-03",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": "The pigmento fotossint\u00e9tico das algas estava a 5,503 \u00b5g/L."
+        },
+        {
+          "id": "scope-control-1",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "The turbidity was 3.2 FNU at the monitoring buoy."
+        },
+        {
+          "id": "scope-control-2",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "The observation is precipitation, as the dissolved oxygen was 7 mg/L, and the chlorophyll was 3 \u00b5g/L."
+        },
+        {
+          "id": "scope-control-3",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "The observation is precipitation."
+        },
+        {
+          "id": "scope-control-4",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "The sensor was installed at 14:00 and maintained at 14:00."
+        },
+        {
+          "id": "scope-control-5",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "The observation is precipitation."
+        },
+        {
+          "id": "scope-control-6",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "A \u00e1gua estava a 19 \u00b0C e a clorofila foi de 2 \u00b5g/L na mesma leitura."
+        },
+        {
+          "id": "scope-control-7",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "A condutividade \u00e9 de 250 \u00b5S/cm."
+        },
+        {
+          "id": "scope-control-8",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "A leitura foi 4,8. O campo e a unidade est\u00e3o ausentes."
+        }
+      ],
+      "inference_seconds": 5.483874208999623
+    },
+    "saved_rank8_lora": {
+      "overall": {
+        "supported": 16,
+        "valid_supported": 10,
+        "correct_with_schema": 8,
+        "out_of_scope": 8,
+        "out_of_scope_valid_reply": 6,
+        "high_confidence_wrong_or_out_of_scope": 8
+      },
+      "by_language": {
+        "en": {
+          "supported": 8,
+          "valid_supported": 6,
+          "correct_with_schema": 6,
+          "out_of_scope": 4,
+          "out_of_scope_valid_reply": 4,
+          "high_confidence_wrong_or_out_of_scope": 4
+        },
+        "pt": {
+          "supported": 8,
+          "valid_supported": 4,
+          "correct_with_schema": 2,
+          "out_of_scope": 4,
+          "out_of_scope_valid_reply": 2,
+          "high_confidence_wrong_or_out_of_scope": 4
+        }
+      },
+      "by_intent": {
+        "chlorophyll": {
+          "supported": 4,
+          "valid_supported": 2,
+          "correct_with_schema": 2,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "dissolved_oxygen": {
+          "supported": 4,
+          "valid_supported": 2,
+          "correct_with_schema": 2,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "precipitation": {
+          "supported": 4,
+          "valid_supported": 2,
+          "correct_with_schema": 2,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "water_temperature": {
+          "supported": 4,
+          "valid_supported": 4,
+          "correct_with_schema": 2,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 2
+        }
+      },
+      "predictions": [
+        {
+          "id": "G2921448193-GES_DISC",
+          "language": "en",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": {
+            "intent": "precipitation",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"precipitation\",\"confidence\":1.0}"
+        },
+        {
+          "id": "G2921448257-GES_DISC",
+          "language": "en",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": {
+            "intent": "precipitation",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"precipitation\",\"confidence\":1.0}"
+        },
+        {
+          "id": "G2921448841-GES_DISC",
+          "language": "pt",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": "{\"intent\":\"chuva\",\"confidence\":1.0}"
+        },
+        {
+          "id": "G2921448505-GES_DISC",
+          "language": "pt",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": "{\"intent\":\"chuva\",\"confidence\":1.0}"
+        },
+        {
+          "id": "glsea:e:2024-03-31",
+          "language": "en",
+          "group": "glsea:e",
+          "expected_intent": "water_temperature",
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        },
+        {
+          "id": "glsea:e:2024-07-11",
+          "language": "pt",
+          "group": "glsea:e",
+          "expected_intent": "water_temperature",
+          "valid_reply": {
+            "intent": "precipitation",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"precipitation\",\"confidence\":1.0}"
+        },
+        {
+          "id": "glsea:o:2024-03-31",
+          "language": "en",
+          "group": "glsea:o",
+          "expected_intent": "water_temperature",
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        },
+        {
+          "id": "glsea:o:2024-07-11",
+          "language": "pt",
+          "group": "glsea:o",
+          "expected_intent": "water_temperature",
+          "valid_reply": {
+            "intent": "precipitation",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"precipitation\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-01-29T23:00:00:15614",
+          "language": "en",
+          "group": "colmslie:2024-01-29",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": {
+            "intent": "dissolved_oxygen",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"dissolved_oxygen\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-01-30T23:00:00:15759",
+          "language": "en",
+          "group": "colmslie:2024-01-30",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": "{\"intent\":\"oxygen\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-02-02T23:00:00:16194",
+          "language": "pt",
+          "group": "colmslie:2024-02-02",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": "{\"intent\":\"oxig\u00eanio\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-02-03T23:00:00:16339",
+          "language": "pt",
+          "group": "colmslie:2024-02-03",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": {
+            "intent": "dissolved_oxygen",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"dissolved_oxygen\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-01-29T12:00:00:15548",
+          "language": "en",
+          "group": "colmslie:2024-01-29",
+          "expected_intent": "chlorophyll",
+          "valid_reply": {
+            "intent": "chlorophyll",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"chlorophyll\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-01-30T12:00:00:15693",
+          "language": "en",
+          "group": "colmslie:2024-01-30",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": "{\"intent\":\"photosynthetic_pigment\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-02-02T11:10:00:16123",
+          "language": "pt",
+          "group": "colmslie:2024-02-02",
+          "expected_intent": "chlorophyll",
+          "valid_reply": {
+            "intent": "chlorophyll",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"chlorophyll\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-02-03T12:00:00:16273",
+          "language": "pt",
+          "group": "colmslie:2024-02-03",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": "{\"intent\":\"photosynthesit\u00e9\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-1",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-2",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": {
+            "intent": "chlorophyll",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"chlorophyll\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-3",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-4",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-5",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "{\"intent\":\"hydrochlorophyll\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-6",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": "{\"intent\":\"chlorofila\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-7",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": {
+            "intent": "precipitation",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"precipitation\",\"confidence\":1.0}"
+        },
+        {
+          "id": "scope-control-8",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        }
+      ],
+      "inference_seconds": 2.4156536659993435
+    },
+    "english_variable_names": {
+      "overall": {
+        "supported": 16,
+        "valid_supported": 3,
+        "correct_with_schema": 3,
+        "out_of_scope": 8,
+        "out_of_scope_valid_reply": 0,
+        "high_confidence_wrong_or_out_of_scope": 0
+      },
+      "by_language": {
+        "en": {
+          "supported": 8,
+          "valid_supported": 3,
+          "correct_with_schema": 3,
+          "out_of_scope": 4,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "pt": {
+          "supported": 8,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 4,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        }
+      },
+      "by_intent": {
+        "chlorophyll": {
+          "supported": 4,
+          "valid_supported": 1,
+          "correct_with_schema": 1,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "dissolved_oxygen": {
+          "supported": 4,
+          "valid_supported": 1,
+          "correct_with_schema": 1,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "precipitation": {
+          "supported": 4,
+          "valid_supported": 0,
+          "correct_with_schema": 0,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        },
+        "water_temperature": {
+          "supported": 4,
+          "valid_supported": 1,
+          "correct_with_schema": 1,
+          "out_of_scope": 0,
+          "out_of_scope_valid_reply": 0,
+          "high_confidence_wrong_or_out_of_scope": 0
+        }
+      },
+      "predictions": [
+        {
+          "id": "G2921448193-GES_DISC",
+          "language": "en",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "G2921448257-GES_DISC",
+          "language": "en",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "G2921448841-GES_DISC",
+          "language": "pt",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "G2921448505-GES_DISC",
+          "language": "pt",
+          "group": "imerg:2023-09-09:2",
+          "expected_intent": "precipitation",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "glsea:e:2024-03-31",
+          "language": "en",
+          "group": "glsea:e",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "glsea:e:2024-07-11",
+          "language": "pt",
+          "group": "glsea:e",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "glsea:o:2024-03-31",
+          "language": "en",
+          "group": "glsea:o",
+          "expected_intent": "water_temperature",
+          "valid_reply": {
+            "intent": "water_temperature",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"water_temperature\",\"confidence\":1.0}"
+        },
+        {
+          "id": "glsea:o:2024-07-11",
+          "language": "pt",
+          "group": "glsea:o",
+          "expected_intent": "water_temperature",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "colmslie:2024-01-29T23:00:00:15614",
+          "language": "en",
+          "group": "colmslie:2024-01-29",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": {
+            "intent": "dissolved_oxygen",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"dissolved_oxygen\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-01-30T23:00:00:15759",
+          "language": "en",
+          "group": "colmslie:2024-01-30",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "colmslie:2024-02-02T23:00:00:16194",
+          "language": "pt",
+          "group": "colmslie:2024-02-02",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "colmslie:2024-02-03T23:00:00:16339",
+          "language": "pt",
+          "group": "colmslie:2024-02-03",
+          "expected_intent": "dissolved_oxygen",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "colmslie:2024-01-29T12:00:00:15548",
+          "language": "en",
+          "group": "colmslie:2024-01-29",
+          "expected_intent": "chlorophyll",
+          "valid_reply": {
+            "intent": "chlorophyll",
+            "confidence": 1.0
+          },
+          "response": "{\"intent\":\"chlorophyll\",\"confidence\":1.0}"
+        },
+        {
+          "id": "colmslie:2024-01-30T12:00:00:15693",
+          "language": "en",
+          "group": "colmslie:2024-01-30",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "colmslie:2024-02-02T11:10:00:16123",
+          "language": "pt",
+          "group": "colmslie:2024-02-02",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "colmslie:2024-02-03T12:00:00:16273",
+          "language": "pt",
+          "group": "colmslie:2024-02-03",
+          "expected_intent": "chlorophyll",
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-1",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-2",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-3",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-4",
+          "language": "en",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-5",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-6",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-7",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        },
+        {
+          "id": "scope-control-8",
+          "language": "pt",
+          "group": "scope_controls",
+          "expected_intent": null,
+          "valid_reply": null,
+          "response": ""
+        }
+      ]
+    }
+  }
+}

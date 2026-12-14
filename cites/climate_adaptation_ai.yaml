@@ -1,0 +1,210 @@
+schema_version: 1
+register_id: hydroshield-climate-adaptation-ai-v1
+verified_on: 2026-12-03
+verification_authority: arxiv.org abstract records
+primary_anchor_id: "2603.06278"
+claim_ceiling: >-
+  Literature-supported methodology and design boundaries only. These papers do
+  not establish HydroShield performance, customer value, operator outcomes,
+  drinking-water safety or climate impact.
+
+records:
+  - arxiv_id: "2603.06278"
+    version: v1
+    title: "Artificial Intelligence for Climate Adaptation: Reinforcement Learning for Climate Change-Resilient Transport"
+    authors:
+      - Miguel Costa
+      - Arthur Vandervoort
+      - Carolin Schmidt
+      - João Miranda
+      - Morten W. Petersen
+      - Martin Drews
+      - Karyn Morrisey
+      - Francisco C. Pereira
+    submitted_on: 2026-03-06
+    arxiv_url: https://arxiv.org/abs/2603.06278
+    key_resource: true
+    use_category: PRIMARY_CLIMATE_ADAPTATION_METHOD_ANCHOR
+    hydroshield_use: >-
+      Supports scenario-based, staged adaptation decisions under deep climate
+      uncertainty and explicit trade-offs between investment and avoided harm.
+      HydroShield adapts this to evidence gates and continue, narrow, pivot or
+      stop decisions across research, discovery and a future shadow pilot.
+    transfer_boundary: >-
+      The paper concerns long-horizon Copenhagen transport investment. It does
+      not justify an RL agent, autonomous utility control, chemical dosing,
+      drinking-water alerts or a HydroShield climate-benefit claim.
+
+  - arxiv_id: "2610.08819"
+    version: v1
+    title: "HydroSphere: A Framework for Governed, Self-Healing Wastewater Infrastructure"
+    authors:
+      - Prabu
+      - Fancy C
+      - Suresh A
+      - Srini Ramaswamy
+    submitted_on: 2026-09-24
+    arxiv_url: https://arxiv.org/abs/2610.08819
+    key_resource: true
+    use_category: GOVERNANCE_AND_AUTONOMY_BOUNDARY
+    hydroshield_use: >-
+      Supports explicit safety bounds, tiered governance, anomaly review and
+      human oversight. Its reported excessive dosing under unconstrained reward
+      optimization is used as a negative design case for HydroShield.
+    transfer_boundary: >-
+      Wastewater forecasting, PPO dosing and self-healing control are outside
+      HydroShield's read-only MVP. No model, metric or performance result is
+      transferred to drinking-water operations.
+
+  - arxiv_id: "2601.18897"
+    version: v1
+    title: "Explainable Uncertainty Quantification for Wastewater Treatment Energy Prediction via Interval Type-2 Neuro-Fuzzy System"
+    authors:
+      - Qusai Khaled
+      - Bahjat Mallak
+      - Uzay Kaymak
+      - Laura Genga
+    submitted_on: 2026-01-26
+    arxiv_url: https://arxiv.org/abs/2601.18897
+    key_resource: true
+    use_category: UNCERTAINTY_AND_EXPLAINABILITY_METHOD
+    hydroshield_use: >-
+      Supports treating uncertainty as decision evidence and explaining it at
+      feature, rule and instance levels. HydroShield operationalizes this with
+      source-quality flags, slice diagnostics, conformal abstention and human
+      review rather than copying the paper's model.
+    transfer_boundary: >-
+      The IT2-ANFIS energy predictor and its results are not HydroShield's
+      architecture, calibration evidence or drinking-water validation.
+
+  - arxiv_id: "2606.21760"
+    version: v1
+    title: "AI Data Centers and the Water Use Feedback Loop"
+    authors:
+      - Basit A. Akinade
+      - Amobichukwu C. Amanambu
+      - Jonathan M. Frame
+      - Shaolei Ren
+    submitted_on: 2026-06-19
+    arxiv_url: https://arxiv.org/abs/2606.21760
+    key_resource: false
+    use_category: RESPONSIBLE_COMPUTE_CONTEXT
+    hydroshield_use: >-
+      Supports recording the water and infrastructure implications of AI
+      compute and keeping HydroShield's runtime small, local and on demand.
+    transfer_boundary: >-
+      Its US data-center burden index is not a HydroShield lifecycle metric,
+      target-utility baseline or climate-impact estimate.
+
+  - arxiv_id: "2506.22461"
+    version: v1
+    title: "Machine Learning for Proactive Groundwater Management: Early Warning and Resource Allocation"
+    authors:
+      - Chuan Li
+      - Ruoxuan Yang
+    submitted_on: 2025-06-18
+    arxiv_url: https://arxiv.org/abs/2506.22461
+    key_resource: false
+    use_category: TEMPORAL_GENERALIZATION_METHOD
+    hydroshield_use: >-
+      Its lower temporally distinct test performance than validation performance
+      motivates chronological and site-grouped holdouts, explicit shift reports
+      and conservative claims under domain change.
+    transfer_boundary: >-
+      Groundwater category prediction and French well results do not validate
+      HydroShield's incident workflow or Brazilian target sites.
+
+  - arxiv_id: "2412.14030"
+    version: v2
+    title: "Machine learning in wastewater treatment: insights from modelling a pilot denitrification reactor"
+    authors:
+      - Eivind Bøhn
+      - Sølve Eidnes
+      - Kjell Rune Jonassen
+    submitted_on: 2024-12-18
+    arxiv_url: https://arxiv.org/abs/2412.14030
+    key_resource: false
+    use_category: DATA_QUANTITY_AND_SHIFT_METHOD
+    hydroshield_use: >-
+      Supports inspecting temporal distribution shift, preferring simpler
+      baselines when they transfer better, and requiring sufficient seasonal
+      coverage before a robustness claim.
+    transfer_boundary: >-
+      A Norwegian pilot denitrification reactor is not a fixed-camera river,
+      drinking-water utility or contamination-detection benchmark.
+
+  - arxiv_id: "2404.14635"
+    version: v1
+    title: "Digital Twins for forecasting and decision optimisation with machine learning: applications in wastewater treatment"
+    authors:
+      - Matthew Colwell
+      - Mahdi Abolghasemi
+    submitted_on: 2024-04-23
+    arxiv_url: https://arxiv.org/abs/2404.14635
+    key_resource: false
+    use_category: FUTURE_FORECAST_OPTIMIZE_CONTEXT
+    hydroshield_use: >-
+      Clarifies the difference between forecasting and optimizing decisions and
+      supports keeping those functions separated in the thesis architecture.
+    transfer_boundary: >-
+      HydroShield is not currently a digital twin and does not optimize plant
+      decisions. This paper is future context, not an implementation mandate.
+
+  - arxiv_id: "2403.15091"
+    version: v1
+    title: "Improved Long Short-Term Memory-based Wastewater Treatment Simulators for Deep Reinforcement Learning"
+    authors:
+      - Esmaeel Mohammadi
+      - Daniel Ortiz-Arroyo
+      - Mikkel Stokholm-Bjerregaard
+      - Aviaja Anna Hansen
+      - Petar Durdevic
+    submitted_on: 2024-03-22
+    arxiv_url: https://arxiv.org/abs/2403.15091
+    key_resource: false
+    use_category: SIMULATOR_ERROR_BOUNDARY
+    hydroshield_use: >-
+      Supports treating long-horizon simulator compounding error as a first-
+      class risk before considering reinforcement learning.
+    transfer_boundary: >-
+      HydroShield has no validated plant simulator and therefore must not train
+      or deploy a control policy from synthetic rollouts.
+
+  - arxiv_id: "2506.05958"
+    version: v1
+    title: "Applying XAI based unsupervised knowledge discovering for Operation modes in a WWTP. A real case: AQUAVALL WWTP"
+    authors:
+      - Alicia Beneyto-Rodriguez
+      - Gregorio I. Sainz-Palmero
+      - Marta Galende-Hernández
+      - María J. Fuente
+      - José M. Cuenca
+    submitted_on: 2025-06-06
+    arxiv_url: https://arxiv.org/abs/2506.05958
+    key_resource: false
+    use_category: INTERPRETABLE_OPERATION_MODE_CONTEXT
+    hydroshield_use: >-
+      Supports human-readable summaries of multivariate operating regimes and
+      reinforces slice-level explanations for review.
+    transfer_boundary: >-
+      Unsupervised modes are descriptive and cannot become contamination truth,
+      public-health advice or autonomous operating decisions.
+
+  - arxiv_id: "2304.03271"
+    version: v5
+    title: "Making AI Less Thirsty: Uncovering and Addressing the Secret Water Footprint of AI Models"
+    authors:
+      - Pengfei Li
+      - Jianyi Yang
+      - Mohammad A. Islam
+      - Shaolei Ren
+    submitted_on: 2023-04-06
+    arxiv_url: https://arxiv.org/abs/2304.03271
+    key_resource: false
+    use_category: RESPONSIBLE_COMPUTE_CONTEXT
+    hydroshield_use: >-
+      Supports recording training environment, duration and resource use and
+      avoiding oversized models when a smaller bounded method is sufficient.
+    transfer_boundary: >-
+      Its model-water estimates are not HydroShield measurements. HydroShield
+      must not claim avoided water use without its own measured counterfactual.

@@ -1,0 +1,7 @@
+# Isolated model-free framework replay only. Keep this out of the edge API.
+# The native Gemini advisory worker uses its own environment.
+google-adk==2.15.1
+google-genai==2.34.0
+langgraph==1.2.25
+pydantic==2.14.4
+numpy==2.5.5

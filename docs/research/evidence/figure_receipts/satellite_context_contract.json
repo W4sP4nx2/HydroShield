@@ -1,0 +1,27 @@
+{
+  "code_path": "docs/research/build_analysis_figures.py",
+  "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+  "data_state": "contract diagram; real run results are kept in a controlled receipt",
+  "does_not_prove": "threshold validity, event detection, contamination, or operator value",
+  "evidence_class": "conceptual contract",
+  "figure": "docs/research/figures/satellite_context_contract.png",
+  "figure_sha256": "904de2b22c67ed2b35641fba1abd9242308aa327d345e0687d4b3365530207e6",
+  "generated_at_utc": "2026-11-27T00:46:21.759049Z",
+  "grouping": "GPM, Sentinel-1 and Sentinel-2",
+  "missing_value_treatment": "shown as fail-closed branches",
+  "proves": "the declared equation, provenance, ablation and claim-ceiling design",
+  "random_seed": null,
+  "sample_counts": {
+    "data_rows": 0,
+    "source_families": 3
+  },
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "columns_used": [],
+      "path": "configs/satellite_context.yaml",
+      "sha256": "958b448fb3e8b997541a0f072e3a7d9bcc65560f5d19826da492a2b66c1b0b3e"
+    }
+  ],
+  "units": "not applicable"
+}

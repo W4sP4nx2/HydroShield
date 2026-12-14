@@ -1,0 +1,43 @@
+{
+  "code_path": "docs/research/build_analysis_figures.py",
+  "code_sha256": "f2a81cb1aa08f41a997c62f019e96f3ad2fcb540ee5c090553837239b408e9c4",
+  "data_state": "derived frozen audit tables",
+  "does_not_prove": "geographic transfer, target model validity, or field effectiveness",
+  "evidence_class": "exploratory diagnostic",
+  "figure": "docs/research/figures/water_quality_audit_dashboard.png",
+  "figure_sha256": "89b196dd469abb4c38bfc982c458a392450a526867b371802ff7b1a2f467fa82",
+  "generated_at_utc": "2026-11-27T00:46:21.525724Z",
+  "grouping": "five deterministic row-stratified exploratory folds",
+  "missing_value_treatment": "reported, not silently imputed in the missingness panel",
+  "proves": "the pipeline computes declared missingness and proxy baseline summaries",
+  "random_seed": null,
+  "sample_counts": {
+    "features": 9,
+    "model_rows": 3,
+    "proxy_rows": 3276
+  },
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "columns_used": [
+        "feature",
+        "missing_count",
+        "missing_percent"
+      ],
+      "path": "data/reports/water_quality/missingness.csv",
+      "sha256": "86ddfd8785367ba84df6d091481f76a6943240e7e3945cda32a406e6953b6908"
+    },
+    {
+      "columns_used": [
+        "model",
+        "average_precision",
+        "roc_auc",
+        "balanced_accuracy",
+        "positive_prevalence"
+      ],
+      "path": "data/reports/water_quality/baseline_metrics.csv",
+      "sha256": "86e7749a7712f48884f6c580709e446ecaf03a7ef167ba38b65d82c326a510f1"
+    }
+  ],
+  "units": "missingness percent and unitless classification scores"
+}
