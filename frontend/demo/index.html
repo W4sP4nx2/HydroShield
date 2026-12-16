@@ -470,11 +470,21 @@
             <form id="request-form" class="stack-form">
               <label>Endpoint
                 <select id="endpoint">
-                  <option value="/demo/v1/evidence">GET /demo/v1/evidence</option>
-                  <option value="/demo/v1/provenance">GET /demo/v1/provenance</option>
-                  <option value="/v1/system/status">GET /v1/system/status</option>
+                  <option value="/demo/v1/evidence">GET /demo/v1/evidence (Fixture)</option>
+                  <option value="/demo/v1/provenance">GET /demo/v1/provenance (Fixture)</option>
+                  <option value="/v1/system/status">GET /v1/system/status (Fixture)</option>
+                  <option value="/edge/health">GET /edge/health</option>
+                  <option value="/edge/ready">GET /edge/ready</option>
+                  <option value="/edge/v1/system/status">GET /edge/v1/system/status</option>
+                  <option value="/edge/v1/vision/readiness">GET /edge/v1/vision/readiness</option>
+                  <option value="/edge/v1/vision/metrics">GET /edge/v1/vision/metrics</option>
+                  <option value="/edge/v1/research/runs">GET /edge/v1/research/runs</option>
+                  <option value="/edge/v1/research/satellite-context">GET /edge/v1/research/satellite-context</option>
                   <option value="/edge/v1/cases/evaluate">POST /edge/v1/cases/evaluate</option>
                   <option value="/edge/v1/evidence/search">POST /edge/v1/evidence/search</option>
+                  <option value="/edge/v1/evidence/brief">POST /edge/v1/evidence/brief</option>
+                  <option value="/edge/v1/vision/analyze">POST /edge/v1/vision/analyze</option>
+                  <option value="/demo/rag/agent-brief">POST /demo/rag/agent-brief (LangChain / LangGraph)</option>
                 </select>
               </label>
               <p id="scope-hint" class="muted"></p>

@@ -6,8 +6,17 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from starlette.concurrency import run_in_threadpool
 
 from ..rag import chunk_approved_text
+from ..rag.ollama_synthesizer import OllamaSynthesizer
+from ..rag.presentation import (
+    PresentationCache,
+    PresentationSpec,
+    present_scoped_evidence,
+)
 from ..rag.retrieval import RetrievalScopeError, scoped_sops
 from ..schemas import (
+    EvidenceBriefExcerpt,
+    EvidenceBriefRequest,
+    EvidenceBriefResponse,
     EvidenceSearchRequest,
     EvidenceSearchResponse,
     IncidentIngestRequest,
@@ -42,6 +51,81 @@ def register(app: FastAPI, services: Services, guards: Guards) -> None:
             release_id=str(services.release.release_id),
             matches=matches,
             count=len(matches),
+        )
+
+    @app.post(
+        "/v1/evidence/brief",
+        response_model=EvidenceBriefResponse,
+        dependencies=[
+            Depends(guards.require_permission("evidence:search")),
+            Depends(guards.require_service_ready),
+        ],
+    )
+    async def brief_evidence(
+        request: EvidenceBriefRequest,
+    ) -> EvidenceBriefResponse:
+        guards.require_released_basin(
+            request.basin_id,
+            request.jurisdiction,
+            "Evidence scope is not approved by the active release",
+        )
+        search_request = EvidenceSearchRequest(
+            query_text=request.query_text,
+            basin_id=request.basin_id,
+            jurisdiction=request.jurisdiction,
+            case_time_utc=request.case_time_utc,
+            applicable_policy_ids=request.applicable_policy_ids,
+            limit=request.limit,
+        )
+        receipt_sha256 = request.evidence_receipt_sha256 or hashlib.sha256(
+            search_request.model_dump_json().encode("utf-8")
+        ).hexdigest()
+        index_status = getattr(services.evidence, "index_status", lambda: {})()
+        index_revision = str(index_status.get("index_revision") or "local-qdrant-v1")
+        spec = PresentationSpec(
+            task=request.task,
+            language=request.language,
+            provider="ollama" if services.settings.ollama_enabled else "none",
+            model=services.settings.ollama_model if services.settings.ollama_enabled else "disabled",
+            prompt_revision="brief-v1",
+            index_revision=index_revision,
+        )
+
+        def _unavailable_formatter(_spec, _excerpts):
+            raise RuntimeError("Ollama synthesis is disabled")
+
+        formatter = (
+            services.synthesizer.format_brief
+            if services.settings.ollama_enabled
+            and isinstance(services.synthesizer, OllamaSynthesizer)
+            else _unavailable_formatter
+        )
+        cache = PresentationCache(services.settings.data_root / "cache" / "presentations.sqlite3")
+        result = await run_in_threadpool(
+            present_scoped_evidence,
+            search_request,
+            spec,
+            release=services.release,
+            store=services.evidence,
+            evidence_receipt_sha256=receipt_sha256,
+            formatter=formatter,
+            cache=cache,
+        )
+        return EvidenceBriefResponse(
+            release_id=str(services.release.release_id),
+            status=result.status,
+            task=request.task,
+            language=request.language,
+            brief_text=result.text.text if result.text is not None else None,
+            cited_chunk_ids=list(result.text.cited_chunk_ids) if result.text is not None else [],
+            evidence=[
+                EvidenceBriefExcerpt(
+                    chunk_id=item.chunk_id,
+                    chunk_sha256=item.chunk_sha256,
+                    text=item.text,
+                )
+                for item in result.evidence
+            ],
         )
 
     @app.post(

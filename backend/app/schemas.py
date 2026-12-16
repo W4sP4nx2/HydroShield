@@ -69,6 +69,47 @@ class EvidenceSearchResponse(BaseModel):
     count: int = Field(ge=0)
 
 
+class EvidenceBriefExcerpt(BaseModel):
+    chunk_id: str
+    chunk_sha256: str
+    text: str
+
+
+class EvidenceBriefRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query_text: str = Field(min_length=2, max_length=2_000)
+    basin_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
+    jurisdiction: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
+    case_time_utc: datetime
+    applicable_policy_ids: list[str] | None = Field(default=None, max_length=100)
+    limit: int = Field(default=5, ge=1, le=20)
+    task: Literal["summary", "translation"] = "summary"
+    language: str = Field(
+        default="pt-BR", pattern=r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$"
+    )
+    evidence_receipt_sha256: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$"
+    )
+
+    @field_validator("case_time_utc")
+    @classmethod
+    def require_brief_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("case_time_utc must include a timezone")
+        return value
+
+
+class EvidenceBriefResponse(BaseModel):
+    release_id: str
+    status: Literal["evidence_only", "formatted", "cache_hit"]
+    task: Literal["summary", "translation"]
+    language: str
+    brief_text: str | None = None
+    cited_chunk_ids: list[str] = Field(default_factory=list)
+    evidence: list[EvidenceBriefExcerpt] = Field(default_factory=list)
+
+
 class VisionConfidence(BaseModel):
     score_method: Literal["mean_top_pixel_decile"] = "mean_top_pixel_decile"
     mask_threshold: float = Field(ge=0.0, le=1.0)

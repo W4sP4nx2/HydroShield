@@ -374,18 +374,83 @@ const EDGE_PAYLOAD_DEFAULTS = {
     case_time_utc: '2026-12-16T09:00:00Z',
     limit: 5,
   },
+  '/edge/v1/evidence/brief': {
+    query_text: 'procedimento de turbidez elevada na captação ETA 2',
+    basin_id: 'itajai-acu',
+    jurisdiction: 'BR-SC',
+    case_time_utc: '2026-12-16T09:00:00Z',
+    task: 'summary',
+    language: 'pt-BR',
+    limit: 5,
+  },
+  '/edge/v1/vision/analyze': {
+    capture_id: 'CAP-DEMO-01',
+    station_id: 'ETA-02-INTAKE',
+    basin_id: 'itajai-acu',
+    jurisdiction: 'BR-SC',
+    case_time_utc: '2026-12-16T09:00:00Z',
+    frame_path: 'frame_001.jpg',
+  },
+  '/demo/rag/agent-brief': {
+    engine: 'langgraph',
+    llm_provider: 'none',
+    query_text: 'Qual o procedimento quando a turbidez passa de 30 NTU na ETA 2?',
+    basin_id: 'itajai-acu',
+    jurisdiction: 'BR-SC',
+    case_time_utc: '2026-12-16T09:00:00Z',
+    language: 'pt-BR',
+    sample_excerpts: [
+      {
+        chunk_id: 'SOP-ETA2-PT@2026.1#chunk-0001',
+        text: 'Se a turbidez na captação da ETA 2 ultrapassar 30 NTU em duas leituras consecutivas, registrar ocorrência e acionar o supervisor de turno.',
+      },
+      {
+        chunk_id: 'SOP-ETA2-PT@2026.1#chunk-0002',
+        text: 'Confirmar amostra laboratorial antes de alterar dosagem ou manobra de válvulas.',
+      },
+    ],
+  },
 };
+
+const EDGE_GET_SCOPES = {
+  '/edge/health': 'public (no auth)',
+  '/edge/ready': 'public (no auth)',
+  '/edge/v1/system/status': 'system:read',
+  '/edge/v1/vision/readiness': 'public (no auth)',
+  '/edge/v1/vision/metrics': 'case:evaluate',
+  '/edge/v1/research/runs': 'system:read',
+  '/edge/v1/research/satellite-context': 'system:read',
+};
+
+function isLiveEndpoint(endpoint) {
+  return endpoint.startsWith('/edge/') || endpoint === '/demo/rag/agent-brief';
+}
+
+function isLivePostEndpoint(endpoint) {
+  return endpoint in EDGE_PAYLOAD_DEFAULTS;
+}
 
 function updateScopeHint() {
   const endpoint = byId('endpoint').value;
-  const isEdge = endpoint.startsWith('/edge/');
-  byId('demo-key-label').hidden = isEdge;
-  byId('edge-token-label').hidden = !isEdge;
-  byId('request-body-label').hidden = !isEdge;
-  if (isEdge) {
-    const edgeScope = endpoint === '/edge/v1/cases/evaluate' ? 'case:evaluate' : 'evidence:search';
-    byId('scope-hint').textContent = 'Live mounted edge API · required permission: ' + edgeScope;
-    byId('request-body').value = JSON.stringify(EDGE_PAYLOAD_DEFAULTS[endpoint], null, 2);
+  const isLive = isLiveEndpoint(endpoint);
+  const hasBody = isLivePostEndpoint(endpoint);
+  byId('demo-key-label').hidden = isLive;
+  byId('edge-token-label').hidden = !endpoint.startsWith('/edge/');
+  byId('request-body-label').hidden = !hasBody;
+  if (isLive) {
+    if (endpoint === '/demo/rag/agent-brief') {
+      byId('scope-hint').textContent = 'Local research runner · switch engine ("langchain" | "langgraph") and llm_provider ("none" | "ollama" | "openrouter")';
+    } else if (endpoint in EDGE_GET_SCOPES) {
+      byId('scope-hint').textContent = 'Live mounted edge API (GET) · permission: ' + EDGE_GET_SCOPES[endpoint];
+    } else {
+      const edgeScope = endpoint === '/edge/v1/evidence/search' || endpoint === '/edge/v1/evidence/brief'
+        ? 'evidence:search'
+        : 'case:evaluate';
+      byId('scope-hint').textContent = 'Live mounted edge API (POST) · required permission: ' + edgeScope;
+    }
+    if (hasBody) {
+      byId('request-body').value = JSON.stringify(EDGE_PAYLOAD_DEFAULTS[endpoint], null, 2);
+    }
   } else {
     const scope = endpoint === '/v1/system/status' ? 'system:read' : 'evidence:read';
     byId('scope-hint').textContent = 'Required demo scope · ' + scope;
@@ -399,18 +464,22 @@ byId('request-form').addEventListener('submit', async (event) => {
   const endpoint = byId('endpoint').value;
   const status = byId('response-status');
 
-  if (endpoint.startsWith('/edge/')) {
+  if (isLiveEndpoint(endpoint)) {
+    const hasBody = isLivePostEndpoint(endpoint);
     let payload;
-    try {
-      payload = JSON.parse(byId('request-body').value);
-    } catch (error) {
-      status.textContent = '400 · Invalid JSON';
-      status.className = 'pill rose';
-      byId('request-output').textContent = JSON.stringify({detail: error.message}, null, 2);
-      return;
+    if (hasBody) {
+      try {
+        payload = JSON.parse(byId('request-body').value);
+      } catch (error) {
+        status.textContent = '400 · Invalid JSON';
+        status.className = 'pill rose';
+        byId('request-output').textContent = JSON.stringify({detail: error.message}, null, 2);
+        return;
+      }
     }
 
-    const headers = {'Content-Type': 'application/json'};
+    const headers = {};
+    if (hasBody) headers['Content-Type'] = 'application/json';
     const token = byId('edge-token').value.trim();
     if (token) headers.Authorization = 'Bearer ' + token;
 
@@ -418,9 +487,9 @@ byId('request-form').addEventListener('submit', async (event) => {
     status.className = 'pill neutral';
     try {
       const response = await fetch(endpoint, {
-        method: 'POST',
+        method: hasBody ? 'POST' : 'GET',
         headers,
-        body: JSON.stringify(payload),
+        body: hasBody ? JSON.stringify(payload) : undefined,
       });
       const text = await response.text();
       let body;
