@@ -15,6 +15,7 @@ from time import perf_counter
 
 import numpy as np
 
+from .cache import BoundedCache
 from .earth_engine import EarthEngine, EarthEngineError
 
 CONFIG = Path(__file__).resolve().parents[2] / "configs/satellite_model.json"
@@ -62,7 +63,7 @@ class SatelliteModel:
         self.earth = earth or EarthEngine(Path(os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents")) / "earth-engine")
         self.source: str | None = None
         self._session = None
-        self._results: dict[tuple[str, str], dict] = {}
+        self._results = BoundedCache(items=8, max_bytes=16_000_000, seconds=3600)
         self._lock = Lock()
 
     def scenes(self) -> list[str]:
@@ -103,6 +104,8 @@ class SatelliteModel:
                 raise ModelUnavailable("ONNX Runtime is not installed on this server.") from None
             options = onnxruntime.SessionOptions()
             options.intra_op_num_threads = 2
+            # Give working memory back after each image. The arena would keep it for the life of the process.
+            options.enable_cpu_mem_arena = False
             self._session = onnxruntime.InferenceSession(data, options, providers=["CPUExecutionProvider"])
             self.source = source
         return self._session
@@ -131,9 +134,11 @@ class SatelliteModel:
                 notice = f"{error} This is the saved copy instead."
         version = live["provenance"]["pixel_sha256"] if live else SAVED_COPY
         with self._lock:
-            if (scene_id, version) not in self._results:
-                self._results[scene_id, version] = self._run(scene_id, live)
-            return {**self._results[scene_id, version], "source_notice": notice}
+            result = self._results.get((scene_id, version))
+            if result is None:
+                result = self._run(scene_id, live)
+                self._results.put((scene_id, version), result, sum(len(image["src"]) for image in result["images"]))
+            return {**result, "source_notice": notice}
 
     def _run(self, scene_id: str, live: dict | None) -> dict:
         path = self.folder / "scenes" / f"{scene_id}.npz"

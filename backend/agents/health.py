@@ -10,9 +10,11 @@ from .contracts import CONTRACTS, describe
 from .crew import Crew
 from .knowledge import Knowledge
 from .satellite import SatelliteModel
+from .store import RecordStore
 
 
-def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge) -> None:
+def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge,
+             store: RecordStore) -> None:
     def contracts() -> str:
         return f"{len([describe(name) for name in CONTRACTS])} typed messages loaded."
 
@@ -43,6 +45,8 @@ def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge)
             check("contracts", contracts, "The typed messages could not be loaded."),
             check("hydro_search", hydro, "The Hydro search index is not loaded."),
             check("flood_model", flood, "The flood model or its scenes are not loaded."),
+            check("record_store", lambda: f"{store.name} answered with {store.count()} records.",
+                  "The record store did not answer."),
             check("model_service", model_service, "The camera model service did not answer. Cases still run.",
                   required=False),
         ])

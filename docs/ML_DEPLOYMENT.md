@@ -135,7 +135,7 @@ flowchart LR
 
 In words: training output becomes one ONNX file. The satellite agent loads it from Hugging Face at an exact version, or from the local folder, and refuses a file whose hash differs. It compares the model's water map with the MNDWI index. The result goes to the review agents as facts. The scene stays on hold whatever the AI answers.
 
-On the dashboard, open **Technical settings**, choose SAT-01 or SAT-02 and select **Run agents**. SAT-01 is the model's best match among test images with enough water. SAT-02 has its most false water. The expert label is shown to the viewer but never sent to the AI.
+On the dashboard, open **Technical settings**, then **Agentic actions**, choose SAT-01 or SAT-02 and select **Run agents**. SAT-01 is the model's best match among test images with enough water. SAT-02 has its most false water. The expert label is shown to the viewer but never sent to the AI.
 
 To publish the model, sign in once with `.venv/bin/hf auth login`, then run `.venv/bin/python scripts/publish_model.py --upload`. The repository is private by default. With `--public`, anyone can read the page, but the owner approves each download. The script then pins the uploaded version in `configs/satellite_model.pin.json`. Git ignores that file because it names a personal account. NVIDIA's license limits the model to noncommercial use. [Decision record](ADR-020-RESEARCH-MODEL-REGISTRY.md)
 
@@ -172,9 +172,32 @@ The search uses keyword (BM25) vectors, so it needs no embedding model. It can m
 
 ### Alerts and the Hugging Face webhook
 
-`GET /agents/api/alerts` lists what needs attention: cases waiting for a person, held cases, unavailable services and new model versions. It is read-only. The **Alerts** panel on Overview shows the same list.
+`GET /agents/api/alerts` lists what needs attention: cases waiting for a person, held cases, unavailable services and new model versions. It is read-only. **Service notices** on Overview shows the unavailable services. Everything that needs a person is a card under the bell.
 
 `POST /agents/api/hooks/huggingface` receives a Hugging Face webhook. It checks the `X-Webhook-Secret` header against the `HF_WEBHOOK_SECRET` server setting and is off when that setting is missing. A push to the pinned repository raises an alert. It never changes the version the product loads. On Vercel the alert lasts only as long as the server instance.
+
+### Records, memory and packages
+
+**Record log.** Receipts, handoffs, cards and alerts go into one append-only table. Each row stores the hash of the row before it. The database refuses edits and deletions, and `GET /agents/api/exports/verify` recomputes the chain. The chain finds a changed, moved or missing row. It cannot see rows cut from the end unless you pass a row count and hash that you saved earlier. Someone with full database access could also rebuild the whole chain, so keep saved hashes somewhere else.
+
+- **SQLite** is the default, in `tmp/agents/agents.sqlite3`. Receipts from the older `decisions.jsonl` are copied in once, and that file stays as it is.
+- **Postgres** is used when `DATABASE_URL` is set. `backend/compose.postgres.yaml` starts a local one. A remote database must use encryption. If the database does not answer, a decision is refused and nothing is written elsewhere.
+- **Vercel** has no permanent disk. Its records disappear when an instance is recycled. To keep them, create a Postgres database, add `psycopg[binary]>=3.2,<4` to `deploy/vercel/requirements.txt` and enter `DATABASE_URL` in the Vercel project settings.
+- **Downloads** are turned off on a hosted site, because receipts hold typed names. Setting `HYDROSHIELD_EXPORT_TOKEN` turns them on for callers who send it as a bearer token.
+
+**Caches.** Each one has a limit on items, bytes and age.
+
+| Cache | Limit |
+| --- | --- |
+| Satellite results | 8 results, 16 MB, 1 hour |
+| Earth Engine images in memory | 4 images, 32 MB, 1 hour |
+| Earth Engine images on disk | 8 files, 30 days |
+| Hydro searches | 128 searches, 2 MB, 1 hour |
+| AI answers | 128 answers, 1 MB, 10 minutes, for the same key and question. Removed with the key |
+
+The model loads once per process. A key is dropped when you remove it or after an hour without use.
+
+**Memory.** `scripts/measure_agent_memory.py` runs every case in one process. It fell from about 213 MB to about 148 MB, because ONNX Runtime now returns its working memory. Under the real server on a Mac there was no measurable change: about 230 MB before and after. Preloading the app in Gunicorn with `gc.freeze()` used about 30 MB more, because there is only one worker to share with, so it is not used.
 
 ### Calls from other sites (CORS)
 
@@ -260,7 +283,7 @@ Before any use beyond one machine, add user accounts, HTTPS at the server and a 
 | --- | --- |
 | AI calls, failures, rejected answers, fallbacks, tokens, cost, median and 95th percentile response time | `GET /api/metrics` on port 8790, reset at restart |
 | One line per AI call, without the key or question | `tmp/demo-agents.log` |
-| Every human decision with the evidence hash | `tmp/agents/decisions.jsonl` |
+| Every decision, handoff, card and alert | `tmp/agents/agents.sqlite3`, or Postgres |
 | Model release state and blockers | `GET /v1/vision/readiness` |
 | Accuracy limits for an approved camera site | `GET /v1/vision/target-metrics` |
 

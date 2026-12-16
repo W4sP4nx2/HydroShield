@@ -73,6 +73,7 @@ class Crew:
         self.vision_url = os.getenv("HYDROSHIELD_A2A_URL", "http://127.0.0.1:8765/edge/a2a/v1")
         # A hosted model service shares its status over HTTPS. Its A2A route answers local callers only.
         self.vision_status_url = os.getenv("HYDROSHIELD_VISION_STATUS_URL")
+        self.camera_host = "Railway" if ".railway.app" in (self.vision_status_url or self.vision_url) else "this computer"
         self.vision = vision or httpx.Client(timeout=5, trust_env=False)
         self.observe = observe
 
@@ -102,12 +103,12 @@ class Crew:
             status = "SYNTHETIC_REHEARSAL"
         return checked(VisionHandoff, {
             "status": status, "blockers": blockers, "evidence_basis": basis,
-            "fact": f"Flood model status is {status}. No image evidence is used in this case.",
+            "fact": f"The camera model on {self.camera_host} reports {status}. No image is used in this case.",
         })
 
     def _ask(self, agent: str, key: str, system: str, packet: dict, schema: dict) -> tuple[dict, dict]:
         try:
-            answer, usage = self.router.choose(key, system=GUARD + system, packet=packet, schema=schema)
+            answer, usage = self.router.choose(key, reuse=True, system=GUARD + system, packet=packet, schema=schema)
         except ProviderError as error:
             self.observe({"agent": agent, "outcome": "provider_error", "code": error.code})
             raise
@@ -178,7 +179,7 @@ class Crew:
         if case_id.startswith("SAT-"):
             evidence = self.satellite_agent(case_id)
             status = "RESEARCH_ONLY"
-            evidence["facts"]["V1"] = f"Satellite model status is {status}. It cannot release this hold."
+            evidence["facts"]["V1"] = f"The satellite flood model is {status}. It cannot release this hold."
             return checked(EvidenceHandoff, evidence), {"status": status, "blockers": ["MODEL_FAILED_PROMOTION"]}
         evidence, vision = evidence_agent(case_id), self.vision_agent()
         evidence["facts"]["V1"] = vision["fact"]
@@ -206,6 +207,7 @@ class Crew:
                               cited=list(dict.fromkeys(triage.cited_fact_ids)))
                 result["usage"].append({"agent": "triage", **usage})
             except ProviderError as error:
+                self.router.forget(key)  # A refused answer must not be reused.
                 result.update(mode="RULES_FALLBACK", notice=f"{error} The fixed rules chose this step.")
         if result["mode"] == "AI_ASSISTED":
             try:
@@ -216,6 +218,7 @@ class Crew:
                 result["hold"] = result["hold"] or challenge.concern != "NONE"
                 result["usage"].append({"agent": "challenger", **usage})
             except ProviderError as error:
+                self.router.forget(key)
                 result["concern"] = {"code": "NOT_CHECKED", "text": f"Second check did not run. {error}", "cited": []}
                 result["hold"] = True
         result["action_text"] = ACTIONS[result["action"]]

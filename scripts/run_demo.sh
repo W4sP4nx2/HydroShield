@@ -44,7 +44,7 @@ if demo_ok; then
   echo "   Already installed"
 else
   echo "   Installing (first run only, needs internet, can take several minutes)"
-  uv sync --locked --extra dev --extra geo --extra server --extra agents --inexact
+  uv sync --locked --extra dev --extra geo --extra server --extra agents --extra postgres --inexact
   # Repairs an OpenCV install whose files are missing although uv lists it.
   .venv/bin/python -c "import cv2; cv2.imdecode" 2>/dev/null || uv sync --locked --inexact --reinstall-package opencv-python-headless
   demo_ok || die "Server packages failed to import. Run: cd $REPO && .venv/bin/python -c 'import backend.intake_demo, backend.app.main, backend.agents.app'"
@@ -102,10 +102,9 @@ free_port "$AGENT_PORT" backend.agents.app
 if [ "$KEEP" = 0 ] && [ -f "$STATE" ]; then
   mv "$STATE" "$STATE.$(date +%Y%m%d-%H%M%S).bak"   # set aside, not deleted
 fi
-LEDGER="$REPO/tmp/agents/decisions.jsonl"
-if [ "$KEEP" = 0 ] && [ -f "$LEDGER" ]; then
-  mv "$LEDGER" "$LEDGER.$(date +%Y%m%d-%H%M%S).bak"
-fi
+for LEDGER in "$REPO/tmp/agents/agents.sqlite3" "$REPO/tmp/agents/decisions.jsonl"; do
+  [ "$KEEP" = 1 ] || [ ! -f "$LEDGER" ] || mv "$LEDGER" "$LEDGER.$(date +%Y%m%d-%H%M%S).bak"
+done
 
 # A generated test model, so the flood page can be rehearsed. It is not the trained model.
 if [ ! -f "$REL/release.env" ]; then
@@ -149,8 +148,8 @@ say "5/5 Ready"
 echo "   Dashboard            $URL/"
 echo "   Operator walkthrough $URL/intake-rehearsal"
 echo "   Your OpenRouter key  $URL/#settings   (paste it here, then run the agents)"
-echo "   Flood model status   ${EDGE:-no answer}, evidence basis: ${BASIS:-none}"
-[ "$BASIS" != "synthetic_fixture" ] || echo "                        (a generated test model, not the trained flood model)"
+echo "   Camera model status  ${EDGE:-no answer}, evidence basis: ${BASIS:-none}"
+[ "$BASIS" != "synthetic_fixture" ] || echo "                        (a generated test model, not a trained model)"
 echo "   Logs                 $LOG"
 echo "                        $AGENT_LOG"
 echo

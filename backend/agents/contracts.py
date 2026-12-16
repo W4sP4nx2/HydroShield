@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from enum import StrEnum
+from functools import lru_cache
 from itertools import pairwise
 from typing import Annotated, Any, Literal, TypeVar
 
@@ -41,7 +42,7 @@ CONCERNS = {
 }
 AGENTS = {
     "evidence": ("Evidence agent", "Applies the fixed intake rule and lists the checked facts.", False),
-    "vision": ("Vision agent", "Asks the FastAPI model service whether the flood model may be used.", False),
+    "vision": ("Vision agent", "Asks the FastAPI model service whether the camera model may be used.", False),
     "satellite": ("Satellite agent", "Runs the trained SegFormer + LoRA model and compares it with a water index.", False),
     "triage": ("Triage agent", "Chooses one permitted next step and cites the facts for it.", True),
     "challenger": ("Challenger agent", "Looks for a reason to hold the triage choice.", True),
@@ -67,6 +68,7 @@ Mode = _enum("Mode", ["RULES_ONLY", "AI_ASSISTED", "RULES_FALLBACK"])
 Outcome = _enum("Outcome", ["DONE", "RULES", "SKIPPED", "FAILED", "WAITING"])
 Decision = _enum("Decision", ["APPROVE", "REJECT"])
 AlertKind = _enum("AlertKind", ["CASE_HELD", "CASE_WAITING", "SERVICE", "MODEL_REVISION"])
+CardKind = _enum("CardKind", ["HOLD_REVIEW", "HANDOFF_WAITING", "CHALLENGER_CONCERN", "ALERT"])
 Severity = _enum("Severity", ["info", "warning"])
 HydroScope = _enum("HydroScope", ["ANSWERED", "INTRO", "SAFETY_OR_CONTROL", "NOT_IN_SOURCES"])
 HydroMode = _enum("HydroMode", ["SOURCES_ONLY", "AI_ASSISTED"])
@@ -122,6 +124,7 @@ class Usage(Contract):
     latency_ms: int = Field(ge=0)
     tokens: int | None = None
     cost_usd: float | None = None
+    cached: bool = False  # True when an earlier answer was reused, so no new request was made.
 
 
 def clean_usage(usage: dict) -> dict:
@@ -307,6 +310,79 @@ class Alert(Contract):
     needs_person: bool
 
 
+class HandoffRecord(Contract):
+    """An approved step and the role it was handed to. Nothing is sent: this is a simulation."""
+
+    review_id: ReviewId
+    case_id: CaseId
+    action: Action
+    handoff_to: Role
+    hold: bool
+    execution_mode: Literal["LOCAL_SIMULATION"]
+    approved_by: str = Field(min_length=1, max_length=40)
+    receipt_sha256: Digest
+
+    @model_validator(mode="after")
+    def limits(self):
+        if self.handoff_to != HANDOFFS[self.action] or (self.action in HOLD_ACTIONS and not self.hold):
+            raise ValueError("A step goes only to its own role, and a handoff cannot clear a hold.")
+        return self
+
+
+class ActionCard(Contract):
+    """One question or action that needs a person."""
+
+    id: str = Field(pattern=r"^[0-9a-f]{16}$")
+    kind: CardKind
+    title: Text
+    detail: Text
+    case_id: CaseId | None
+    review_id: ReviewId | None
+    hold: bool
+    created_at: str = Field(pattern=r"^\d{4}-\d\d-\d\d")
+
+    @model_validator(mode="after")
+    def limits(self):
+        if self.kind in ("HOLD_REVIEW", "CHALLENGER_CONCERN") and not self.hold:
+            raise ValueError("This card belongs to a case on hold.")
+        if (self.kind == "ALERT") != (self.case_id is None):
+            raise ValueError("Only an alert has no case to open.")
+        return self
+
+
+class CardFeed(Contract):
+    cards: list[ActionCard]
+    unread: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def totals(self):
+        if self.unread != len(self.cards):
+            raise ValueError("The count must match the cards.")
+        return self
+
+
+class CardAck(Contract):
+    card_id: str = Field(pattern=r"^[0-9a-f]{16}$")
+
+
+class CardSeen(CardAck):
+    """A person has seen a card. The case keeps its hold."""
+
+    case_id: CaseId | None
+    hold: bool
+
+
+class StoreCheck(Contract):
+    """The result of recomputing the record log's hash chain."""
+
+    status: Literal["INTACT", "BROKEN"]
+    store: Literal["SQLite", "Postgres"]
+    rows: int = Field(ge=0)
+    head_sha256: Digest
+    first_broken_row: int | None
+    matches_saved: bool | None
+
+
 class AlertFeed(Contract):
     alerts: list[Alert]
     open: int = Field(ge=0)
@@ -346,6 +422,7 @@ class HydroUsage(Contract):
     provider: str
     model: str
     latency_ms: int = Field(ge=0)
+    cached: bool = False
 
 
 class HydroAnswer(Contract):
@@ -487,11 +564,17 @@ CONTRACTS: dict[str, tuple[type[BaseModel], str, str, str]] = {
     "receipt": (Receipt, "Review coordinator", "Receipt ledger and dashboard", "The hold is copied from the review. The hash must match. A rejected step has no handoff."),
     "satellite-scene": (SatelliteScene, "Satellite", "Person", "A live image must name its collection, image and pixel hash."),
     "alert-feed": (AlertFeed, "Alerts", "Person", "The totals must match the list."),
+    "handoff": (HandoffRecord, "Review coordinator", "The named role, and the record log", "Only an approved step is handed on. It carries the hold with it."),
+    "action-card": (ActionCard, "Alerts or Challenger", "Person", "A card about a held case always shows the hold."),
+    "card-feed": (CardFeed, "Alerts or Challenger", "Notification bell", "The count must match the cards."),
+    "card-seen": (CardAck, "Person", "Notification bell", "Seeing a card never changes the case or its hold."),
+    "store-check": (StoreCheck, "Record log", "Person", "Broken means a row was changed, removed or reordered."),
     "hydro-question": (HydroQuestion, "Person", "Hydro", ""),
     "hydro-answer": (HydroAnswer, "Hydro", "Person", "No action or hold field, so Hydro cannot change a case."),
 }
 
 
+@lru_cache
 def describe(name: str) -> dict:
     model, sender, receiver, rule = CONTRACTS[name]
     return {"name": name, "model": model.__name__, "sent_by": sender, "received_by": receiver, "rule": rule,

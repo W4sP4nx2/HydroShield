@@ -23,14 +23,20 @@ dependencies = [
   "segmentation-models-pytorch>=0.3,<1",
   "torch==2.9.1",
   "torchvision==0.24.1",
-  "tqdm>=4.66,<5",
   "transformers>=5,<6",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=9,<10"]
 geo = ["rasterio>=1.4,<2", "requests>=2.32,<3"]
-agents = ["flask>=3.1,<4", "gunicorn>=23,<27"]
+agents = [
+  "flask>=3.1,<4",
+  "gunicorn>=23,<27",
+  "httpx>=0.28,<1",
+  "onnxruntime>=1.32.0",
+  "qdrant-client>=1.15,<2",
+]
+postgres = ["psycopg[binary]>=3.2,<4"]
 earth = ["earthengine-api>=1.7.57,<2"]
 server = [
   "fastapi>=0.121,<1",

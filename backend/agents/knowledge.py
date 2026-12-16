@@ -11,6 +11,8 @@ from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 
+from .cache import BoundedCache
+
 INDEX = Path(__file__).with_name("hydro_index.json")
 COLLECTION, LABEL = "hydro_scenarios", "HydroShield water scenarios"
 K1, B, HEADING_WEIGHT, MIN_COVERAGE, MIN_SCORE = 1.2, 0.75, 4, 0.45, 1.0
@@ -53,6 +55,7 @@ class Knowledge:
         self._path, self._lock = index, Lock()
         self._client, self._idf = None, {}
         self.data: dict = {}
+        self._found = BoundedCache(items=128, max_bytes=2_000_000, seconds=3600)
 
     def _load(self) -> None:
         if self._client is not None:
@@ -96,6 +99,13 @@ class Knowledge:
 
     def search(self, query: str, limit: int = 5) -> list[dict]:
         """Return the best passages, or none when the sources do not cover the question."""
+        name = (sha256(query.encode()).hexdigest(), limit)
+        if (saved := self._found.get(name)) is None:
+            saved = json.dumps(self._search(query, limit))
+            self._found.put(name, saved, len(saved))
+        return json.loads(saved)
+
+    def _search(self, query: str, limit: int) -> list[dict]:
         with self._lock:
             self._load()
             terms = list(dict.fromkeys(words(query)))

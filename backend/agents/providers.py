@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
+import secrets
+
 import httpx
 
 from . import gemini, openrouter
+from .cache import BoundedCache
 from .openrouter import ProviderError
 
 KEY_HELP = "Paste an OpenRouter key (starts with sk-or-) or a Gemini key (starts with AQ. or AIza)."
@@ -14,6 +20,9 @@ class Providers:
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self.openrouter = openrouter.OpenRouter(transport)
         self.gemini = gemini.Gemini(transport)
+        # Answers are kept under a keyed hash, so neither a key nor a question can be read back from the cache names.
+        self._secret = secrets.token_bytes(32)
+        self._answers = BoundedCache(items=128, max_bytes=1_000_000, seconds=600)
 
     def find(self, key: str) -> openrouter.OpenRouter | gemini.Gemini | None:
         if openrouter.KEY_FORMAT.fullmatch(key):
@@ -29,8 +38,27 @@ class Providers:
     def check_key(self, key: str) -> None:
         self._for(key).check_key(key)
 
-    def choose(self, key: str, **request: object) -> tuple[dict, dict]:
-        return self._for(key).choose(key, **request)
+    def _tag(self, text: str) -> str:
+        return hmac.new(self._secret, text.encode(), hashlib.sha256).hexdigest()
+
+    def choose(self, key: str, *, reuse: bool = False, **request: object) -> tuple[dict, dict]:
+        """Ask the model. With `reuse`, the same request with the same key within 10 minutes gets the same answer."""
+        client = self._for(key)
+        if not reuse:
+            return client.choose(key, **request)
+        name = (self._tag(key), self._tag(json.dumps([client.model, request], sort_keys=True)))
+        if (saved := self._answers.get(name)) is not None:
+            answer, usage = json.loads(saved)
+            return answer, {**usage, "tokens": 0, "cost_usd": 0.0, "latency_ms": 0, "cached": True}
+        answer, usage = client.choose(key, **request)
+        saved = json.dumps([answer, usage])
+        self._answers.put(name, saved, len(saved))
+        return answer, usage
+
+    def forget(self, key: str) -> None:
+        """Remove every answer that this key paid for."""
+        tag = self._tag(key)
+        self._answers.drop(lambda name: name[0] == tag)
 
     def describe(self, key: str | None) -> dict:
         client = self.find(key) if key else None

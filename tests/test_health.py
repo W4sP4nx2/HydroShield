@@ -45,7 +45,7 @@ def test_agents_are_ready_without_the_optional_model_service(package):  # noqa: 
     reply = client.get("/ready")
     parts = by_name(reply.json)
     assert reply.status_code == 200 and reply.json["status"] == "READY"
-    assert set(parts) == {"agents", "contracts", "hydro_search", "flood_model", "model_service"}
+    assert set(parts) == {"agents", "contracts", "hydro_search", "flood_model", "record_store", "model_service"}
     assert not parts["model_service"]["ready"] and not parts["model_service"]["required"]
     assert "23 scenario passages" in parts["hydro_search"]["detail"] and "Set-Cookie" not in reply.headers
     assert by_name(agents(package, vision=200).get("/ready").json)["model_service"]["ready"]
@@ -71,7 +71,7 @@ def test_dashboard_includes_every_agent_part(package, monkeypatch):  # noqa: F81
     client = dashboard(lambda _: httpx.Response(200, content=answer.data), monkeypatch)
     reply = client.get("/ready")
     assert reply.status_code == 200 and reply.headers["cache-control"] == "no-store"
-    assert list(by_name(reply.json())) == ["dashboard", "agents", "contracts", "hydro_search", "flood_model", "model_service"]
+    assert list(by_name(reply.json())) == ["dashboard", "agents", "contracts", "hydro_search", "flood_model", "record_store", "model_service"]
     assert client.get("/health").json()["service"] == "dashboard"
 
 

@@ -27,6 +27,10 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Camera images (from Railway) | `POST /edge/v1/vision/analyze` | Nothing | Needs a registered image |
 | Agents | `GET /agents/api/state` | Nothing | 200 |
 | Agents | `GET /agents/api/metrics` | Nothing | 200 |
+| Action cards | `GET /agents/api/cards` | Nothing | 200 |
+| Action cards | `POST /agents/api/cards/ack` with `card_id` | Same site | Closes the card. The hold stays |
+| Record log | `GET /agents/api/exports/verify`, optionally with `rows` and `sha256` from an earlier check | Nothing | 200 |
+| Record log | `GET /agents/api/exports/receipts` and `handoffs`, with `format=csv` or `json`, `from` and `to` dates | Export token on a hosted site | 403 there until a token is set |
 | Typed messages | `GET /agents/api/contracts` and `/agents/api/contracts/{name}` (JSON Schema for each card and handoff) | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |
@@ -55,6 +59,7 @@ The agents are `evidence`, `vision`, `satellite`, `triage`, `challenger` and `re
 | `contracts` | Yes | Every typed message produces its schema |
 | `hydro_search` | Yes | The Qdrant index is loaded, with its passage count |
 | `flood_model` | Yes | The research model is loaded and its fingerprint matches |
+| `record_store` | Yes | SQLite or Postgres answers, with its row count |
 | `model_service` | No | The camera model service answers. Cases still run without it |
 
 Neither address calls an AI provider or returns a key, file path or server address. The models are in `src/hydroshield/health.py`.
@@ -70,7 +75,9 @@ Every agent card and handoff is a strict Pydantic model in `backend/agents/contr
 | `triage`, `triage-reply`, `challenge`, `challenge-reply` | Triage, Challenger | The next agent, or an A2A client |
 | `review-request`, `decision-request` | A person | Review coordinator |
 | `review`, `receipt` | Review coordinator | A person, the dashboard and the receipt ledger |
-| `alert-feed` | Alerts | A person |
+| `alert-feed`, `action-card`, `card-feed` | Alerts, Challenger | A person |
+| `card-seen` | A person | The notification bell |
+| `handoff`, `store-check` | Review coordinator, record log | The named role, a person |
 | `hydro-question`, `hydro-answer` | A person, Hydro | Hydro, a person |
 
 Two incoming messages ignore unknown fields on purpose: the model service's status report and Hugging Face webhooks. Other software writes them and can add fields at any time, so refusing extras would report a working service as down or drop a real alert. Only the named fields are read, and those are checked strictly.

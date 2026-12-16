@@ -32,7 +32,7 @@ class Health(HealthModel):
 
 
 class Check(HealthModel):
-    name: Literal["dashboard", "agents", "contracts", "hydro_search", "flood_model", "model_service"]
+    name: Literal["dashboard", "agents", "contracts", "hydro_search", "flood_model", "record_store", "model_service"]
     ready: bool
     required: bool
     detail: str = Field(min_length=1, max_length=200)

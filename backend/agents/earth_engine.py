@@ -10,10 +10,12 @@ from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock
-from time import monotonic
+from time import monotonic, time
 from zipfile import BadZipFile
 
 import numpy as np
+
+from .cache import BoundedCache
 
 CONFIG = Path(__file__).resolve().parents[2] / "configs/earth_engine.json"
 # The model learned from top-of-atmosphere images. Surface reflectance is offered for comparison only.
@@ -24,6 +26,7 @@ COLLECTIONS = {
 PROJECT = re.compile(r"[a-z][a-z0-9-]{4,28}[a-z0-9]")
 BANDS = ("B4", "B3", "B2", "B11")
 WAIT_AFTER_FAILURE_S = 300
+KEEP_FILES, KEEP_SECONDS = 8, 30 * 86_400
 MINIMUM_CLEAR = 0.5  # The training study dropped images with less usable area than this.
 
 
@@ -68,6 +71,7 @@ class EarthEngine:
         self.cache = cache
         self._client, self._ready = client, False
         self._failed: dict[str, tuple[float, str]] = {}
+        self._scenes = BoundedCache(items=4, max_bytes=32_000_000, seconds=3600)
         self._lock = Lock()
 
     @property
@@ -80,7 +84,10 @@ class EarthEngine:
             raise EarthEngineError("No Earth Engine place and date are set for this scene.")
         with self._lock:
             path = self._path(scene_id)
+            if (saved := self._scenes.get(path)) is not None:
+                return saved
             if (saved := self._load(path)) is not None:
+                self._remember(path, saved)
                 return saved
             until, reason = self._failed.get(scene_id, (0.0, ""))
             if monotonic() < until:  # Do not spend quota on a request that has just failed.
@@ -92,7 +99,11 @@ class EarthEngine:
                 self._failed[scene_id] = (monotonic() + WAIT_AFTER_FAILURE_S, reason)
                 raise EarthEngineError(reason) from None
             self._save(path, scene)
+            self._remember(path, {**scene, "cached": True})
             return scene
+
+    def _remember(self, path: Path, scene: dict) -> None:
+        self._scenes.put(path, scene, sum(scene[name].nbytes for name in ("rgb", "green", "swir", "clear")))
 
     def _path(self, scene_id: str) -> Path:
         settings = {name: value for name, value in self.config.items() if name != "scenes"}
@@ -101,6 +112,8 @@ class EarthEngine:
 
     def _load(self, path: Path) -> dict | None:
         try:
+            if time() - path.stat().st_mtime > KEEP_SECONDS:
+                return None
             with np.load(path, allow_pickle=False) as data:
                 scene = {name: data[name] for name in ("rgb", "green", "swir", "clear")}
                 return {**scene, "provenance": json.loads(str(data["provenance"])), "cached": True}
@@ -113,6 +126,9 @@ class EarthEngine:
             np.savez_compressed(stream, **{name: scene[name] for name in ("rgb", "green", "swir", "clear")},
                                 provenance=np.array(json.dumps(scene["provenance"])))
         os.replace(stream.name, path)
+        saved = sorted(self.cache.glob("*.npz"), key=lambda item: item.stat().st_mtime, reverse=True)
+        for old in saved[KEEP_FILES:]:
+            old.unlink(missing_ok=True)  # A fetched copy. Earth Engine can supply it again.
 
     def _connect(self):
         if not PROJECT.fullmatch(self.project or ""):

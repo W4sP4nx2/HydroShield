@@ -11,3 +11,5 @@ if str(PROJECT_ROOT) not in sys.path:
 
 # Tests never call Google, even on a computer where Earth Engine is set up.
 os.environ["HYDROSHIELD_EARTH_ENGINE_PROJECT"] = ""
+# Tests never write to a real database. The Postgres tests use their own variable.
+os.environ.pop("DATABASE_URL", None)

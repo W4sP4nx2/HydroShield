@@ -16,7 +16,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/frontend/demo" "$OUT/outputs" "$OUT/configs"
 cp -R deploy/vercel/. "$OUT/"
 if [ -n "$LINK" ]; then mkdir -p "$OUT/.vercel"; printf '%s' "$LINK" > "$OUT/.vercel/project.json"; fi
-find backend src/hydroshield \( -name '*.py' -o -path 'backend/agents/static/*' -o -path backend/agents/hydro_index.json \) -type f -not -path '*/__pycache__/*' -print0 \
+find backend src/hydroshield \( -name '*.py' -o -path 'backend/agents/static/*' -o -path backend/agents/hydro_index.json \) -type f -not -path '*/__pycache__/*' -not -path 'src/hydroshield/pipelines/*' -print0 \
   | while IFS= read -r -d '' file; do mkdir -p "$OUT/$(dirname "$file")"; cp "$file" "$OUT/$file"; done
 cp "$PAGE" frontend/demo/intake-rehearsal.html frontend/demo/intake-rehearsal.js frontend/demo/styles.css "$OUT/frontend/demo/"
 cp outputs/HydroShield-public-study-v5.json "$OUT/outputs/"

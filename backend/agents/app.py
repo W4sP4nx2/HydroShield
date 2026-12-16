@@ -2,31 +2,33 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import secrets
 from collections import Counter, deque
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Timer
 from time import monotonic
 from urllib.parse import urlsplit
 
 import httpx
 from flask import Flask, Response, g, jsonify, request, send_from_directory
-from pydantic import ValidationError
 
 from hydroshield.byok import OpenRouterByok
 
-from . import a2a, alerts, health, hydro_chat, image_check, live_tests
-from .contracts import AGENTS, ContractError, DecisionRequest, SatelliteScene, checked, read, receipt_for
+from . import a2a, alerts, cards, health, hydro_chat, image_check, live_tests, records
+from .contracts import AGENTS, ContractError, SatelliteScene, checked
 from .crew import AgentInputError, Crew, evidence_agent
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge
 from .openrouter import ProviderError
 from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
+from .store import Item, open_store
 
 LOG = logging.getLogger("hydroshield.agents")
 COOKIE = "hydroshield_agents"
@@ -36,6 +38,7 @@ SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
 CORS_PATHS = {f"/api/{name}" for name in (
     "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
     "contracts", "hydro/status", "hydro/search", "hydro/chat")}
+POLLED = ("/api/alerts", "/api/cards")  # The page asks for these every minute, so they never start a session.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -46,20 +49,54 @@ CSP = (
 class Sessions:
     """Keys and pending reviews live in memory only. A restart or one idle hour clears them."""
 
-    def __init__(self) -> None:
+    def __init__(self, forget: Callable[[str], None]) -> None:
         self._items: dict[str, dict] = {}
-        self._lock = Lock()
+        self._lock, self._forget, self._timer = Lock(), forget, None
+
+    def _expire(self) -> None:
+        now = monotonic()
+        for old in [name for name, item in self._items.items() if now - item["seen"] > SESSION_SECONDS]:
+            self._remove(old)
+
+    def _remove(self, name: str) -> None:
+        if key := self._items.pop(name)["key"]:
+            self._forget(key)
+
+    def keep_key(self, session: dict, key: str | None) -> None:
+        """Store or remove a key. A timer also removes it when nobody comes back."""
+        with self._lock:
+            if session["key"]:
+                self._forget(session["key"])
+            session["key"] = key
+            self._watch()
+
+    def _watch(self) -> None:
+        if self._timer is None and any(item["key"] for item in self._items.values()):
+            self._timer = Timer(60, self._tick)
+            self._timer.daemon = True
+            self._timer.start()
+
+    def _tick(self) -> None:
+        with self._lock:
+            self._timer = None
+            self._expire()
+            self._watch()
+
+    def peek(self, session_id: str | None) -> dict | None:
+        """Return a live session without starting a new one or keeping it alive."""
+        with self._lock:
+            self._expire()
+            return self._items.get(session_id)
 
     def get(self, session_id: str | None) -> tuple[str, dict]:
         now = monotonic()
         with self._lock:
-            for old in [name for name, item in self._items.items() if now - item["seen"] > SESSION_SECONDS]:
-                del self._items[old]
+            self._expire()
             if session_id not in self._items:
                 if len(self._items) >= MAX_SESSIONS:
-                    del self._items[min(self._items, key=lambda name: self._items[name]["seen"])]
+                    self._remove(min(self._items, key=lambda name: self._items[name]["seen"]))
                 session_id = secrets.token_urlsafe(32)
-                self._items[session_id] = {"key": None, "reviews": {}, "decided": set(), "calls": deque(), "lock": Lock()}
+                self._items[session_id] = {"key": None, "reviews": {}, "cards": {}, "decided": set(), "calls": deque(), "lock": Lock()}
             self._items[session_id]["seen"] = now
             return session_id, self._items[session_id]
 
@@ -74,7 +111,7 @@ class Metrics:
     def observe(self, event: dict) -> None:
         with self._lock:
             self.counts[f"{event['agent']}.{event['outcome']}"] += 1
-            if "latency_ms" in event:
+            if "latency_ms" in event and not event.get("cached"):
                 self.latency.append(event["latency_ms"])
             self.tokens += event.get("tokens") or 0
             self.cost += event.get("cost_usd") or 0
@@ -104,11 +141,10 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = 8192
     folder = Path(__file__).with_name("static")
-    ledger = Path(state_dir or os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents")) / "decisions.jsonl"
-    ledger.parent.mkdir(parents=True, exist_ok=True)
-    ledger_lock = Lock()
-    sessions, metrics = Sessions(), Metrics()
-    router = Providers(transport)
+    state_dir = Path(state_dir or os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents"))
+    state_dir.mkdir(parents=True, exist_ok=True)
+    store, metrics, router = open_store(state_dir), Metrics(), Providers(transport)
+    sessions = Sessions(router.forget)
     byok = OpenRouterByok(transport)
     extra_hosts = tuple(
         name.strip().lower() for name in os.getenv("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "").split(",") if name.strip())
@@ -136,7 +172,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             raise RequestError(403, "Cross-site requests are blocked.")
         if request.method == "OPTIONS":
             return Response(status=204)
-        if request.path not in ("/health", "/ready", "/api/alerts", "/api/hooks/huggingface"):
+        if request.path in POLLED:
+            g.session = sessions.peek(request.cookies.get(COOKIE))
+        elif request.path not in ("/health", "/ready", "/api/hooks/huggingface"):
             g.session_id, g.session = sessions.get(request.cookies.get(COOKIE))
         return None
 
@@ -177,6 +215,13 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def provider_error(error: ProviderError) -> tuple[Response, int]:
         return jsonify(error=str(error)), 502
 
+    def scope() -> str:
+        """Who a record belongs to. Visitors to a hosted site never see or clear each other's cards."""
+        if not header_mode:
+            return "local"
+        visitor = g.get("session_id") or request.cookies.get(COOKIE) or ""
+        return hashlib.sha256(visitor.encode()).hexdigest()[:16]
+
     def sent_key() -> str | None:
         return next((request.headers[name] for name in KEY_HEADERS if name in request.headers), None)
 
@@ -206,9 +251,13 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         reviews = g.session["reviews"]
         with g.session["lock"]:
             reviews[result["review_id"]] = result
+            if card := cards.concern_card(result, datetime.now(UTC).isoformat()):
+                g.session["cards"][result["review_id"]] = card
+                store.append(scope(), Item("card", card["id"], card))
             while len(reviews) > MAX_REVIEWS:
                 old = next(iter(reviews))
                 del reviews[old]
+                g.session["cards"].pop(old, None)
                 g.session["decided"].discard(old)
         return result
 
@@ -229,7 +278,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             agents=[{"id": name, "name": title, "role": role, "uses_ai": ai}
                     for name, (title, role, ai) in AGENTS.items()],
             cases=[evidence_agent(case_id) for case_id in ("INTAKE-01", "INTAKE-02")],
-            satellite=scenes.status(),
+            satellite=scenes.status(), camera_model_host=crew.camera_host, exports=not header_mode,
         )
 
     @app.post("/api/satellite")
@@ -253,12 +302,14 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         router.check_key(value)
         if header_mode:
             return jsonify(key_source="browser", **router.describe(value))
-        g.session["key"] = value
+        sessions.keep_key(g.session, value)
         return jsonify(key_source="session", **router.describe(value))
 
     @app.delete("/api/key")
     def forget_key() -> Response:
-        g.session["key"] = None
+        if sent := sent_key():
+            router.forget(sent)
+        sessions.keep_key(g.session, None)
         return jsonify(key_source="server" if os.getenv("OPENROUTER_API_KEY") else None)
 
     @app.post("/api/review")
@@ -273,40 +324,20 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         spend()
         return value
 
-    @app.post("/api/decision")
-    def decide() -> Response:
-        data = read_body({"review_id", "decision", "reviewer"})
-        review_id, reviewer = read_text(data, "review_id", 32), read_text(data, "reviewer", 40)
-        try:
-            read(DecisionRequest, {**data, "review_id": review_id, "reviewer": reviewer})
-        except ValidationError as error:
-            if error.errors()[0]["loc"] == ("decision",):
-                raise RequestError(400, "Choose APPROVE or REJECT.") from None
-            raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.") from None
-        with g.session["lock"]:
-            result = g.session["reviews"].get(review_id)
-            if result is None:
-                raise RequestError(404, "This review has expired. Run it again.")
-            if review_id in g.session["decided"]:
-                raise RequestError(409, "A decision is already recorded for this review.")
-            record = receipt_for(result, data["decision"], reviewer, datetime.now(timezone.utc).isoformat())
-            with ledger_lock, ledger.open("a", encoding="utf-8") as stream:
-                stream.write(json.dumps(record) + "\n")
-            g.session["decided"].add(review_id)
-        metrics.count(f"human.{data['decision']}")
-        return jsonify(record)
-
     @app.get("/api/metrics")
     def show_metrics() -> Response:
         return jsonify(metrics.snapshot())
 
     live_tests.register(app, router, byok, paid_key, metrics.count)
     image_check.register(app, router, scenes, paid_key, metrics.count)
-    alerts.register(app, crew, scenes, ledger)
+    watch = alerts.Alerts(state_dir, store)
+    alerts.register(app, crew, scenes, watch, scope)
+    cards.register(app, watch, scenes, store, scope, metrics.count)
+    records.register(app, store, scope, header_mode, metrics.count)
     a2a.register(app, crew, key, spend, run_review)
     library = Knowledge()
     hydro_chat.register(app, router, key, spend, metrics.count, library)
-    health.register(app, crew, scenes, library)
+    health.register(app, crew, scenes, library, store)
     return app
 
 

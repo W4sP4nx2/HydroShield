@@ -4,7 +4,7 @@ This takes about five minutes. Start the local demo with `bash scripts/run_demo.
 
 ## 1. See what needs attention
 
-Open **Overview**. It lists two intake cases. The **Alerts** panel below them shows what is waiting for a person.
+Open **Overview**. It lists two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. **Mark as seen** closes the card and never changes the case or its hold.
 
 ## 2. Handle a water alert
 
@@ -15,10 +15,11 @@ Open **Overview**. It lists two intake cases. The **Alerts** panel below them sh
 
 ## 3. Run the agents and the satellite model
 
-1. Open **Technical settings**.
-2. Choose INTAKE-01 or INTAKE-02 and select **Run agents**.
+1. Open **Technical settings**, then **Agentic actions**.
+2. Under **Review one case**, choose INTAKE-01 or INTAKE-02 and select **Run agents**.
 3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
-4. Enter a name and select **Approve step** or **Reject**.
+4. Under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
+5. Under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
 
 ## 4. Turn on the AI
 
@@ -34,7 +35,7 @@ Open **Indicators**, then **Pilot results**. These numbers are synthetic and are
 
 ## How a case is decided
 
-Open **Technical settings**, then **Agentic actions**, and select **Run all four cases**. Open a case under **How a case is decided** to see each step.
+Under **Agentic actions**, select **Run all four cases**. Open a case under **How a case is decided** to see each step.
 
 | Block | What it reads | Model or rule | What it can do |
 | --- | --- | --- | --- |
@@ -47,3 +48,22 @@ Open **Technical settings**, then **Agentic actions**, and select **Run all four
 | Person | The suggested step, the facts and any hold | Human judgement | Approve or reject, which writes the receipt |
 
 Triage and challenger normally use the same model, so the second check is not independent. The research SegFormer model and the camera model are separate models. Neither can release a hold.
+
+## Where each feature lives
+
+Each feature has one place on the dashboard.
+
+| Building block | Page | Address | Code |
+| --- | --- | --- | --- |
+| Intake cases and rule | Overview, Intake rehearsal | `/demo/intake/state` | `backend/intake_rehearsal.py` |
+| Service notices | Overview | `GET /agents/api/alerts` | `backend/agents/alerts.py` |
+| Cards that need a person | Bell, with the same list on Agentic actions | `/agents/api/cards` | `backend/agents/cards.py` |
+| Review one case | Agentic actions | `POST /agents/api/review` | `backend/agents/crew.py` |
+| Satellite maps | Agentic actions, with a SAT case | `POST /agents/api/satellite` | `backend/agents/satellite.py`, `earth_engine.py` |
+| Decision and receipt | Agentic actions | `POST /agents/api/decision` | `backend/agents/records.py` |
+| Record log, downloads and check | Agentic actions | `/agents/api/exports/...` | `backend/agents/store.py` |
+| Typed messages | Agentic actions | `/agents/api/contracts` | `backend/agents/contracts.py` |
+| AI key and connection test | API key and runtime | `/agents/api/key`, `/agents/api/live-test` | `backend/agents/providers.py` |
+| Questions about scenarios and policies | Hydro bubble | `/agents/api/hydro/chat` | `backend/agents/hydro_chat.py`, `knowledge.py` |
+| Camera model | Flood review | `/edge/v1/vision/...` | `backend/app/` |
+| Health and readiness | API playground | `/health`, `/ready` | `src/hydroshield/health.py` |

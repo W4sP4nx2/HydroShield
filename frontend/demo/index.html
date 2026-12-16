@@ -19,6 +19,8 @@
   <script defer src="agent-review.js"></script>
   <script defer src="agent-activity.js"></script>
   <script defer src="alerts.js"></script>
+  <script defer src="action-cards.js"></script>
+  <script defer src="records.js"></script>
   <script defer src="hydro-chat.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -29,6 +31,15 @@
       <span class="emblem" aria-hidden="true"></span><span>Hydro<span class="brand-accent">Shield</span></span>
     </a>
     <div class="masthead-actions">
+      <button type="button" class="bell" id="bell" aria-haspopup="true" aria-expanded="false" aria-controls="bell-panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/></svg>
+        <span class="bell-count" id="bell-count" aria-hidden="true" hidden></span><span class="sr-only" id="bell-label">Notifications</span>
+      </button>
+      <section class="bell-panel" id="bell-panel" aria-labelledby="bell-title" hidden>
+        <h2 id="bell-title" tabindex="-1">Needs a person</h2>
+        <ul id="bell-list" class="cards-list" role="list"></ul>
+      </section>
+      <span class="sr-only" id="bell-live" role="status"></span>
       <span class="environment"><i></i> LOCAL DEMO</span>
     </div>
   </header>
@@ -85,7 +96,7 @@
           </section>
         </div>
         <article class="panel" aria-labelledby="alerts-title">
-          <div class="panel-heading"><h2 id="alerts-title">Alerts</h2><span class="pill neutral" id="alerts-count">Checking</span></div>
+          <div class="panel-heading"><h2 id="alerts-title">Service notices</h2><span class="pill neutral" id="alerts-count">Checking</span></div>
           <p id="alerts-status" class="muted" role="status"></p>
           <ul id="alerts-list" class="alerts-list" role="list"></ul>
         </article>
@@ -429,36 +440,6 @@
             <div><dt>Public study review</dt><dd id="pipeline-focus"></dd></div>
           </dl>
           <p class="muted">To review the intake cases as an operator, <a class="external" href="/intake-rehearsal">open the intake rehearsal</a>.</p>
-          <form id="agent-form" class="stack-form">
-            <label>Case <select id="agent-case"></select></label>
-            <label>Question (optional) <input id="agent-question" maxlength="300" placeholder="Why is this case on hold?" aria-describedby="agent-hint"></label>
-            <p class="muted" id="agent-hint">With a key, the case facts and your question go to the provider that issued it. Do not enter real utility data. Without a key, the fixed rules answer.</p>
-            <div class="button-row"><button class="button primary">Run agents</button></div>
-          </form>
-          <section id="agent-result" aria-labelledby="agent-result-title" hidden>
-            <div class="panel-heading"><h3 id="agent-result-title" tabindex="-1">Suggested next step</h3><span><span class="pill" id="agent-mode"></span> <span class="pill amber" id="agent-hold">On hold</span></span></div>
-            <p><b id="agent-action"></b></p>
-            <p id="agent-notice" class="muted"></p>
-            <div id="satellite-view" hidden>
-              <p id="satellite-summary" class="muted"></p>
-              <p id="satellite-source" class="muted source-line"></p>
-              <div id="satellite-maps" class="satellite-maps"></div>
-              <div class="button-row"><button type="button" class="button subtle" id="image-check">Ask the AI what the image shows</button></div>
-              <p id="image-check-result" class="muted" role="status">Research only. This sends the public satellite image to your AI provider. It never changes the case or its hold.</p>
-            </div>
-            <p id="agent-answer"></p>
-            <dl class="setting-list">
-              <div><dt>Facts cited</dt><dd><ul id="agent-facts"></ul></dd></div>
-              <div><dt>Second check</dt><dd id="agent-concern"></dd></div>
-              <div><dt>Image model</dt><dd id="agent-vision"></dd></div>
-            </dl>
-            <p id="agent-usage" class="muted"></p>
-            <form id="agent-decision-form" class="stack-form">
-              <label>Your name or alias <input id="agent-reviewer" maxlength="40" autocomplete="off" required></label>
-              <div class="button-row"><button class="button primary" value="APPROVE">Approve step</button><button class="button subtle" value="REJECT">Reject</button></div>
-            </form>
-            <p id="agent-receipt"></p>
-          </section>
         </article>
         <div class="secondary-grid byok-after">
           <article class="panel">
@@ -492,6 +473,42 @@
         <div class="page-intro">
           <div><h1>Agentic actions</h1><p class="lede">See what each agent did, who it handed to, and who decided.</p></div>
         </div>
+        <article class="panel" aria-labelledby="cards-title">
+          <div class="panel-heading"><h2 id="cards-title" tabindex="-1">Needs a person</h2><span class="pill neutral" id="cards-count">Checking</span></div>
+          <p class="muted">The same cards open from the bell. Marking one as seen never changes the case or its hold.</p>
+          <p id="cards-status" role="status"></p>
+          <ul id="cards-list" class="cards-list" role="list"></ul>
+        </article>
+        <article class="panel" aria-labelledby="agent-run-title">
+          <div class="panel-heading"><div><h2 id="agent-run-title">Review one case</h2><p class="muted">The agents read the evidence and suggest one step. Add your AI key under <a href="#settings">API key and runtime</a>.</p></div></div>
+          <form id="agent-form" class="stack-form">
+            <label>Case <select id="agent-case"></select></label>
+            <label>Question (optional) <input id="agent-question" maxlength="300" placeholder="Why is this case on hold?" aria-describedby="agent-hint"></label>
+            <p class="muted" id="agent-hint">With a key, the case facts and your question go to the provider that issued it. Do not enter real utility data. Without a key, the fixed rules answer.</p>
+            <div class="button-row"><button class="button primary">Run agents</button></div>
+          </form>
+          <p id="agent-status" role="status" aria-live="polite"></p>
+          <section id="agent-result" aria-labelledby="agent-result-title" hidden>
+            <div class="panel-heading"><h3 id="agent-result-title" tabindex="-1">Suggested next step</h3><span><span class="pill" id="agent-mode"></span> <span class="pill amber" id="agent-hold">On hold</span></span></div>
+            <p><b id="agent-action"></b></p>
+            <p id="agent-notice" class="muted"></p>
+            <div id="satellite-view" hidden>
+              <p id="satellite-summary" class="muted"></p>
+              <p id="satellite-source" class="muted source-line"></p>
+              <div id="satellite-maps" class="satellite-maps"></div>
+              <div class="button-row"><button type="button" class="button subtle" id="image-check">Ask the AI what the image shows</button></div>
+              <p id="image-check-result" class="muted" role="status">Research only. This sends the public satellite image to your AI provider. It never changes the case or its hold.</p>
+            </div>
+            <p id="agent-answer"></p>
+            <dl class="setting-list">
+              <div><dt>Facts cited</dt><dd><ul id="agent-facts"></ul></dd></div>
+              <div><dt>Second check</dt><dd id="agent-concern"></dd></div>
+              <div><dt id="agent-vision-label">Camera model</dt><dd id="agent-vision"></dd></div>
+            </dl>
+            <p id="agent-usage" class="muted"></p>
+            <p class="muted">Approve or reject it under <a href="#agent-contract" id="agent-decide-link">Cases and handoffs</a>.</p>
+          </section>
+        </article>
         <article class="panel" aria-labelledby="activity-title">
           <div class="panel-heading">
             <div><h2 id="activity-title" tabindex="-1">Cases and handoffs</h2><p class="muted">Agents suggest. A person decides. The list stays in this tab, and every handoff is simulated.</p></div>
@@ -508,6 +525,17 @@
           <div class="table-wrap" tabindex="0" role="region" aria-label="Last action of each agent table"><table class="activity-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Case</th><th scope="col">Last action</th><th scope="col">Result</th><th scope="col">Handed to</th></tr></thead>
             <tbody id="activity-agents"></tbody></table></div>
+          <div id="records-panel"><h3>Records</h3>
+          <p class="muted">Every decision, handoff, card and alert is added to one log. Each row stores the hash of the row before it, so a changed row shows up.</p>
+          <p class="records-off muted">Downloads are turned off on the public site, because receipts hold typed names.</p>
+          <form id="records-form" class="records-form">
+            <label>From <input type="date" name="from"></label><label>To <input type="date" name="to"></label>
+            <label>Records <select name="name"><option value="receipts">Receipts</option><option value="handoffs">Handoffs</option></select></label>
+            <label>Format <select name="format"><option value="csv">CSV</option><option value="json">JSON</option></select></label>
+            <button class="button subtle" id="records-export">Download</button>
+            <button type="button" class="button subtle" id="records-verify">Check the log</button>
+          </form>
+          <p id="records-status" role="status"></p></div>
           <h3>Typed messages</h3>
           <p class="muted">Every card and handoff is a strict Pydantic model. An unknown field is refused, and no handoff can clear a hold. Open a name to see its JSON Schema.</p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Typed messages table"><table class="activity-table">
@@ -574,6 +602,8 @@
                     <option value="/agents/api/image-check">POST /agents/api/image-check (needs your AI key)</option>
                     <option value="/agents/api/metrics">GET /agents/api/metrics</option>
                     <option value="/agents/api/contracts">GET /agents/api/contracts</option>
+                    <option value="/agents/api/cards">GET /agents/api/cards</option>
+                    <option value="/agents/api/exports/verify">GET /agents/api/exports/verify</option>
                     <option value="/agents/review/.well-known/agent-card.json">GET /agents/review/.well-known/agent-card.json</option>
                     <option value="/agents/evidence/message:send">POST /agents/evidence/message:send (A2A)</option>
                   </optgroup>

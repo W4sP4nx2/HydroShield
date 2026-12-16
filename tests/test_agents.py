@@ -63,7 +63,7 @@ def test_key_is_used_but_never_returned_or_written(make, tmp_path, caplog):
             "review_id": result.json["review_id"], "decision": "APPROVE", "reviewer": "larry"})
     assert result.json["mode"] == "AI_ASSISTED" and len(result.json["usage"]) == 2
     assert all(request.headers["Authorization"] == f"Bearer {KEY}" for request in seen)
-    output = saved.text + result.text + done.text + caplog.text + (tmp_path / "decisions.jsonl").read_text()
+    output = saved.text + result.text + done.text + caplog.text + (tmp_path / "agents.sqlite3").read_bytes().decode("latin-1")
     assert KEY not in output and KEY not in client.get("/api/state").text
 
 
@@ -275,7 +275,7 @@ def test_hosted_mode_uses_the_key_per_request_and_keeps_nothing(make, monkeypatc
         done = client.post("/api/decision", headers=sent, json={
             "review_id": result.json["review_id"], "decision": "APPROVE", "reviewer": "visitor"})
     assert result.json["mode"] == "AI_ASSISTED"
-    assert KEY not in result.text + done.text + caplog.text + (tmp_path / "decisions.jsonl").read_text()
+    assert KEY not in result.text + done.text + caplog.text + (tmp_path / "agents.sqlite3").read_bytes().decode("latin-1")
     assert client.get("/api/state", headers=sent).json["key_source"] == "browser"
     assert review(client).json["mode"] == "RULES_ONLY"
 

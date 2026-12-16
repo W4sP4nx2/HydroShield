@@ -10,14 +10,12 @@
     return response.json();
   }
 
+  // Anything that needs a person is a card under the bell, so this list shows only service notices.
   function row(alert) {
     const item = document.createElement('li');
     const name = Object.assign(document.createElement('strong'), {textContent: alert.source});
     const text = Object.assign(document.createElement('span'), {textContent: alert.message});
-    const pill = document.createElement('span');
-    pill.className = `pill ${alert.needs_person ? 'amber' : 'neutral'}`;
-    pill.textContent = alert.needs_person ? 'Needs a person' : 'For information';
-    item.append(name, text, pill);
+    item.append(name, text);
     return item;
   }
 
@@ -27,15 +25,11 @@
       return;
     }
     try {
-      const [feed, intake] = await Promise.all([
-        read('/agents/api/alerts'), read('/demo/intake/state').catch(() => ({})),
-      ]);
-      // The operator walkthrough keeps its own record, so a case handed off there is no longer waiting.
-      const alerts = feed.alerts.filter((alert) =>
-        alert.kind !== 'CASE_WAITING' || !intake.handoffs?.[alert.source]);
+      const feed = await read('/agents/api/alerts');
+      const alerts = feed.alerts.filter((alert) => alert.kind === 'SERVICE');
       byId('alerts-count').textContent = `${alerts.length} open`;
       byId('alerts-list').replaceChildren(...alerts.map(row));
-      byId('alerts-status').textContent = alerts.length ? '' : 'Nothing is waiting.';
+      byId('alerts-status').textContent = alerts.length ? '' : 'Every service is answering. Cases that need you are under the bell.';
     } catch (error) {
       byId('alerts-count').textContent = 'Unavailable';
       byId('alerts-list').replaceChildren();

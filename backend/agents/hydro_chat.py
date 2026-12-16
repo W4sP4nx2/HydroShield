@@ -8,7 +8,7 @@ from collections.abc import Callable
 from flask import Flask, Response, jsonify
 from pydantic import ValidationError
 
-from .contracts import HydroAnswer, HydroDraft, HydroQuestion, checked, clean_usage, read
+from .contracts import HydroAnswer, HydroDraft, HydroQuestion, HydroUsage, checked, clean_usage, read
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge, KnowledgeUnavailable, words
 from .openrouter import ProviderError
@@ -93,13 +93,13 @@ def _ask(router: Providers, key: str, message: str, history: list[dict], passage
     packet = {"question": message, "history": history, "passages": [
         {"number": number, "heading": item["heading"], "text": item["text"]}
         for number, item in zip(numbers, passages, strict=True)]}
-    reply, usage = router.choose(key, system=SYSTEM, packet=packet, schema=schema, max_tokens=500)
+    reply, usage = router.choose(key, reuse=True, system=SYSTEM, packet=packet, schema=schema, max_tokens=500)
     try:
         draft = read(HydroDraft, reply)
     except (ValidationError, TypeError, ValueError):
         raise ProviderError("The AI's answer broke a rule and was discarded.") from None
     answer, cited, scope = draft.answer, draft.citations, draft.scope
-    usage = {name: clean_usage(usage)[name] for name in ("provider", "model", "latency_ms")}
+    usage = {name: value for name, value in clean_usage(usage).items() if name in HydroUsage.model_fields}
     if scope in REFUSALS:
         return {"answer": TEXT[scope], "scope": scope, "sources": [], "usage": usage}
     if not answer.strip() or not cited or any(number not in numbers for number in cited):
@@ -148,6 +148,7 @@ def register(app: Flask, router: Providers, key: Callable[[], str | None], spend
                 try:
                     result.update(mode="AI_ASSISTED", **_ask(router, value, message, history, passages))
                 except ProviderError as error:
+                    router.forget(value)  # A refused answer must not be reused.
                     result.update(mode="SOURCES_ONLY", notice=f"{error} Here is the closest scenario instead.")
         if result["scope"] == "NOT_IN_SOURCES":
             result["suggestions"] = SUGGESTIONS

@@ -1,0 +1,37 @@
+# Keeps the agents' record log in a local Postgres instead of SQLite:
+#   export HYDROSHIELD_POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+#   docker compose -f backend/compose.yaml -f backend/compose.agents.yaml -f backend/compose.postgres.yaml up --build
+services:
+  api:
+    ports:
+      - "127.0.0.1:5432:5432"
+  postgres:
+    image: postgres:18-alpine
+    # Share the API's network, like the agents, so the database answers on this computer only.
+    network_mode: "service:api"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: hydroshield
+      POSTGRES_DB: hydroshield
+      POSTGRES_PASSWORD: ${HYDROSHIELD_POSTGRES_PASSWORD:?Set HYDROSHIELD_POSTGRES_PASSWORD first}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hydroshield"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - hydroshield_postgres:/var/lib/postgresql
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+  agents:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://hydroshield:${HYDROSHIELD_POSTGRES_PASSWORD}@127.0.0.1:5432/hydroshield
+
+volumes:
+  hydroshield_postgres:

@@ -50,6 +50,10 @@ def samples(make):  # noqa: F811
         "challenge": challenge, "challenge-reply": {**challenge, "usage": USAGE},
         "review": result, "decision-request": {"review_id": "1", "decision": "APPROVE", "reviewer": "A"},
         "receipt": receipt_for(result, "APPROVE", "Tester", AT),
+        "handoff": {"review_id": "b" * 32, "case_id": "INTAKE-02", "action": "CHECK_SENSOR_FEED", "handoff_to": "OT lead",
+                    "hold": True, "execution_mode": "LOCAL_SIMULATION", "approved_by": "Tester", "receipt_sha256": HASH},
+        "action-card": client.get("/api/cards").json["cards"][0], "card-feed": client.get("/api/cards").json,
+        "card-seen": {"card_id": "a" * 16}, "store-check": client.get("/api/exports/verify").json,
         "satellite-scene": {
             "scene_id": "SAT-01", "status": "RESEARCH_ONLY", "title": "t", "observed": "d", "latency_ms": 1,
             "model_source": "x", "model_water": 0.1, "index_water": 0.2, "agreement": 0.3, "evidence_sha256": HASH,
@@ -127,6 +131,14 @@ def test_no_step_can_clear_a_hold(make):  # noqa: F811
                "trace": [{**step, "hold": False} for step in result["trace"]]}
     with pytest.raises(ValidationError, match="needs a hold"):
         read(ReviewResult, cleared)
+
+
+def test_handoff_record_and_cards_cannot_drop_a_hold(samples):
+    with pytest.raises(ValidationError, match="cannot clear a hold"):
+        read(typed.HandoffRecord, {**samples["handoff"], "hold": False})
+    held_card = next(card for card in samples["card-feed"]["cards"] if card["kind"] == "HOLD_REVIEW")
+    with pytest.raises(ValidationError, match="on hold"):
+        read(typed.ActionCard, {**held_card, "hold": False})
 
 
 def test_every_hold_sequence_is_allowed_only_when_it_never_drops(make):  # noqa: F811

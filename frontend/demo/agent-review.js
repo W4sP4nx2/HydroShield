@@ -5,7 +5,7 @@ window.HydroShieldAgentReview = (() => {
   const byId = (id) => document.getElementById(id);
   const IMAGE_NOTE = byId('image-check-result').textContent;
   let loaded = false;
-  let reviewId = null;
+  let cameraHost = 'Camera model';
   let browserKey = ''; // Hosted demo only. Never stored, so a reload forgets it.
   let onKeyChange = () => {};
 
@@ -27,8 +27,10 @@ window.HydroShieldAgentReview = (() => {
   }
 
   function say(text, failed = false) {
-    byId('byok-status').textContent = text;
-    byId('byok-status').classList.toggle('byok-error', failed);
+    for (const id of ['byok-status', 'agent-status']) {
+      byId(id).textContent = text;
+      byId(id).classList.toggle('byok-error', failed);
+    }
   }
 
   function showKey(source) {
@@ -100,7 +102,6 @@ window.HydroShieldAgentReview = (() => {
   }
 
   function showReview(result) {
-    reviewId = result.review_id;
     byId('agent-mode').textContent = MODES[result.mode];
     byId('agent-mode').className = `pill ${result.mode === 'AI_ASSISTED' ? 'teal' : 'neutral'}`;
     byId('agent-hold').hidden = !result.hold;
@@ -111,13 +112,16 @@ window.HydroShieldAgentReview = (() => {
     byId('agent-facts').replaceChildren(...result.cited.map((id) =>
       Object.assign(document.createElement('li'), {textContent: `${id}: ${result.facts[id]}`})));
     byId('agent-concern').textContent = result.concern ? result.concern.text : 'Runs only with a key.';
+    byId('agent-vision-label').textContent = result.case_id.startsWith('SAT-') ? 'Flood model (satellite)' : cameraHost;
     byId('agent-vision').textContent = result.facts.V1;
     byId('agent-usage').textContent = result.usage.map((item) =>
-      `${item.agent}: ${item.model}, ${item.latency_ms} ms, ${item.tokens ?? '?'} tokens`).join(' · ');
-    byId('agent-receipt').textContent = '';
-    byId('agent-decision-form').hidden = false;
+      `${item.agent}: ${item.model}, ${item.cached ? 'earlier answer reused' : `${item.latency_ms} ms, ${item.tokens ?? '?'} tokens`}`).join(' · ');
     byId('agent-result').hidden = false;
     byId('agent-result-title').focus();
+  }
+
+  function setButtons(disabled) {
+    for (const button of document.querySelectorAll('#byok-panel button, #agent-form button')) button.disabled = disabled;
   }
 
   async function load() {
@@ -128,6 +132,8 @@ window.HydroShieldAgentReview = (() => {
       }
       const data = await call('state');
       showKey(data.key_source);
+      cameraHost = `Camera model (${data.camera_model_host})`;
+      byId('records-panel').classList.toggle('exports-off', !data.exports);
       if (data.key_mode === 'header') {
         byId('byok-hint').textContent = 'Your key stays in this tab. It passes through this site’s server to the AI provider with each request and is never saved. Reloading the page forgets it. Use a key with a low credit limit.';
       }
@@ -136,12 +142,12 @@ window.HydroShieldAgentReview = (() => {
         ...data.satellite.scenes.filter(() => data.satellite.status !== 'UNAVAILABLE').map((id) =>
           new Option(`${id}: Satellite water map from the trained model (research only)`, id)));
       showModel(data.provider, data.model);
-      byId('byok-panel').querySelectorAll('button').forEach((button) => { button.disabled = false; });
+      setButtons(false);
       say('');
       loaded = true;
     } catch (error) {
       byId('byok-state').textContent = 'Unavailable';
-      byId('byok-panel').querySelectorAll('button').forEach((button) => { button.disabled = true; });
+      setButtons(true);
       say(error.message, true);
     }
   }
@@ -202,24 +208,14 @@ window.HydroShieldAgentReview = (() => {
       showReview(result);
       window.HydroShieldAgentActivity.record(result);
       say(`Review of ${result.case_id} is ready for your decision.`);
+      window.HydroShieldCards.load();
     });
   });
 
-  byId('agent-decision-form').addEventListener('submit', (event) => {
+  byId('agent-decide-link').addEventListener('click', (event) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const decision = event.submitter?.value;
-    if (!decision) return;
-    void busy(form, 'Recording your decision…', async () => {
-      const record = await call('decision', 'POST',
-        {review_id: reviewId, decision, reviewer: byId('agent-reviewer').value});
-      form.hidden = true;
-      window.HydroShieldAgentActivity.decided(record);
-      const verb = record.decision === 'APPROVE' ? 'Approved' : 'Rejected';
-      byId('agent-receipt').textContent = `${verb} by ${record.reviewer}. Receipt ${record.record_sha256.slice(0, 16)}. ${record.handoff_to ? `Handed to: ${record.handoff_to}. ` : ''}Simulation only: nothing was sent.`;
-      say('Decision recorded.');
-    });
+    byId('activity-title').focus();
   });
 
-  return {load, call, keyHeader, useKey, forgetKey, watchKey: (listener) => { onKeyChange = listener; }};
+  return {load, choose: (id) => { byId('agent-case').value = id; }, call, keyHeader, useKey, forgetKey, watchKey: (listener) => { onKeyChange = listener; }};
 })();

@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import re
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
@@ -20,6 +21,7 @@ from .contracts import AlertFeed, ModelPush, Receipt, checked, read
 from .crew import Crew, evidence_agent
 from .http_input import RequestError
 from .satellite import SCENE_DATE, SatelliteModel
+from .store import Item, RecordStore, StoreUnavailable
 
 MAX_REVISIONS = 20
 REVISION = re.compile(r"[0-9a-f]{40}")
@@ -37,10 +39,11 @@ def secret_matches(sent: str | None, expected: str) -> bool:
 class Alerts:
     """Pushed model revisions are kept in memory and in the state folder."""
 
-    def __init__(self, state_dir: Path, ledger: Path) -> None:
-        self._path, self._ledger = state_dir / "model-revisions.json", ledger
+    def __init__(self, state_dir: Path, store: RecordStore) -> None:
+        self._path, self._store = state_dir / "model-revisions.json", store
         self._lock = Lock()
         self._since: dict[str, str] = {}
+        self._written: set[tuple[str, str]] = set()
         try:
             saved = json.loads(self._path.read_text(encoding="utf-8"))
             self._revisions = {key: str(value) for key, value in saved.items() if REVISION.fullmatch(key)}
@@ -64,15 +67,14 @@ class Alerts:
                 self._path.write_text(json.dumps(self._revisions), encoding="utf-8")
         return True
 
-    def _decided(self) -> set[str]:
+    def _decided(self, scope: str) -> set[str]:
         try:
-            lines = self._ledger.read_text(encoding="utf-8").splitlines()
-            return {Receipt.model_validate_json(line).case_id for line in lines if line}
-        except (OSError, ValueError):
-            return set()  # An unreadable or changed ledger leaves every alert open.
+            return {Receipt.model_validate_json(row.body).case_id for row in self._store.rows("receipt", scope)}
+        except (StoreUnavailable, ValueError):
+            return set()  # An unreadable or changed record leaves every alert open.
 
-    def _cases(self, satellite: dict) -> list[dict]:
-        decided, found = self._decided(), []
+    def _cases(self, satellite: dict, scope: str) -> list[dict]:
+        decided, found = self._decided(scope), []
         for case_id in CASE_IDS:
             case = evidence_agent(case_id)
             held = case["state"] == "HELD"
@@ -87,31 +89,44 @@ class Alerts:
                               needs_person="SAT-02" not in decided))
         return found
 
-    def feed(self, satellite: dict, vision: dict, pinned: dict) -> list[dict]:
-        found = self._cases(satellite)
+    def waiting(self, satellite: dict, pinned: dict, scope: str) -> list[dict]:
+        """Cases and pushed model revisions. Each new one is also written to the record log."""
+        with self._lock:
+            pushed = [dict(kind="MODEL_REVISION", severity="warning", source=revision[:12], created_at=at,
+                           message="New model revision pushed. Review it before pinning.", needs_person=True)
+                      for revision, at in self._revisions.items() if revision != pinned["revision"]]
+        return self._logged(self._cases(satellite, scope) + pushed)
+
+    def _logged(self, found: list[dict]) -> list[dict]:
+        for item in found:
+            item["id"] = hashlib.sha256(f"{item['kind']}:{item['source']}".encode()).hexdigest()[:16]
+        new = [item for item in found if (item["id"], item["created_at"]) not in self._written]
+        if new:
+            try:
+                self._store.append("shared", *(
+                    Item("alert", f"{item['id']}:{item['created_at']}", item) for item in new))
+                self._written.update((item["id"], item["created_at"]) for item in new)
+            except StoreUnavailable:
+                pass  # Showing an alert matters more than logging it. The next request tries again.
+        return found
+
+    def feed(self, satellite: dict, vision: dict, pinned: dict, scope: str) -> list[dict]:
         health = []
         if satellite["status"] == "UNAVAILABLE":
             health.append(("satellite-model", satellite["reason"]))
         if vision["status"] in ("UNREACHABLE", "INVALID_RESPONSE"):
-            health.append(("flood-model-api", "The flood model service cannot be reached."))
+            health.append(("camera-model", "The camera model service cannot be reached."))
         with self._lock:
             self._since = {name: self._since.get(name) or _now() for name, _ in health}
-            found += [dict(kind="SERVICE", severity="info", source=name, message=message,
+            services = [dict(kind="SERVICE", severity="info", source=name, message=message,
                            created_at=self._since[name], needs_person=False) for name, message in health]
-            found += [dict(kind="MODEL_REVISION", severity="warning", source=revision[:12], created_at=at,
-                           message="New model revision pushed. Review it before pinning.", needs_person=True)
-                      for revision, at in self._revisions.items() if revision != pinned["revision"]]
-        for item in found:
-            item["id"] = hashlib.sha256(f"{item['kind']}:{item['source']}".encode()).hexdigest()[:16]
-        return found
+        return self.waiting(satellite, pinned, scope) + self._logged(services)
 
 
-def register(app: Flask, crew: Crew, scenes: SatelliteModel, ledger: Path) -> None:
-    alerts = Alerts(ledger.parent, ledger)
-
+def register(app: Flask, crew: Crew, scenes: SatelliteModel, alerts: Alerts, scope: Callable[[], str]) -> None:
     @app.get("/api/alerts")
     def show_alerts() -> Response:
-        items = alerts.feed(scenes.status(), crew.vision_agent(), scenes.config["hugging_face"])
+        items = alerts.feed(scenes.status(), crew.vision_agent(), scenes.config["hugging_face"], scope())
         return jsonify(checked(AlertFeed, {
             "alerts": items, "open": len(items), "needs_person": sum(item["needs_person"] for item in items)}))
 

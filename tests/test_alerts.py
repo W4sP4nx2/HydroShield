@@ -44,7 +44,7 @@ def test_feed_lists_cases_and_service_problems(make):
     client = make()
     items = feed(client)
     assert items["INTAKE-01"]["kind"] == "CASE_WAITING" and items["INTAKE-02"]["kind"] == "CASE_HELD"
-    assert {"satellite-model", "flood-model-api"} <= items.keys()
+    assert {"satellite-model", "camera-model"} <= items.keys()
     assert all({"id", "severity", "message", "created_at", "needs_person"} <= item.keys() for item in items.values())
 
 

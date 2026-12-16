@@ -46,16 +46,16 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
             headers["cookie"] = f"{AGENT_COOKIE}={session}"
         try:
             async with httpx.AsyncClient(transport=transport, timeout=90, trust_env=False) as client:
-                reply = await client.request(request.method, f"{base_url}{path}", content=bytes(body), headers=headers)
+                reply = await client.request(request.method, f"{base_url}{path}", params=request.query_params, content=bytes(body), headers=headers)
         except httpx.HTTPError:
             raise HTTPException(503, "The agent service is not running. Start the demo with scripts/run_demo.sh.") from None
-        kept = {name: reply.headers[name] for name in ("content-type", "set-cookie", "a2a-version")
+        kept = {name: reply.headers[name] for name in ("content-type", "content-disposition", "set-cookie", "a2a-version")
                 if name in reply.headers}
         return Response(reply.content, reply.status_code, headers={
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts", "contracts"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/{name}")
@@ -65,6 +65,14 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
     @router.get("/api/contracts/{name}")
     async def contract(name: Annotated[str, PathParameter(pattern=r"^[a-z-]{1,40}$")], request: Request) -> Response:
         return await forward(request, f"/api/contracts/{name}")
+
+    @router.get("/api/exports/{name}")
+    async def export(name: Literal["receipts", "handoffs", "verify"], request: Request) -> Response:
+        return await forward(request, f"/api/exports/{name}")
+
+    @router.post("/api/cards/ack")
+    async def card_seen(request: Request) -> Response:
+        return await forward(request, "/api/cards/ack")
 
     @router.post("/api/{name}")
     async def write(name: Literal["key", "review", "decision", "live-test", "review-focus", "satellite", "image-check"], request: Request) -> Response:
