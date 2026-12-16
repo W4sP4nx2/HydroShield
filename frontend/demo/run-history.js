@@ -5,8 +5,10 @@ window.HydroShieldRuns = (() => {
   const BLOCKS = {plan: 'Plan', evidence: 'Evidence', satellite: 'Satellite', vision: 'Vision', scenarios: 'Scenario search',
     brief: 'Brief', triage: 'Triage', lookup: 'Extra lookup', challenger: 'Challenger', citations: 'Citation check',
     review: 'Review coordinator', person: 'Person'};
-  const EFFORT = {RULES: 'Rules only', TRIAGE: 'One AI call', FULL: 'AI with second check'};
-  const TOOLS = {SEARCH_SCENARIOS: 'asked to search the scenarios', READ_HISTORY: 'asked for earlier decisions'};
+  const EFFORT = {RULES: 'Rules only', TRIAGE: 'One AI agent', FULL: 'AI with second check'};
+  const TOOLS = {get_case_facts: 'case facts', get_camera_status: 'camera status', get_satellite_result: 'satellite result',
+    search_scenarios: 'scenario search', get_recall_memory: 'earlier decisions', propose_action: 'propose a step',
+    raise_concern: 'answer the second check', SEARCH_SCENARIOS: 'scenario search', READ_HISTORY: 'earlier decisions'};
   const REASONS = {WRONG_STEP: 'Wrong next step', WRONG_FACT: 'Wrong fact', BAD_CITATION: 'Source does not support it',
     INCOMPLETE: 'Something is missing', HOLD_PROBLEM: 'Problem with the hold', UNCLEAR: 'Hard to understand', OTHER: 'Other'};
   const DECISIONS = {APPROVE: 'Approved', REJECT: 'Rejected'};
@@ -41,8 +43,14 @@ window.HydroShieldRuns = (() => {
     TIMEOUT: 'no answer in time', CONNECTION: 'provider not reached', BAD_ANSWER: 'answer discarded', TOKEN_LIMIT: 'token limit reached', OTHER: 'provider error'};
   const failed = ({category, provider_status}) => FAILURES[category] + (provider_status ? ` (status ${provider_status})` : '');
 
+  // Runs from before the agents had tools hold one `tool` at most.
+  const used = ({tools = [], tool}) => {
+    const names = [...new Set(tool ? [tool] : tools)].map((name) => TOOLS[name]);
+    return names.length > 0 && `tools: ${names.join(', ')}`;
+  };
+
   function step(item) {
-    const parts = [item.tool && TOOLS[item.tool], item.model && `${item.model}, ${item.cached ? 'earlier answer reused' : `${item.tokens ?? '?'} tokens`}`,
+    const parts = [used(item), item.model && `${item.model}, ${item.cached ? 'earlier answer reused' : `${item.tokens ?? '?'} tokens`}`,
       item.outcome === 'FAILED' && `did not finish${item.failure ? `: ${failed(item.failure)}` : ''}`, item.outcome === 'TIMED_OUT' && 'timed out', `${item.latency_ms} ms`].filter(Boolean);
     const next = item.hands_to.map((name) => BLOCKS[name]).join(', ');
     return make('li', {}, make('b', {textContent: BLOCKS[item.block]}), ` ${parts.join(', ')}. Hands to: ${next}.`);

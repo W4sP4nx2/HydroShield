@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 
+from .cache import ToolCache
 from .contracts import checked
 from .knowledge import Knowledge, KnowledgeUnavailable
 from .run_contracts import AgentNote, ArchiveQuery, Passage, RecallQuery, TierUse
@@ -32,8 +33,8 @@ def _page(tier: str, items: Sequence[tuple[str, object]]) -> tuple[list, dict]:
 
 
 class CaseMemory:
-    def __init__(self, store: RecordLog, knowledge: Knowledge, scope: str) -> None:
-        self._store, self._knowledge, self._scope = store, knowledge, scope
+    def __init__(self, store: RecordLog, knowledge: Knowledge, scope: str, cache: ToolCache | None = None) -> None:
+        self._store, self._knowledge, self._scope, self._cache = store, knowledge, scope, cache or ToolCache()
 
     def _bodies(self, kind: str, case_id: str) -> list[dict]:
         rows = (json.loads(row.body) for row in self._store.rows(kind, self._scope))
@@ -62,7 +63,8 @@ class CaseMemory:
         """Search the scenarios. Each section gets an ID (K1, K2) that a claim can cite."""
         query = {"limit": 2, **checked(ArchiveQuery, query)}
         try:
-            found = self._knowledge.search(query["text"], query["limit"])
+            found = self._cache.remember("scenarios", json.dumps([query["text"], query["limit"]]),
+                                         lambda: self._knowledge.search(query["text"], query["limit"]))
         except KnowledgeUnavailable:
             found = []
         items = [checked(Passage, {name: item[name] for name in ("source", "heading", "text")}) for item in found]

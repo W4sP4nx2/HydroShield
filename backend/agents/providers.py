@@ -44,13 +44,18 @@ class Providers:
     def choose(self, key: str, *, reuse: bool = False, **request: object) -> tuple[dict, dict]:
         """Ask the model. With `reuse`, the same request with the same key within 10 minutes gets the same answer."""
         client = self._for(key)
-        if not reuse:
-            return client.choose(key, **request)
-        name = (self._tag(key), self._tag(json.dumps([client.model, request], sort_keys=True)))
+        return self._reused(client, "choose", key, request) if reuse else client.choose(key, **request)
+
+    def turn(self, key: str, **request: object) -> tuple[dict, dict]:
+        """One step of an agent: the model must call at least one of the offered tools. Repeats are reused, as in `choose`."""
+        return self._reused(self._for(key), "turn", key, request)
+
+    def _reused(self, client: openrouter.OpenRouter | gemini.Gemini, method: str, key: str, request: dict) -> tuple[dict, dict]:
+        name = (self._tag(key), self._tag(json.dumps([client.model, method, request], sort_keys=True)))
         if (saved := self._answers.get(name)) is not None:
             answer, usage = json.loads(saved)
             return answer, {**usage, "tokens": 0, "cost_usd": 0.0, "latency_ms": 0, "cached": True}
-        answer, usage = client.choose(key, **request)
+        answer, usage = getattr(client, method)(key, **request)
         saved = json.dumps([answer, usage])
         self._answers.put(name, saved, len(saved))
         return answer, usage

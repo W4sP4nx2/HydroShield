@@ -12,6 +12,7 @@ from onnx import TensorProto, helper
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
 from backend.agents.satellite import CONFIG, SatelliteModel  # noqa: E402
+from tests.agent_mocks import openrouter_tools  # noqa: E402
 
 
 @pytest.fixture
@@ -57,18 +58,17 @@ def test_scene_review_always_stays_on_hold_and_hides_the_expert_label(package):
     def provider(request):
         if request.url.path.endswith("/key"):
             return httpx.Response(200, json={})
-        seen.append(json.loads(request.content)["messages"][1]["content"])
-        concern = "concerns" in json.loads(seen[-1])
-        answer = {"cited_fact_ids": ["M4"], **({"concern": "NONE"} if concern else {
-            "action": "SEND_TO_SATELLITE_ANALYST", "question_scope": "NO_QUESTION"})}
-        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+        seen.append(request.content.decode())
+        return httpx.Response(200, json=openrouter_tools(json.loads(request.content), lambda final: {
+            "cited_fact_ids": ["M4"], **({"concern": "NONE"} if final["name"] == "raise_concern" else {
+                "action": "SEND_TO_SATELLITE_ANALYST", "question_scope": "NO_QUESTION"})}))
 
     browser = client(package, httpx.MockTransport(provider))
     browser.post("/api/key", json={"key": "sk-or-v1-" + "a" * 32})
     result = browser.post("/api/review", json={"case_id": "SAT-01"}).json
     assert (result["mode"], result["hold"], result["action"]) == ("AI_ASSISTED", True, "SEND_TO_SATELLITE_ANALYST")
     assert "expert" not in "".join(seen).lower()
-    assert all(not json.loads(item).get("scenarios") for item in seen)
+    assert "get_satellite_result" in seen[0] and "search_scenarios" not in "".join(seen)
 
 
 def test_a_scene_review_cannot_look_up_its_own_score(package):
@@ -78,15 +78,15 @@ def test_a_scene_review_cannot_look_up_its_own_score(package):
         if request.url.path.endswith("/key"):
             return httpx.Response(200, json={})
         seen.append(request.content.decode())
-        answer = {"action": "SEND_TO_SATELLITE_ANALYST", "cited_fact_ids": ["M4"], "question_scope": "NO_QUESTION", "reasons": [],
-                  "next": "SEARCH_SCENARIOS", "search_text": "SAT-01 expert label score"}
-        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+        call = {"id": "x", "type": "function", "function": {
+            "name": "search_scenarios", "arguments": '{"query": "SAT-01 expert label score"}'}}
+        return httpx.Response(200, json={"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [call]}}]})
 
     browser = client(package, httpx.MockTransport(provider))
     browser.post("/api/key", json={"key": "sk-or-v1-" + "b" * 32})
     result = browser.post("/api/review", json={"case_id": "SAT-01"}).json
-    assert (result["mode"], result["hold"]) == ("RULES_FALLBACK", True) and "SEARCH_SCENARIOS" not in "".join(seen)
-    assert "expert" not in "".join(seen).lower()
+    assert (result["mode"], result["hold"]) == ("RULES_FALLBACK", True)
+    assert "not a valid tool" in seen[-1] and "expert label score" not in "".join(seen).replace("SAT-01 expert label score", "")
 
 
 def test_a2a_satellite_agent(package):

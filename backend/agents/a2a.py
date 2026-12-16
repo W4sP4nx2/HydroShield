@@ -11,9 +11,10 @@ from pydantic import ValidationError
 from hydroshield.agent_card import checked_card
 
 from .contracts import AGENTS, CONTRACTS, REPLIES, AgentRequest, checked, describe, read
-from .crew import Crew, evidence_agent
+from .crew import AgentInputError, Crew, evidence_agent
 from .http_input import RequestError, read_body
 from .scopes import limits, reads_and_returns
+from .tool_agents import Desk
 
 
 def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Callable[[], None],
@@ -71,9 +72,12 @@ def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Calla
             if agent == "challenger" and task.action is None:
                 raise RequestError(400, "Name the action to check.")
             spend()
-            choice, usage = (crew.triage_agent(key(), evidence, question) if agent == "triage"
-                             else crew.challenger_agent(key(), evidence, task.action.value))
-            answer = {**choice.model_dump(mode="json"), "usage": usage}
+            if agent == "challenger" and task.action.value not in evidence["allowed_actions"]:
+                raise AgentInputError("That action is not permitted for this case.")
+            desk = Desk(evidence)  # An outside caller gets the case tools only: no memory and no scenarios.
+            choice = (crew.ai.triage(key(), desk, question) if agent == "triage"
+                      else crew.ai.challenge(key(), desk, task.action.value))
+            answer = {**choice.model_dump(mode="json"), "usage": desk.usage()}
         reply = jsonify({"message": {
             "messageId": uuid4().hex, "contextId": uuid4().hex, "role": "ROLE_AGENT",
             "parts": [{"data": checked(REPLIES[agent], answer), "mediaType": "application/json"}],

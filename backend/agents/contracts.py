@@ -52,8 +52,8 @@ AGENTS = {
 HOLD_ACTIONS = {"CHECK_SENSOR_FEED", "SEND_TO_SATELLITE_ANALYST"}  # These steps always keep the hold.
 
 
-# What the triage agent may do next. Code decides which of these it is offered.
-NextMove = Literal["FINISH", "SECOND_CHECK", "SEARCH_SCENARIOS", "READ_HISTORY"]
+# What the triage agent may ask for next.
+NextMove = Literal["FINISH", "SECOND_CHECK"]
 
 
 def _enum(name: str, values) -> type[StrEnum]:
@@ -185,13 +185,6 @@ class TriageHandoff(Contract):
     question_scope: Scope
     reasons: list[Reason] = Field(default_factory=list, max_length=6)
     next: NextMove = "FINISH"
-    search_text: str = Field(default="", max_length=200)  # Used only as a scenario search.
-
-    @model_validator(mode="after")
-    def one_request(self):
-        if (self.next == "SEARCH_SCENARIOS") != bool(self.search_text.strip()):
-            raise ValueError("Only a scenario search has search text, and it needs some.")
-        return self
 
 
 class ChallengeHandoff(Contract):

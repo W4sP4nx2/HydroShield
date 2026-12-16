@@ -54,6 +54,13 @@ def parse_object(reply: httpx.Response, name: str) -> dict[str, Any]:
     return payload
 
 
+def tool_call(call_id: object, name: object, args: object) -> dict:
+    """The neutral form of a tool call. A malformed one stops the run."""
+    if not (isinstance(call_id, str) and call_id and isinstance(name, str) and isinstance(args, dict)):
+        raise ValueError
+    return {"id": call_id, "name": name, "args": args}
+
+
 class OpenRouter:
     name = "OpenRouter"
 
@@ -103,10 +110,7 @@ class OpenRouter:
                 "type": "json_schema",
                 "json_schema": {"name": "hydroshield_choice", "strict": True, "schema": schema},
             },
-            "provider": {
-                "only": [self.provider], "allow_fallbacks": False,
-                "require_parameters": True, "zdr": True, "data_collection": "deny",
-            },
+            "provider": self._routing(),
         })
         try:
             choice = payload["choices"][0]
@@ -117,9 +121,39 @@ class OpenRouter:
                 raise ValueError
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
+        return answer, self._usage(payload, started)
+
+    def turn(self, key: str, *, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> tuple[dict, dict]:
+        """One agent step. The model has to call at least one of the offered tools."""
+        sent = [{"role": "system", "content": system}]
+        for item in messages:
+            sent.append(item["raw"] if item["role"] == "assistant"
+                        else {"role": "tool", "tool_call_id": item["id"], "content": item["text"]} if item["role"] == "tool"
+                        else {"role": "user", "content": item["text"]})
+        started = perf_counter()
+        payload = self._send("POST", "/chat/completions", key, {
+            "model": self.model, "temperature": 0, "max_tokens": max_tokens, "messages": sent,
+            "tools": [{"type": "function", "function": tool} for tool in tools], "tool_choice": "required",
+            "provider": self._routing(),
+        })
+        try:
+            choice = payload["choices"][0]
+            if choice["finish_reason"] not in ("tool_calls", "stop"):
+                raise ValueError
+            asked = choice["message"]["tool_calls"]
+            calls = [tool_call(item["id"], item["function"]["name"], json.loads(item["function"]["arguments"] or "{}")) for item in asked]
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
+        raw = {"role": "assistant", "content": None, "tool_calls": asked}
+        return {"calls": calls, "raw": raw}, self._usage(payload, started)
+
+    def _routing(self) -> dict:
+        return {"only": [self.provider], "allow_fallbacks": False, "require_parameters": True, "zdr": True, "data_collection": "deny"}
+
+    def _usage(self, payload: dict, started: float) -> dict:
         usage = payload.get("usage")
         usage = usage if isinstance(usage, dict) else {}
-        return answer, {
+        return {
             "provider": self.name, "model": str(payload.get("model") or self.model),
             "tokens": usage.get("total_tokens"),
             "cost_usd": usage.get("cost"),

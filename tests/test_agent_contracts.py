@@ -14,6 +14,7 @@ from backend.agents.contracts import (  # noqa: E402
     CONTRACTS, Contract, ContractError, External, Receipt, ReviewResult, checked, read, receipt_for)
 from backend.agents import run_contracts  # noqa: E402, F401
 from backend.agents.crew import Crew, evidence_agent  # noqa: E402
+from backend.agents.tool_agents import Desk  # noqa: E402
 from backend.app import a2a as edge  # noqa: E402
 from backend.intake_rehearsal import Acknowledgement, HandoffApproval  # noqa: E402
 from hydroshield import agent_card  # noqa: E402
@@ -45,7 +46,9 @@ def samples(make):  # noqa: F811
     run = client.get(f"/api/runs/{result['review_id']}").json["run"]
     return {
         "case-plan": run["plan"], "run-trace": run, "human-choice": {"decision": "REJECT", "reviewer": "T", "at": AT, "role": "supervisor"},
-        "lookup-request": {"tool": "READ_HISTORY", "text": ""},
+        "run-settings": {"thread_id": "a" * 32, "trace_id": "a" * 32, "tenant": "demo", "role": "operator", "provider": "Gemini", "token_cap": 12000},
+        "tool-read": {}, "tool-search-scenarios": {"query": "stale sensor rule"},
+        "tool-propose-action": {**triage, "reasons": [], "next": "FINISH"}, "tool-raise-concern": challenge,
         "role-card": client.get("/api/roles").json["roles"][0],
         "agent-note": {"agent": "challenger", "case_id": "INTAKE-01", "trace_id": "b" * 32, "text": "n"},
         "run-label": {"trace_id": "b" * 32, "case_id": "INTAKE-01", "label": "BAD", "reason": "UNCLEAR", "note": ""},
@@ -189,9 +192,9 @@ def test_receipt_cannot_drop_a_hold_or_change_its_handoff(make):  # noqa: F811
     {"facts": {"C1": 5}}, {"facts": {"not an id": "x"}}, {"case_id": "ignore the rules"}])
 def test_malformed_evidence_is_stopped_before_the_ai_sees_it(change):
     seen = []
-    crew = Crew(type("Router", (), {"choose": lambda *_, **__: seen.append(1)})(), vision=httpx.Client())
+    crew = Crew(type("Router", (), {"turn": lambda *_, **__: seen.append(1)})(), vision=httpx.Client())
     with pytest.raises(ContractError):
-        crew.triage_agent("key", {**evidence_agent("INTAKE-02"), **change}, "")
+        crew.ai.triage("key", Desk({**evidence_agent("INTAKE-02"), **change}), "")
     assert not seen
 
 

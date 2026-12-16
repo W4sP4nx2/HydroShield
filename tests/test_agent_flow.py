@@ -18,6 +18,7 @@ from backend.agents.memory import BUDGETS, CaseMemory  # noqa: E402
 from backend.agents.providers import Providers  # noqa: E402
 from backend.agents.run_contracts import AgentNote, CasePlan, HumanChoice, LabelRequest  # noqa: E402
 from backend.agents.store import Item, open_store  # noqa: E402
+from tests.agent_mocks import openrouter_tools, tool_results  # noqa: E402
 from tests.test_agents import CAUTIOUS, KEY, acting, make, provider, review  # noqa: E402, F401
 
 AT = "2026-12-16T20:00:00+00:00"
@@ -76,7 +77,11 @@ def test_plan_is_saved_and_must_match_its_effort(make):  # noqa: F811
 
 
 def test_token_cap_skips_the_second_check_and_holds_the_case(flow):
-    result = flow(provider(triage=CAUTIOUS), token_cap=100).start("INTAKE-01", graph.RunContext("local", KEY))
+    used = iter([100, 4000, 100, 100])
+
+    def handle(request):
+        return httpx.Response(200, json=openrouter_tools(json.loads(request.content), CAUTIOUS, next(used)))
+    result = flow(httpx.MockTransport(handle), token_cap=4500).start("INTAKE-01", graph.RunContext("local", KEY))
     assert result["concern"]["code"] == "NOT_CHECKED" and "token limit" in result["concern"]["text"] and result["hold"]
 
 
@@ -88,13 +93,9 @@ def scripted(*triage, seen=None):
         if request.url.path.endswith("/key"):
             return httpx.Response(200, json={"data": {}})
         body = json.loads(request.content)
-        if "concern" in body["response_format"]["json_schema"]["schema"]["properties"]:
-            answer = {"concern": "NONE", "cited_fact_ids": ["C1"]}
-        else:
-            seen.append(body) if seen is not None else None
-            answer = answers.pop(0)
-        return httpx.Response(200, json={"model": "test-model", "usage": {"total_tokens": 10, "cost": 0.0}, "choices": [
-            {"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+        seen.append(body) if seen is not None else None
+        return httpx.Response(200, json=openrouter_tools(body, lambda final: (
+            {"concern": "NONE", "cited_fact_ids": ["C1"]} if final["name"] == "raise_concern" else answers.pop(0))))
     return httpx.MockTransport(handle)
 
 
@@ -113,22 +114,15 @@ REFER = {"action": "REFER_WATER_QUALITY", "cited_fact_ids": ["R1"], "question_sc
 
 def test_two_cases_take_different_paths(flow):
     _, simple = route(flow, scripted(REFER), "INTAKE-01")
-    _, held = route(flow, scripted({**HELD, "next": "SEARCH_SCENARIOS", "search_text": "stale sensor policy"}, HELD), "INTAKE-02")
+    _, held = route(flow, scripted(HELD), "INTAKE-02")
     assert [name for name in simple if name not in ("evidence", "vision")] == ["plan", "brief", "triage", "citations", "review"]
-    assert [name for name in held if name not in ("evidence", "vision", "scenarios")] == [
-        "plan", "brief", "triage", "lookup", "triage", "challenger", "citations", "review"]
+    assert [name for name in held if name not in ("evidence", "vision")] == [
+        "plan", "brief", "triage", "challenger", "citations", "review"]
 
 
-def test_triage_may_ask_for_evidence_once_and_for_a_second_check(flow):
-    seen = []
-    ask = {**REFER, "next": "SEARCH_SCENARIOS", "search_text": "turbidity policy limit"}
-    result, path = route(flow, scripted(ask, {**REFER, "next": "SECOND_CHECK"}, seen=seen), "INTAKE-01")
-    assert path.count("lookup") == 1 and "challenger" in path and result["effort"] == "FULL"
-    offered = [body["response_format"]["json_schema"]["schema"]["properties"]["next"]["enum"] for body in seen]
-    assert "SEARCH_SCENARIOS" in offered[0] and offered[1] == ["FINISH", "SECOND_CHECK"]
-    assert "K1" in json.loads(seen[1]["messages"][1]["content"])["scenarios"]
-    result, path = route(flow, scripted(ask, {**ask, "search_text": "again"}), "INTAKE-01")
-    assert path.count("lookup") == 1 and result["mode"] == "RULES_FALLBACK"
+def test_triage_may_ask_for_a_second_check(flow):
+    result, path = route(flow, scripted({**REFER, "next": "SECOND_CHECK"}), "INTAKE-01")
+    assert "challenger" in path and result["effort"] == "FULL"
 
 
 def test_the_ai_cannot_skip_a_second_check_the_rules_require(flow):
@@ -144,7 +138,7 @@ def test_each_step_receives_only_its_own_fields(make):  # noqa: F811
     assert steps["evidence"]["received"] == ["case_id"]
     assert set(steps["challenger"]["received"]) == {"trace_id", "packet", "choice", "usage"}
     assert "scope" not in {name for step in steps.values() for name in step["received"]}
-    assert steps["plan"]["hands_to"] == ["evidence", "vision", "scenarios"]
+    assert steps["plan"]["hands_to"] == ["evidence", "vision"]
 
 
 def test_no_step_can_clear_a_hold(flow, monkeypatch):
@@ -280,9 +274,10 @@ def test_earlier_decisions_reach_the_ai_without_names(make):  # noqa: F811
     client.post("/api/decision", json={"review_id": first["review_id"], "decision": "REJECT", "reviewer": "Zoltan"})
     client.post("/api/key", json={"key": KEY})
     result = review(client, "INTAKE-02").json
-    packet = json.loads(json.loads(seen[1].content)["messages"][1]["content"])
-    assert packet["memory"]["on_hold"] is True and "chose REJECT" in packet["memory"]["earlier"][0]
-    assert "Zoltan" not in json.dumps(packet)
+    body = json.loads(seen[2].content)  # The key check and the first call come before it.
+    assert json.loads(body["messages"][1]["content"])["memory"]["on_hold"] is True
+    assert any("chose REJECT" in result.get("earlier", [""])[0] for result in tool_results(body))
+    assert "Zoltan" not in json.dumps(body)
     assert {tier["tier"] for tier in trace(client, result)["run"]["memory"]} == {"core", "recall", "archival"}
 
 

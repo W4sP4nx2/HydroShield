@@ -9,6 +9,7 @@ pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
 from backend.agents.gemini import explain  # noqa: E402
 from backend.agents.providers import Providers  # noqa: E402
+from tests.agent_mocks import tool_reply  # noqa: E402
 from tests.test_agents import acting  # noqa: E402
 
 GEMINI_KEY, ROUTER_KEY = "AQ." + "b" * 40, "sk-or-v1-" + "a" * 32
@@ -36,9 +37,15 @@ def google(triage=TRIAGE, *, status="completed", code=200, seen=None, image=None
             return httpx.Response(code, json={"error": {"message": "secret provider text"}})
         if request.method == "GET":
             return httpx.Response(200, json={"name": "models/test"})
-        fields = json.loads(request.content)["response_format"]["schema"]["properties"]
-        answer = ({"concern": "NONE", "cited_fact_ids": ["C1"]} if "concern" in fields else
-                  {"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"} if "citations" in fields else
+        body = json.loads(request.content)
+        if "tools" in body:
+            calls = tool_reply(body["tools"], lambda final: {"concern": "NONE", "cited_fact_ids": ["C1"]} if final["name"] == "raise_concern" else triage)
+            return httpx.Response(200, json={
+                "model": "gemini-test", "status": "requires_action" if status == "completed" else status, "usage": {"total_tokens": 12},
+                "steps": [{"type": "thought", "signature": "s"}, *({"type": "function_call", "id": f"c{len(body['input'])}{number}", "name": name, "arguments": args}
+                                                 for number, (name, args) in enumerate(calls))]})
+        fields = body["response_format"]["schema"]["properties"]
+        answer = ({"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"} if "citations" in fields else
                   (image or {"water": "SOME", "view": "CLEAR"}) if "water" in fields else
                   {name: spec["enum"][0] for name, spec in fields.items()} if "lead" in fields or "focus" in fields else triage)
         return httpx.Response(200, json={
@@ -71,7 +78,12 @@ def test_gemini_runs_both_agents_and_the_hold_stays(make):
     assert [item["provider"] for item in result["usage"]] == ["Gemini", "Gemini"]
     assert {request.url.host for request in seen} == {"generativelanguage.googleapis.com"}
     body = json.loads(seen[-1].content)
-    assert body["store"] is False and "tools" not in body
+    assert body["store"] is False and body["generation_config"]["tool_choice"] == "any"
+    # Google's own steps go back unchanged, followed by one result for each call.
+    assert {"type": "thought", "signature": "s"} in body["input"]
+    asked = {step["id"] for step in body["input"] if step["type"] == "function_call"}
+    assert asked and asked == {step["call_id"] for step in body["input"] if step["type"] == "function_result"}
+    assert "additionalProperties" not in json.dumps(body["tools"]) and "$ref" not in json.dumps(body["tools"])
     assert all(request.headers["x-goog-api-key"] == GEMINI_KEY and "key=" not in str(request.url) for request in seen)
 
 

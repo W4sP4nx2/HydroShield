@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from threading import Lock
 from time import monotonic
 from typing import Any
+
+from langgraph.cache.base import BaseCache, FullKey, Namespace
 
 
 class BoundedCache:
@@ -54,3 +56,42 @@ class BoundedCache:
         with self._lock:
             self._expire()
             return len(self._items)
+
+
+class ToolCache(BaseCache):
+    """LangGraph's cache interface with a size limit. Its own in-memory cache has none."""
+
+    def __init__(self, items: int = 64, max_bytes: int = 1_000_000, seconds: int = 600) -> None:
+        super().__init__()
+        self._kept = BoundedCache(items, max_bytes, seconds)
+
+    def get(self, keys: Sequence[FullKey]) -> dict[FullKey, Any]:
+        found = {key: self._kept.get(key) for key in keys}
+        return {key: self.serde.loads_typed(value) for key, value in found.items() if value is not None}
+
+    def set(self, pairs: Mapping[FullKey, tuple[Any, int | None]]) -> None:
+        for key, (value, _) in pairs.items():  # One lifetime for every item.
+            kind, data = self.serde.dumps_typed(value)
+            self._kept.put(key, (kind, data), len(data))
+
+    def clear(self, namespaces: Sequence[Namespace] | None = None) -> None:
+        self._kept.drop(lambda key: namespaces is None or key[0] in namespaces)
+
+    async def aget(self, keys: Sequence[FullKey]) -> dict[FullKey, Any]:
+        return self.get(keys)
+
+    async def aset(self, pairs: Mapping[FullKey, tuple[Any, int | None]]) -> None:
+        self.set(pairs)
+
+    async def aclear(self, namespaces: Sequence[Namespace] | None = None) -> None:
+        self.clear(namespaces)
+
+    def remember(self, namespace: str, key: str, work: Callable[[], Any], keep: Callable[[Any], bool] = lambda value: True) -> Any:
+        """Run `work` once for the same key. Only for tools whose answer depends on the key alone."""
+        name = ((namespace,), key)
+        if name in (found := self.get([name])):
+            return found[name]
+        value = work()
+        if keep(value):
+            self.set({name: (value, None)})
+        return value

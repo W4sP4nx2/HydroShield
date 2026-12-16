@@ -13,14 +13,14 @@ from typing import Any
 
 import httpx
 
-from .openrouter import ProviderError, parse_object
+from .openrouter import ProviderError, parse_object, tool_call
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 LOG = logging.getLogger("hydroshield.agents")
 API_REVISION = "2026-05-20"
 KEY_FORMAT = re.compile(r"AIza[A-Za-z0-9_-]{30,60}|AQ\.[A-Za-z0-9_.-]{20,200}")
 MIN_OUTPUT = 4096  # Thinking tokens may count against the limit, so leave room for a short JSON answer.
-BUDGET_SECONDS = 25  # One review makes two calls, and the hosted function stops at 60 seconds.
+BUDGET_SECONDS = 25  # For one call. The review starts no new call after 30 seconds, and the hosted function stops at 60.
 MAX_WAIT, TRIES = 5, 2
 RETRY = re.compile(r'"retrydelay": "(\d+)(?:\.\d+)?s"')
 
@@ -61,6 +61,19 @@ def explain(reply: httpx.Response) -> tuple[str, str, int | None]:
     if code == 503:
         return "MODEL_OVERLOADED", "Google's Gemini models are overloaded right now. Your key is fine. Try again in a few minutes.", wait
     return f"HTTP_{code}", f"Gemini returned an error (HTTP {code}). Try again later.", wait
+
+
+SCHEMA_WORDS = {"type", "properties", "required", "items", "enum", "description"}
+
+
+def simple_schema(schema: dict) -> dict:
+    """Gemini reads part of JSON Schema. The full limits are checked again when the tool runs."""
+    kept = {name: value for name, value in schema.items() if name in SCHEMA_WORDS}
+    if "properties" in kept:
+        kept["properties"] = {name: simple_schema(value) for name, value in kept["properties"].items()}
+    if "items" in kept:
+        kept["items"] = simple_schema(kept["items"])
+    return kept
 
 
 class Gemini:
@@ -132,8 +145,37 @@ class Gemini:
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
+        return answer, self._usage(payload, started)
+
+    def turn(self, key: str, *, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> tuple[dict, dict]:
+        """One agent step. The model has to call at least one of the offered tools. Nothing is stored at Google."""
+        sent = []
+        for item in messages:
+            if item["role"] == "assistant":
+                sent += item["raw"]  # Google wants its own steps back exactly as it sent them.
+            elif item["role"] == "tool":
+                sent.append({"type": "function_result", "name": item["name"], "call_id": item["id"],
+                             "result": [{"type": "text", "text": item["text"]}]})
+            else:
+                sent.append({"type": "user_input", "content": [{"type": "text", "text": item["text"]}]})
+        started = perf_counter()
+        payload = self._send("POST", "/interactions", key, {
+            "store": False, "system_instruction": system, "input": sent,
+            "tools": [{"type": "function", "name": tool["name"], "description": tool["description"],
+                       "parameters": simple_schema(tool["parameters"])} for tool in tools],
+            "generation_config": {"thinking_level": "low", "max_output_tokens": max(MIN_OUTPUT, max_tokens), "tool_choice": "any"},
+        })
+        try:
+            if payload["status"] not in ("completed", "requires_action"):
+                raise ValueError
+            calls = [tool_call(step["id"], step["name"], step["arguments"]) for step in payload["steps"] if step["type"] == "function_call"]
+        except (KeyError, TypeError, ValueError):
+            raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
+        return {"calls": calls, "raw": payload["steps"]}, self._usage(payload, started)
+
+    def _usage(self, payload: dict, started: float) -> dict:
         usage = payload.get("usage")
-        return answer, {
+        return {
             "provider": self.name, "model": str(payload.get("model") or self.model),
             "tokens": usage.get("total_tokens") if isinstance(usage, dict) else None,
             "cost_usd": None, "latency_ms": round((perf_counter() - started) * 1000),

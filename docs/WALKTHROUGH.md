@@ -8,13 +8,15 @@ To check every step automatically, run `.venv/bin/python scripts/walkthrough_tes
 
 Select your role at the top right. You start as **Everyone**, who can only look.
 
-| Role | What it adds |
-| --- | --- |
-| Everyone | Looks around and asks Hydro |
-| Energy and control | Sees sensor-feed cards and plant alarms, read-only. Can use MCP tools. Controls nothing |
-| Operator | Acknowledges intake cases. Labels runs. Can use MCP tools |
-| Water-quality analyst | Labels runs. Can use MCP tools |
-| Supervisor | Refers, approves and rejects. Labels runs, exports records and can use MCP tools |
+| Role | What it sees first | What it can do |
+| --- | --- | --- |
+| Everyone | All open cards | Look, run a review and ask Hydro |
+| Energy and control | Sensor-feed cards, read-only | The same, plus MCP tools. Controls nothing |
+| Operator | Cards for the intake cases | Acknowledge a case, label runs, use MCP tools |
+| Water-quality analyst | Cards for satellite holds and challenger concerns | Label runs, use MCP tools |
+| Supervisor | Cards that need a decision | Refer, approve, reject, label runs, export records, use MCP tools |
+
+Every role can start a review, and INTAKE-02 stays on hold for all of them. The agents get the history tool for every role except Everyone.
 
 The bell, the buttons and Hydro's questions follow your role. No role can release a hold. You pick the role yourself, so it is not security until HydroShield has user accounts. The full table is under **Technical settings**.
 
@@ -59,6 +61,10 @@ On your computer, an app such as Claude Desktop can read cases and run a review 
 1. As an operator, analyst or supervisor, under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
 2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 20 cases without AI. Add `--live` to use your own key and an AI judge.
 
+## 10. Check that tenants stay apart
+
+A tenant is one organisation. The demo uses `demo`. Set `HYDROSHIELD_TENANT` to another name and start again, on the same database. The new tenant sees no runs, decisions or receipts from the first one, and can't open them by ID. The automatic walkthrough does this for you with a second copy.
+
 ## How a case is decided
 
 Under **Agentic actions**, select **Run all four cases**. Open a case under **How a case is decided** to see each step.
@@ -68,8 +74,8 @@ Under **Agentic actions**, select **Run all four cases**. Open a case under **Ho
 | Evidence agent | Readings, sensor health and lab result | Fixed intake rule | Qualify the case or hold it |
 | Vision agent | Camera model status, from Railway on the public site | No image is read for these cases | Report the status only |
 | Satellite agent (SAT cases) | One public satellite image | SegFormer + LoRA and a water index, research only | Show two water maps. The case stays on hold |
-| Triage agent | The checked facts | Your OpenRouter or Gemini model, or fixed rules without a key | Pick one permitted step. Ask once for a scenario or past runs, or ask for a second check |
-| Challenger agent | The same facts and the suggested step | The same provider. Skipped without a key, and for a simple case | Add a hold. It can never remove one |
+| Triage agent | What its [tools](#which-case-uses-which-tools) return | Your OpenRouter or Gemini model, or fixed rules without a key | Propose one permitted step, or ask for a second check |
+| Challenger agent | What its own tools return, and the suggested step | The same provider. Skipped without a key, and for a simple case | Add a hold. It can never remove one |
 | Citation check | Every claim and the source it names | Fixed check | Drop a claim that its source doesn't support |
 | Hydro chat | The demo scenarios | Scenario search, plus your AI model with a key | Explain a case or policy. It does not feed the decision |
 | Person | The suggested step, the facts and any hold | Human judgement | Approve or reject, which writes the receipt |
@@ -95,14 +101,14 @@ The path depends on the case. With a key, these two cases go different ways:
 | | INTAKE-01 | INTAKE-02 |
 | --- | --- | --- |
 | What the facts show | Both readings are valid and above the limit | One reading is missing and the sensor is stale |
-| Effort | One AI call | Two AI calls, because the case is on hold |
+| Effort | One AI agent | Two AI agents, because the case is on hold |
 | Path | Plan, evidence and camera status, triage, citation check, person | The same, with the challenger after triage |
-| If triage is unsure | It can ask for a second check, a scenario or past runs | It can ask for a scenario or past runs |
+| If triage is unsure | It can ask for a second check | The second check always runs |
 | Suggested step | Refer to the water-quality analyst | Check the sensor feed. The hold stays |
 
-Without a key, both use the fixed rules and no AI. A satellite case runs the satellite agent instead of the evidence and camera agents. It never gets the scenarios, because they say how the model scored against the expert label.
+Without a key, both use the fixed rules and no AI. A satellite case runs the satellite agent instead of the evidence and camera agents.
 
-The code sets the limits, not the AI. It offers only permitted steps, allows one extra lookup and stops AI calls at 8,000 tokens for each run. All numbers come from code. An agent can quote a number from a fact, and the citation check drops a claim with any other number.
+The code sets the limits, not the AI. It offers only permitted steps, and stops AI calls at 12,000 tokens or 30 seconds for each run. All numbers come from code. An agent can quote a number from a fact, and the citation check drops a claim with any other number.
 
 ## Where each feature lives
 
@@ -116,6 +122,7 @@ Each feature has one place on the dashboard.
 | Review one case | Agentic actions | `POST /agents/api/review` | `backend/agents/crew.py` |
 | Satellite maps | Agentic actions, with a SAT case | `POST /agents/api/satellite` | `backend/agents/satellite.py`, `earth_engine.py` |
 | Review flow, plan and saved steps | Run history | `/agents/api/runs` | `backend/agents/flow.py`, `checkpoints.py` |
+| Agent tools | Run history, beside each step | None | `backend/agents/tool_agents.py` |
 | Agent memory | Run history, under Memory used | None | `backend/agents/memory.py` |
 | Citation check | Run history, under Claims | None | `backend/agents/citations.py` |
 | Labels and test cases | Run history | `/agents/api/runs/{trace_id}/label` | `backend/agents/runs.py`, `backend/evals/` |
@@ -134,12 +141,12 @@ Each feature has one place on the dashboard.
 ```mermaid
 flowchart LR
   accTitle: How a review moves between agents
-  accDescr: The plan sends the case to evidence and camera status in parallel, or to the satellite agent. The brief joins them. Triage may ask for one lookup or a second check by the challenger. The citation check and review follow, then the run stops until a person decides.
-  plan --> evidence & vision & scenarios --> brief
+  accDescr: The plan sends the case to evidence and camera status in parallel, or to the satellite agent. The brief joins them. Triage and challenger each call read tools before they answer. The citation check and review follow, then the run stops until a person decides.
+  plan --> evidence & vision --> brief
   plan --> satellite --> brief
   brief --> triage
   brief -->|rules only| review
-  triage <-->|once| lookup
+  triage <--> tools[read tools] <--> challenger
   triage -->|on hold, or asks| challenger --> citations
   triage --> citations --> review --> person
 ```
@@ -147,6 +154,40 @@ flowchart LR
 The review is a [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) graph with a typed Pydantic state. Each handoff is a `Command` that names the next step and carries a checked update. Each step sees only its own inputs: the challenger gets the suggested step but not triage's reasons. A step can write only the fields on its list. A hold can be added but never removed, not even by the person's step.
 
 The steps are saved as the run goes, so a stopped run continues from the last finished step. The run pauses at the person with LangGraph's `interrupt`. LangSmith tracing is turned off in code, so no case data goes there.
+
+Triage and challenger are agents made with [`create_agent`](https://docs.langchain.com/oss/python/langchain/agents), which replaced LangGraph's older `create_react_agent`. Each one calls tools in a loop and ends with its one final tool.
+
+| Part of LangGraph | What HydroShield keeps there |
+| --- | --- |
+| Config | Tenant, role, provider, effort, token limit and trace ID. Never a key |
+| Runtime context | The case, the tenant, the role and the memory that the tools read. Not saved |
+| Cache | Scenario searches and satellite results, for 10 minutes, with a size limit |
+| Checkpointer | The finished steps, in the record log's database |
+
+### Which case uses which tools
+
+The case type sets the tools. An agent can't name another case, tenant or role, because no tool has a field for it.
+
+| Data in HydroShield-data | Case | Steps before triage | Read tools |
+| --- | --- | --- | --- |
+| Intake readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02 | Evidence, camera status | `get_case_facts`, `get_camera_status`, `search_scenarios`, `get_recall_memory` |
+| Sen1Floods11 scenes (public) | SAT-01, SAT-02 | Satellite | `get_case_facts`, `get_satellite_result`, `get_recall_memory` |
+| BATADAL replay of tank levels and pressures (public, simulated) | None | None | None. It has no water-quality readings, and its [main check](WATER_QUALITY_AND_LLM_MVP.md#scores-in-the-batadal-replay) found 0 of 5 attacks |
+
+A satellite case never gets the scenarios, because they say how the model scored against the expert label.
+
+```mermaid
+flowchart LR
+  accTitle: Tools for each kind of case
+  accDescr: An intake case gives both agents the case facts, camera status, scenario search and earlier decisions. A satellite case gives the case facts, satellite result and earlier decisions. Triage ends by proposing a permitted step. The challenger ends by raising a concern or none. Then a person decides.
+  intake[Intake case] --> r1[facts, camera status,<br/>scenarios, earlier decisions]
+  scene[Satellite scene] --> r2[facts, satellite result,<br/>earlier decisions]
+  r1 & r2 --> triage -->|propose_action| challenger -->|raise_concern| person
+```
+
+`propose_action` takes only a permitted step. `raise_concern` can add a hold. No tool releases a hold, approves or rejects. An agent can cite a fact only after a tool returned it. A wrong field, an unknown tool or too many calls ends the agent, and the fixed rules choose instead.
+
+An agent needs at least two AI calls: one to read and one to answer. A case on hold therefore uses four or more.
 
 ## What we took from the articles
 
@@ -157,8 +198,8 @@ The steps are saved as the run goes, so a stopped run continues from the last fi
 | Idea | In HydroShield |
 | --- | --- |
 | A lead agent saves its plan | The coordinator saves a typed plan before any other step. It is a fixed rule, not an AI |
-| Agents work in parallel | Evidence, camera status and scenarios are read together, each with a time limit |
-| Match effort to the task | Rules only, one AI call, or two. Each run has a token limit |
+| Agents work in parallel | Evidence and camera status are read together, each with a time limit. An agent can call several tools at once |
+| Match effort to the task | Rules only, one AI agent, or two. Each run has a token limit |
 | A separate citation step | A fixed check drops claims that their source doesn't support |
 | Clear jobs for each agent | Each agent card lists its purpose, inputs, outputs and limits |
 | Start testing with about 20 cases | 20 cases: 18 synthetic and 2 public satellite scenes |
@@ -177,9 +218,9 @@ We could read only the [course page](https://www.deeplearning.ai/courses/llms-as
 
 | Tier | What it holds | Limit (characters) |
 | --- | --- | --- |
-| Core | The case facts and permitted steps, always in the prompt | 6,000 |
-| Recall | Earlier runs of the same case, only when triage asks | 800 |
-| Archive | Demo scenarios, only when triage asks | 2,400 |
+| Core | The hold, the effort, open concerns and the case facts | 6,000 |
+| Recall | Earlier runs of the same case, only when an agent asks | 800 |
+| Archive | Demo scenarios, only when an agent asks | 2,400 |
 
 Agents can't edit holds, decisions or receipts. The trace shows how much of each tier was used. Not used: agents that rewrite their own core memory, because an agent could then change the facts it is judged on.
 

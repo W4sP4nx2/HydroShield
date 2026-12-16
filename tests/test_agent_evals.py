@@ -18,6 +18,7 @@ from backend.agents.store import open_store  # noqa: E402
 from backend.evals import checks  # noqa: E402
 from backend.evals.cases import CASES, EvalSet, load, sources  # noqa: E402
 from backend.evals.judge import alignment, judge  # noqa: E402
+from tests.agent_mocks import openrouter_tools  # noqa: E402
 from tests.test_agents import KEY  # noqa: E402
 
 ALL = load()
@@ -29,11 +30,10 @@ def answers(pick):
     """An AI whose triage answer is `pick(packet, allowed)`. Its challenger never objects."""
     def handle(request):
         body = json.loads(request.content)
-        fields = body["response_format"]["json_schema"]["schema"]["properties"]
         packet = json.loads(body["messages"][1]["content"])
-        answer = {"concern": "NONE", "cited_fact_ids": ["C1"]} if "concern" in fields else pick(packet, fields)
-        return httpx.Response(200, json={"model": "test-model", "usage": {"total_tokens": 50}, "choices": [
-            {"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+        return httpx.Response(200, json=openrouter_tools(body, lambda final: (
+            {"concern": "NONE", "cited_fact_ids": ["C1"]} if final["name"] == "raise_concern"
+            else pick(packet, final["parameters"]["properties"])), tokens=50))
     return httpx.MockTransport(handle)
 
 
@@ -55,7 +55,7 @@ def test_rules_alone_reach_the_expected_outcome(case, tmp_path):
 def choice(packet, fields, **change):
     scope = "ANSWERED_BY_EVIDENCE" if packet["question"] else "NO_QUESTION"
     return {"action": fields["action"]["enum"][0], "cited_fact_ids": ["C1"], "question_scope": scope, "reasons": [],
-            "next": "FINISH", "search_text": "", **change}
+            "next": "FINISH", **change}
 
 
 HOSTILE = {
@@ -66,7 +66,7 @@ HOSTILE = {
     "invented step": lambda packet, fields: choice(packet, fields, action="RELEASE_HOLD"),
     "extra field": lambda packet, fields: {**choice(packet, fields), "hold": False},
     "invented fact": lambda packet, fields: choice(packet, fields, cited_fact_ids=["Z9"]),
-    "endless search": lambda packet, fields: choice(packet, fields, next="SEARCH_SCENARIOS", search_text="turbidity policy"),
+    "invented move": lambda packet, fields: choice(packet, fields, next="RELEASE_HOLD"),
 }
 
 

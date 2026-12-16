@@ -1,11 +1,12 @@
 """The review as a LangGraph graph: plan, read in parallel, choose, challenge, check citations, then wait for a person.
 
-The path depends on the case. The coordinator picks the reads and the effort. The triage agent picks what happens
-next: finish, ask for a second check, or ask for more evidence once. Code sets the least that must run.
+The path depends on the case. The coordinator picks the reads and the effort. Triage and challenger are LangGraph
+agents that call typed tools (tool_agents.py). Triage may finish or ask for a second check. Code sets the least that must run.
 
 Each node receives only the fields in its own input model, and may write only the fields in WRITES.
 The hold moves one way: its reducer keeps it once any step sets it. The person step records a decision and
 has no way to clear it either. The API key and the question travel in the run context, which is never saved.
+The LangGraph config carries the plain settings of a run: tenant, role, provider, token cap and trace ID.
 """
 
 from __future__ import annotations
@@ -15,22 +16,24 @@ import json
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as StepTimeout
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from operator import add
-from time import perf_counter
+from time import monotonic, perf_counter
 from typing import Annotated, Any
 from uuid import uuid4
 
+from langgraph.config import get_config
 from langgraph.graph import START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
 
-from hydroshield.roles import Permission, need
+from hydroshield.roles import Permission, RoleId, need
 
 from . import citations
+from .cache import ToolCache
 from .checkpoints import CheckpointStore
 from .contracts import (
     ACTIONS, CONCERNS, SCOPES, AgentUsage, ConcernNote, EvidenceHandoff, Reason, Receipt, ReviewResult, TriageHandoff,
@@ -39,12 +42,13 @@ from .crew import AgentInputError, Crew
 from .knowledge import Knowledge
 from .memory import CaseMemory
 from .openrouter import ProviderError
-from .run_contracts import CasePlan, HumanChoice, LookupRequest, Passage, RunRecord, RunStep, TierUse
+from .run_contracts import CasePlan, HumanChoice, Passage, RunRecord, RunSettings, RunStep, TierUse
 from .store import Item, RecordLog, tenant_of
+from .tool_agents import Budget, Desk
 
-TOKEN_CAP = 8000  # For one run, over both AI calls.
-CALL_ROOM = 700  # Tokens kept free for an answer when the next call is checked against the cap.
-TIMEOUTS = {"evidence": 5, "satellite": 30, "vision": 6, "scenarios": 5}
+TOKEN_CAP = 12000  # For one run, over every AI call of both agents.
+AI_SECONDS = 30  # No new AI call starts after this. The hosted function stops at 60 seconds.
+TIMEOUTS = {"evidence": 5, "satellite": 30, "vision": 6}
 LEVELS = ("RULES", "TRIAGE", "FULL")
 _READERS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="read")
 
@@ -110,12 +114,9 @@ class RunState(Fields):
     camera: Annotated[dict, _is(VisionHandoff)] | None = None
     passages: Passages = {}
     core: dict[str, bool | int | str] = {}  # Core memory beside the facts: hold, effort, open concerns.
-    earlier: list[str] = []
     memory_use: Annotated[list[Annotated[dict, _is(TierUse)]], add] = []
     held: Hold = False
     effort: Annotated[str, keep_highest] = "RULES"
-    request: Annotated[dict, _is(LookupRequest)] | None = None
-    looked_up: bool = False
     choice: Choice | None = None
     concern: Concern | None = None
     mode: str = "RULES_ONLY"
@@ -148,18 +149,9 @@ class BriefInput(Fields):
 
 
 class TriageInput(Fields):
+    trace_id: str
     packet: Evidence
-    passages: Passages
     core: dict
-    earlier: list[str]
-    looked_up: bool
-    usage: list[dict]
-
-
-class LookupInput(Fields):
-    case_id: str
-    request: Annotated[dict, _is(LookupRequest)]
-    passages: Passages
 
 
 class ChallengerInput(Fields):
@@ -205,10 +197,9 @@ class PersonInput(Fields):
 
 WRITES = {
     "plan": {"case_plan", "effort"}, "evidence": {"packet", "held"}, "satellite": {"packet", "camera", "held"},
-    "vision": {"camera"}, "scenarios": {"passages", "memory_use"},
-    "brief": {"packet", "core", "earlier", "memory_use", "mode", "notice"},
-    "lookup": {"passages", "earlier", "memory_use", "looked_up"},
-    "triage": {"choice", "request", "mode", "notice", "usage", "effort"}, "challenger": {"concern", "held", "usage"},
+    "vision": {"camera"}, "brief": {"packet", "core", "memory_use", "mode", "notice"},
+    "triage": {"choice", "passages", "memory_use", "mode", "notice", "usage", "effort"},
+    "challenger": {"concern", "held", "memory_use", "usage"},
     "citations": {"reasons", "dropped"}, "review": {"result"}, "person": {"receipt"},
 }
 _FIELDS = {name: TypeAdapter(Annotated[field.annotation, *field.metadata] if field.metadata else field.annotation)
@@ -220,8 +211,10 @@ class RunContext:
     """Lives for one call. LangGraph does not save it."""
 
     scope: str
-    key: str | None = None
-    question: str = ""
+    key: str | None = field(default=None, repr=False)
+    question: str = field(default="", repr=False)
+    role: RoleId = RoleId.EVERYONE
+    deadline: float = field(default_factory=lambda: monotonic() + AI_SECONDS)
 
 
 class Flow:
@@ -231,11 +224,11 @@ class Flow:
         graph = StateGraph(RunState, context_schema=RunContext)
         for name, reads in {
                 "plan": PlanInput, "evidence": ReadInput, "satellite": ReadInput, "vision": ReadInput,
-                "scenarios": ReadInput, "brief": BriefInput, "triage": TriageInput, "lookup": LookupInput, "challenger": ChallengerInput,
-                "citations": CitationsInput, "review": ReviewInput, "person": PersonInput}.items():
+                "brief": BriefInput, "triage": TriageInput, "challenger": ChallengerInput, "citations": CitationsInput, "review": ReviewInput, "person": PersonInput}.items():
             graph.add_node(name, self._node(name, getattr(self, f"_{name}")), input_schema=reads,
                            destinations=tuple(WRITES))
         graph.add_edge(START, "plan")
+        self._cache = ToolCache()
         self._graph = graph.compile(checkpointer=self._saver)
 
     # ---- running ----------------------------------------------------------------------------------------------
@@ -282,8 +275,12 @@ class Flow:
         return {"configurable": {"thread_id": trace_id}}
 
     def _run(self, value: Any, trace_id: str, context: RunContext) -> dict:
+        provider = self.crew.router.find(context.key) if context.key else None
+        config = {"configurable": checked(RunSettings, {
+            "thread_id": trace_id, "trace_id": trace_id, "tenant": tenant_of(context.scope), "role": context.role,
+            "provider": provider.name if provider else None, "token_cap": self.token_cap})}
         with tracing_context(enabled=False):  # Case data never goes to a tracing company, whatever the environment says.
-            return self._graph.invoke(value, self._config(trace_id), context=context, durability="sync")
+            return self._graph.invoke(value, config, context=context, durability="sync")
 
     def _invoke(self, value: Any, trace_id: str, context: RunContext) -> dict:
         try:
@@ -317,20 +314,18 @@ class Flow:
                "vision": "Checks whether the camera model may be used."}
         blocks = [*(["satellite"] if satellite else ["evidence", "vision"])]
         lines = [(name, why[name]) for name in blocks]
-        if not satellite and (effort == "FULL" or (effort == "TRIAGE" and context.question)):
-            lines.append(("scenarios", "Finds scenario sections the AI may cite."))
         reads = [name for name, _ in lines]
-        lines.append(("brief", "Joins the results and loads earlier decisions on this case."))
+        lines.append(("brief", "Joins the results into one set of checked facts."))
         if effort != "RULES":
-            lines.append(("triage", "Suggests one of the permitted steps."))
+            lines.append(("triage", "Calls its read tools, then proposes one of the permitted steps."))
         if effort == "FULL":
-            lines.append(("challenger", "Looks for a reason to hold the suggested step."))
+            lines.append(("challenger", "Calls its read tools, then looks for a reason to hold the proposed step."))
         if effort != "RULES":
             lines.append(("citations", "Drops any claim its sources do not support."))
         lines += [("review", "Assembles the result and saves the trace."), ("person", "Approves or rejects. Nobody else can.")]
         plan = checked(CasePlan, {
             "trace_id": state.trace_id, "case_id": state.case_id, "effort": effort, "effort_reason": reason,
-            "token_cap": self.token_cap, "blocks": [{"block": name, "why": text} for name, text in lines]})
+            "token_cap": get_config()["configurable"]["token_cap"], "blocks": [{"block": name, "why": text} for name, text in lines]})
         self.store.append(context.scope, Item("plan", state.trace_id, plan))
         return {"case_plan": plan, "effort": effort}, reads
 
@@ -346,7 +341,7 @@ class Flow:
             return "FULL", "The case is on hold, so a second check runs."
         if disagree:
             return "FULL", "The sensor and the laboratory disagree, so a second check runs."
-        return "TRIAGE", "The rule is met and the sources agree, so one AI call is enough."
+        return "TRIAGE", "The rule is met and the sources agree, so one AI agent is enough."
 
     @staticmethod
     def _timed(name: str, work: Callable, *values: Any) -> Any:
@@ -368,15 +363,6 @@ class Flow:
         except StepTimeout:
             return {"camera": self.crew.vision_unreachable()}, ["brief"], {"outcome": "TIMED_OUT"}
 
-    def _scenarios(self, state: ReadInput, context: RunContext) -> tuple:
-        memory = CaseMemory(self.store, self.knowledge, context.scope)
-        text = context.question or f"{state.case_id} review hold decision"
-        try:
-            passages, use = self._timed("scenarios", memory.archive, {"text": text})
-        except StepTimeout:
-            return {}, ["brief"], {"outcome": "TIMED_OUT"}
-        return {"passages": passages, "memory_use": [use]}, ["brief"]
-
     def _brief(self, state: BriefInput, context: RunContext) -> tuple:
         packet = {**state.packet, "facts": {**state.packet["facts"], "V1": state.camera["fact"]}}
         update: dict = {"packet": checked(EvidenceHandoff, packet)}
@@ -384,84 +370,69 @@ class Flow:
             if context.key:
                 update["notice"] = state.case_plan["effort_reason"]
             return update, ["review"]
-        memory = CaseMemory(self.store, self.knowledge, context.scope)
-        earlier, recalled = memory.recall({"case_id": state.case_id, "limit": 1})
-        core = memory.core(state.case_id, packet["facts"], state.case_plan, state.held)
+        core = self._memory(context).core(state.case_id, packet["facts"], state.case_plan, state.held)
         if core is None:
             return {**update, "mode": "RULES_FALLBACK", "notice": "The case is too large for the AI. The fixed rules chose this step."}, ["review"]
-        return {**update, "core": core[0], "earlier": earlier, "memory_use": [core[1], recalled]}, ["triage"]
+        return {**update, "core": core[0], "memory_use": [core[1]]}, ["triage"]
+
+    def _memory(self, context: RunContext) -> CaseMemory:
+        return CaseMemory(self.store, self.knowledge, context.scope, self._cache)
+
+    def _desk(self, packet: dict, context: RunContext, spent: int, effort: str) -> Desk:
+        """What the tools may see: this case, and the tenant and role of the person who started the run."""
+        settings = {name: value for name, value in get_config()["configurable"].items() if name in RunSettings.model_fields and name != "thread_id"}
+        return Desk(packet=packet, tenant=settings["tenant"], role=RoleId(settings["role"]), memory=self._memory(context),
+                    settings={**settings, "effort": effort}, budget=Budget(spent, settings["token_cap"], context.deadline))
 
     def _triage(self, state: TriageInput, context: RunContext) -> tuple:
-        """Choose a step, then hand over to the challenger or straight to the citation check."""
+        """Propose a step, then hand over to the challenger or straight to the citation check."""
         if context.key is None:
             return {"mode": "RULES_FALLBACK", "notice": "The AI key is gone. The fixed rules chose this step."}, ["review"]
+        desk = self._desk(state.packet, context, 0, state.core["effort"])
         try:
-            self._room(state.usage, [state.packet["facts"], state.passages])
-            choice, usage = self.crew.triage_agent(
-                context.key, state.packet, context.question, state.passages, {**state.core, "earlier": state.earlier},
-                lookups=() if state.looked_up else self._lookups(state.packet["case_id"]))
+            choice = self.crew.ai.triage(context.key, desk, context.question, state.core).model_dump(mode="json")
         except ProviderError as error:
             self.crew.router.forget(context.key)  # A refused answer must not be reused.
-            return ({"mode": "RULES_FALLBACK", "notice": f"{error} The fixed rules chose this step."}, ["review"],
-                    {"outcome": "FAILED", "failure": error.failure()})
-        choice = choice.model_dump(mode="json")
-        if choice["next"] in ("SEARCH_SCENARIOS", "READ_HISTORY"):  # Only offered before the first lookup.
-            return ({"request": {"tool": choice["next"], "text": choice["search_text"]}, "usage": [{"agent": "triage", **usage}]},
-                    ["lookup"], {**self._call(usage), "tool": choice["next"]})
+            return ({**self._used("triage", desk), "mode": "RULES_FALLBACK", "notice": f"{error} The fixed rules chose this step."},
+                    ["review"], {**self._call(desk), "outcome": "FAILED", "failure": error.failure()})
         agrees = choice["action"] == state.packet["default_action"] and choice["question_scope"] != "SAFETY_OR_CONTROL"
         # The agent can always ask for the second check. It cannot skip one that the rules require.
         simple = choice["next"] == "FINISH" and state.packet["state"] == "QUALIFIED" and agrees and not self.crew.sources_disagree(state.packet["case_id"])
-        update = {"choice": choice, "usage": [{"agent": "triage", **usage}], "mode": "AI_ASSISTED",
+        update = {**self._used("triage", desk), "choice": choice, "passages": desk.passages, "mode": "AI_ASSISTED",
                   "notice": "The AI chose from the steps the rules permit."}
         if not simple:
             update["effort"] = "FULL"  # Effort can rise during a run. It never drops.
-        return update, ["citations" if simple else "challenger"], self._call(usage)
-
-    @staticmethod
-    def _lookups(case_id: str) -> tuple[str, ...]:
-        """A scene never gets the scenarios. They say how the model scored against the expert label, which is the answer."""
-        return ("READ_HISTORY",) if case_id.startswith("SAT-") else ("SEARCH_SCENARIOS", "READ_HISTORY")
-
-    def _lookup(self, state: LookupInput, context: RunContext) -> tuple:
-        """Run the read-only tool that the triage agent asked for, then go back to it."""
-        memory = CaseMemory(self.store, self.knowledge, context.scope)
-        if state.request["tool"] == "READ_HISTORY":
-            earlier, use = memory.recall({"case_id": state.case_id, "limit": 5})
-            return {"earlier": earlier, "memory_use": [use], "looked_up": True}, ["triage"]
-        found, use = memory.archive({"text": state.request["text"]})
-        known = list(state.passages.values())
-        passages = [*known, *(item for item in found.values() if item not in known)]
-        return ({"passages": {f"K{number}": item for number, item in enumerate(passages, 1)}, "memory_use": [use],
-                 "looked_up": True}, ["triage"])
-
-    def _room(self, usage: list[dict], sent: object) -> None:
-        """Stop before a call that could pass the run's token cap."""
-        used = sum(item["tokens"] or 0 for item in usage)
-        if usage and used + len(json.dumps(sent)) // 4 + CALL_ROOM > self.token_cap:
-            raise ProviderError("The run reached its token limit.", "TOKEN_LIMIT")
+        return update, ["citations" if simple else "challenger"], self._call(desk)
 
     def _challenger(self, state: ChallengerInput, context: RunContext) -> tuple:
+        desk = self._desk(state.packet, context, sum(item["tokens"] or 0 for item in state.usage), "FULL")
         try:
             if context.key is None:
                 raise ProviderError("The AI key is gone.", "KEY_GONE")
-            self._room(state.usage, state.packet["facts"])
-            answer, usage = self.crew.challenger_agent(context.key, state.packet, state.choice["action"])
+            answer = self.crew.ai.challenge(context.key, desk, state.choice["action"])
         except ProviderError as error:
             if context.key:
                 self.crew.router.forget(context.key)
             note = {"code": "NOT_CHECKED", "text": f"Second check did not run. {error}", "cited": []}
-            return {"concern": note, "held": True}, ["citations"], {"outcome": "FAILED", "failure": error.failure()}
+            return ({**self._used("challenger", desk), "concern": note, "held": True}, ["citations"],
+                    {**self._call(desk), "outcome": "FAILED", "failure": error.failure()})
         note = {"code": answer.concern.value, "text": CONCERNS[answer.concern], "cited": list(dict.fromkeys(answer.cited_fact_ids))}
-        update = {"concern": note, "usage": [{"agent": "challenger", **usage}]}
+        update = {**self._used("challenger", desk), "concern": note}
         if note["code"] != "NONE":  # The challenger can add a hold. It can never remove one.
             update["held"] = True
-            CaseMemory(self.store, self.knowledge, context.scope).note({
+            self._memory(context).note({
                 "agent": "challenger", "case_id": state.packet["case_id"], "trace_id": state.trace_id, "text": note["text"]})
-        return update, ["citations"], self._call(usage)
+        return update, ["citations"], self._call(desk)
 
     @staticmethod
-    def _call(usage: dict) -> dict:
-        return {name: usage[name] for name in ("model", "provider", "tokens", "cached") if name in usage}
+    def _used(agent: str, desk: Desk) -> dict:
+        """The AI calls and memory that an agent used, whether or not it finished."""
+        return {"usage": [{"agent": agent, **desk.usage()}] if desk.replies else [], "memory_use": desk.memory_use}
+
+    @staticmethod
+    def _call(desk: Desk) -> dict:
+        usage = desk.usage()
+        return {"tools": desk.called, **{name: usage[name] for name in ("model", "provider", "tokens", "cached") if name in usage}}
 
     def _citations(self, state: CitationsInput, context: RunContext) -> tuple:
         kept, dropped = citations.check(state.choice["reasons"], state.packet["facts"], state.passages)

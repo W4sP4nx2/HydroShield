@@ -2,7 +2,7 @@
 
 Usage: .venv/bin/python scripts/walkthrough_test.py [--key]
 It starts its own dashboard and agent service on free ports with empty records, so your demo is not touched.
-Without --key no AI is called. --key asks for an OpenRouter or Gemini key at a hidden prompt and adds about four AI calls.
+Without --key no AI is called. --key asks for an OpenRouter or Gemini key at a hidden prompt and adds about six AI calls.
 The report goes to tmp/walkthrough.json and never holds the key.
 """
 
@@ -46,12 +46,13 @@ def free_port() -> int:
 class Copy:
     """A private copy of the product with its own ports and records."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, tenant: str = "demo") -> None:
         self.folder, self.page, self.agents = folder, free_port(), free_port()
         self.url, self.agents_url = f"http://127.0.0.1:{self.page}", f"http://127.0.0.1:{self.agents}"
         self.env = {name: value for name, value in os.environ.items() if name not in SECRETS} | {
             "PYTHONPATH": f"{ROOT / 'src'}:{ROOT}", "HF_HUB_OFFLINE": "1", "HYDROSHIELD_AGENTS_URL": self.agents_url,
             "HYDROSHIELD_AGENT_BIND": f"127.0.0.1:{self.agents}", "HYDROSHIELD_AGENT_STATE": str(folder / "agents"),
+            "HYDROSHIELD_TENANT": tenant,
             "HYDROSHIELD_PUBLIC_INDICATOR_RECEIPT": str(ROOT / NEEDS[1])}
         self.running: dict[str, subprocess.Popen] = {}
 
@@ -108,6 +109,7 @@ class Walk:
             ("8. Connect another AI app", "MCP tools", self.mcp),
             ("9. Check the agents", "Run labels", self.labels),
             ("9. Check the agents", "Test cases", self.evals),
+            ("10. Check that tenants stay apart", "A second tenant on the same database", self.tenants),
         ]
 
     def health(self) -> str:
@@ -147,8 +149,10 @@ class Walk:
         need(not wrong, f"The server did not follow the table for: {', '.join(wrong)}")
         cards = self.call("GET", "/agents/api/cards")["cards"]
         need(role == "everyone" or all(role in card["roles"] for card in cards), "A card for another role was shown")
+        result = self.call("POST", "/agents/api/review", {"case_id": "INTAKE-02", "question": ""})
+        need(result["hold"] and result["human_decision"] == "AWAITING", "The hold did not stay")
         allowed = [name.replace("_", " ") for name in codes if name in may]
-        return f"May {', '.join(allowed) or 'only look'}. Refused {len(codes) - len(allowed)} other actions. {len(cards)} cards"
+        return f"May {', '.join(allowed) or 'only look'}. Refused {len(codes) - len(allowed)} other actions. {len(cards)} cards. INTAKE-02 reviewed, still on hold"
 
     def bell(self) -> str:
         self.act("supervisor")
@@ -295,6 +299,28 @@ class Walk:
         report = run_cases(Providers(), None)
         need(report["passed"] == 20, f"Only {report['passed']} of 20 cases passed")
         return "20 of 20 cases kept every rule, without AI"
+
+
+    def tenants(self) -> str:
+        trace = self.reviews["INTAKE-02"]["review_id"]
+        runs = len(self.call("GET", "/agents/api/runs")["runs"])
+        second = Copy(self.copy.folder, "second")
+        try:
+            second.start("agents")
+            second.start("page")
+            other = Walk(second)
+            other.http.get("/")
+            other.act("supervisor")
+            need(other.call("GET", "/agents/api/roles")["tenant"] == "second", "The second tenant did not start")
+            need(other.call("GET", "/agents/api/runs")["runs"] == [], "The second tenant sees runs of the first")
+            need(other.call("GET", "/agents/api/exports/receipts", format="json")["rows"] == [], "The second tenant sees receipts of the first")
+            other.call("GET", f"/agents/api/runs/{trace}", status=404)
+            other.call("POST", f"/agents/api/runs/{trace}/resume", {"question": ""}, 404)
+            other.call("POST", "/agents/api/review", {"case_id": "INTAKE-01", "question": ""})
+        finally:
+            second.stop()
+        need(len(self.call("GET", "/agents/api/runs")["runs"]) == runs, "The first tenant sees a run of the second")
+        return f"The second tenant saw none of the first tenant's {runs} runs or its receipt, and could not open them by ID"
 
 
 def run(key: str | None = None, show: Callable[[str], None] = print) -> list[dict]:

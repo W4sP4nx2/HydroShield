@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
+from tests.agent_mocks import openrouter_tools  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
 Site = runpy.run_path(str(Path(__file__).parents[1] / "scripts/live_check.py"))["Site"]
@@ -17,13 +18,12 @@ Site = runpy.run_path(str(Path(__file__).parents[1] / "scripts/live_check.py"))[
 def provider(request):
     if request.url.path.endswith("/key"):
         return httpx.Response(200 if KEY in request.headers["Authorization"] else 401, json={})
-    packet = json.loads(json.loads(request.content)["messages"][-1]["content"])
-    if "passages" in packet:
-        answer = {"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"}
-    elif "concerns" in packet:
-        answer = {"concern": "NONE", "cited_fact_ids": ["C1"]}
-    else:
-        answer = {"action": list(packet["actions"])[0], "cited_fact_ids": ["C1"], "question_scope": "NO_QUESTION"}
+    body = json.loads(request.content)
+    if "tools" in body:
+        return httpx.Response(200, json=openrouter_tools(body, lambda final: {"cited_fact_ids": ["C1"], **(
+            {"concern": "NONE"} if final["name"] == "raise_concern" else
+            {"action": final["parameters"]["properties"]["action"]["enum"][0], "question_scope": "NO_QUESTION"})}))
+    answer = {"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"}
     return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
 
 

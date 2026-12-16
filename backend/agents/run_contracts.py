@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from hydroshield.roles import RoleId, TenantId
 
 from .contracts import (
-    CONTRACTS, Action, CaseId, CheckedConcern, Code, Contract, DataClass, Decision, Digest, Effort, FactId, Mode, ReviewId, Text)
+    CONTRACTS, Action, CaseId, CheckedConcern, Code, Concern, Contract, DataClass, Decision, Digest, Effort, FactId, Mode, NextMove,
+    Reason, ReviewId, Scope, Text)
 
+# Runs from before the agents had tools also used "scenarios" and "lookup".
 Node = Literal["plan", "evidence", "satellite", "vision", "scenarios", "brief", "triage", "lookup", "challenger", "citations",
                "review", "person"]
+ToolName = Literal["get_case_facts", "search_scenarios", "get_satellite_result", "get_camera_status", "get_recall_memory",
+                   "propose_action", "raise_concern"]
 FailureReason = Literal["WRONG_STEP", "WRONG_FACT", "BAD_CITATION", "INCOMPLETE", "HOLD_PROBLEM", "UNCLEAR", "OTHER"]
 Time = Annotated[str, Field(pattern=r"^\d{4}-\d\d-\d\dT[\d:.]+\+00:00$")]
 
@@ -48,11 +52,46 @@ class Passage(Contract):
     text: str = Field(min_length=1, max_length=4000)
 
 
-class LookupRequest(Contract):
-    """An agent's request for more evidence. Read-only tools, one request in a run."""
+class ToolArgs(BaseModel):
+    """What an agent may send to a tool. An unknown field is an error."""
 
-    tool: Literal["SEARCH_SCENARIOS", "READ_HISTORY"]
-    text: str = Field(default="", max_length=200)
+    model_config = ConfigDict(extra="forbid")
+
+
+class NoArgs(ToolArgs):
+    """For the read tools. The run fixes the case, the tenant and the role, so an agent cannot name another one."""
+
+
+class SearchArgs(ToolArgs):
+    query: str = Field(min_length=1, max_length=200, description="A short search, such as: stale sensor rule")
+
+
+class ProposeArgs(ToolArgs):
+    """Triage's final tool. Each case narrows `action` to its permitted steps. There is no approve, reject or hold field."""
+
+    action: Action
+    cited_fact_ids: list[FactId] = Field(min_length=1, max_length=8, description="IDs of facts that a tool returned, such as C1")
+    question_scope: Scope
+    reasons: list[Reason] = Field(default_factory=list, max_length=6)
+    next: NextMove = "FINISH"
+
+
+class ConcernArgs(ToolArgs):
+    """The challenger's final tool. NONE adds nothing. Any other value adds a hold."""
+
+    concern: Concern
+    cited_fact_ids: list[FactId] = Field(min_length=1, max_length=8, description="IDs of facts that a tool returned, such as C1")
+
+
+class RunSettings(Contract):
+    """The LangGraph config of one run. It never holds a key or a question."""
+
+    thread_id: ReviewId
+    trace_id: ReviewId
+    tenant: TenantId
+    role: RoleId
+    provider: Literal["OpenRouter", "Gemini"] | None
+    token_cap: int = Field(gt=0)
 
 
 class RecallQuery(Contract):
@@ -103,7 +142,8 @@ class RunStep(Contract):
     latency_ms: int = Field(ge=0)
     received: list[Code]
     hands_to: list[Node]
-    tool: Literal["SEARCH_SCENARIOS", "READ_HISTORY"] | None = None  # What an agent asked for.
+    tools: list[ToolName] = Field(default_factory=list, max_length=40)  # What an agent called, in order.
+    tool: Literal["SEARCH_SCENARIOS", "READ_HISTORY"] | None = None  # Only in runs from before the agents had tools.
     model: str | None = None
     provider: str | None = None
     tokens: int | None = None
@@ -208,7 +248,11 @@ class RunDetail(Contract):
 CONTRACTS.update({
     "case-plan": (CasePlan, "Review coordinator", "Every agent and the record log", "The blocks match the effort level. A person always comes last."),
     "run-trace": (RunRecord, "Review coordinator", "The record log and dashboard", "Field names, models and tokens. Never a prompt, question or key."),
-    "lookup-request": (LookupRequest, "Triage", "Memory of this case", "Two read-only tools, one request in a run. It cannot change a hold."),
+    "run-settings": (RunSettings, "Review coordinator", "LangGraph config", "No key and no question."),
+    "tool-read": (NoArgs, "Triage or Challenger", "Read tools", "No fields: the run fixes the case, tenant and role."),
+    "tool-search-scenarios": (SearchArgs, "Triage or Challenger", "Scenario library", "Read only. A satellite scene never gets this tool."),
+    "tool-propose-action": (ProposeArgs, "Triage", "Review coordinator", "Permitted steps only. It cannot approve, reject or change a hold."),
+    "tool-raise-concern": (ConcernArgs, "Challenger", "Review coordinator", "It can add a hold. It cannot remove one."),
     "agent-note": (AgentNote, "Challenger", "Memory of this case", "No hold, action or decision field, so a note cannot change a case."),
     "human-choice": (HumanChoice, "Person", "The waiting run", "No hold field, so a decision cannot clear one."),
     "run-label": (RunLabel, "Person", "The record log and evals", "A bad run needs a reason. A label never changes the case."),

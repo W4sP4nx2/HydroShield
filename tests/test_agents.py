@@ -8,6 +8,7 @@ import pytest
 
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
+from tests.agent_mocks import openrouter_tools  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
 # Not the rules' own step, so the second check runs on a simple case too.
@@ -26,7 +27,9 @@ def provider(triage=None, challenge=None, *, status=200, seen=None):
         if request.url.path.endswith("/key"):
             return httpx.Response(200, json={"data": {}})
         body = json.loads(request.content)
-        answer = challenge if "concern" in body["response_format"]["json_schema"]["schema"]["properties"] else triage
+        if "tools" in body:
+            return httpx.Response(200, json=openrouter_tools(body, lambda final: challenge if final["name"] == "raise_concern" else triage))
+        answer = triage
         return httpx.Response(200, json={
             "model": "test-model", "usage": {"total_tokens": 10, "cost": 0.0001},
             "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}],
@@ -83,7 +86,7 @@ def test_requests_require_private_routing(make):
     review(client)
     body = json.loads(seen[-1].content)
     assert body["provider"]["zdr"] and body["provider"]["data_collection"] == "deny"
-    assert "tools" not in body
+    assert {tool["function"]["name"] for tool in body["tools"]} >= {"get_case_facts", "propose_action"}
 
 
 @pytest.mark.parametrize("answer", [
@@ -218,7 +221,7 @@ def test_metrics_count_calls(make):
     client.post("/api/key", json={"key": KEY})
     review(client)
     metrics = client.get("/api/metrics").json
-    assert metrics["model_calls"] == 2 and metrics["tokens"] == 20
+    assert metrics["model_calls"] == 2 and metrics["tokens"] == 40
 
 
 def pinned(answer, *, model="openai/gpt-4.1-mini", provider="Azure", status=200, seen=None):

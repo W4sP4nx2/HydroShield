@@ -23,6 +23,7 @@ from hydroshield.roles import tenant
 
 from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, records, runs
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
+from .access import current_role
 from .crew import AgentInputError, Crew, evidence_agent
 from .flow import Flow, RunContext
 from .http_input import RequestError, read_body, read_text
@@ -252,7 +253,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         """Start a run, or continue one from its last finished step."""
         if key():
             spend()
-        context = RunContext(scope(), key(), question)
+        context = RunContext(scope(), key(), question, current_role())
         result = flow.resume(trace_id, context) if trace_id else flow.start(case_id, context)
         metrics.count(f"review.{result['mode']}")
         reviews = g.session["reviews"]

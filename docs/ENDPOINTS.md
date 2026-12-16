@@ -84,7 +84,11 @@ Every agent card and handoff is a strict Pydantic model in `backend/agents/contr
 | `card-seen` | A person | The notification bell |
 | `handoff`, `store-check` | Review coordinator, record log | The named role, a person |
 | `case-plan`, `run-trace` | Review coordinator | The other agents, a person |
-| `lookup-request`, `agent-note` | Triage | Memory |
+| `run-settings` | Review coordinator | LangGraph config |
+| `tool-read`, `tool-search-scenarios` | Triage or challenger | Read tools |
+| `tool-propose-action` | Triage | Review coordinator |
+| `tool-raise-concern` | Challenger | Review coordinator |
+| `agent-note` | Challenger | Memory |
 | `human-choice`, `run-label` | A person | Review coordinator, run history |
 | `hydro-question`, `hydro-answer` | A person, Hydro | Hydro, a person |
 
