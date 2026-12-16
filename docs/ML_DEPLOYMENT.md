@@ -9,7 +9,7 @@ One command starts the prototype: `bash scripts/run_demo.sh`.
 | Part | What it does | Address |
 | --- | --- | --- |
 | Dashboard and model API (FastAPI) | Shows cases, serves the ONNX model, forwards agent requests | `127.0.0.1:8765` |
-| Review agents (Flask) | Runs the agents and calls OpenRouter or Gemini | `127.0.0.1:8790` |
+| Review agents (Flask) | Runs the agents and calls OpenRouter, Gemini or Groq | `127.0.0.1:8790` |
 
 The steps from training to use are:
 
@@ -26,13 +26,13 @@ The satellite model stopped at step 2. The camera model is waiting for a person 
 ```mermaid
 flowchart TD
     accTitle: HydroShield agent review
-    accDescr: Fixed rules and the model status feed a triage agent and a challenger agent that use OpenRouter or Gemini. Local checks validate their answers. A person approves or rejects.
+    accDescr: Fixed rules and the model status feed a triage agent and a challenger agent that use OpenRouter, Gemini or Groq. Local checks validate their answers. A person approves or rejects.
     S["Intake sensors and lab result"] --> E["Evidence agent<br/>fixed rules"]
     F["FastAPI model service"] -->|A2A| V["Vision agent<br/>model status"]
-    E --> T["Triage agent<br/>OpenRouter or Gemini"]
+    E --> T["Triage agent<br/>OpenRouter, Gemini or Groq"]
     V --> T
     T --> K["Local check<br/>allowed step, real citations"]
-    K -->|valid| C["Challenger agent<br/>OpenRouter or Gemini"]
+    K -->|valid| C["Challenger agent<br/>OpenRouter, Gemini or Groq"]
     K -->|invalid or offline| R["Fixed rule decides"]
     C --> H["Person approves or rejects"]
     R --> H
@@ -211,7 +211,7 @@ The service accepts calls only from its own site unless `HYDROSHIELD_CORS_ORIGIN
 
 ### Public demo on Vercel
 
-A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.vercel.app). Anyone with the link can open it. It has no utility data and no API key. Visitors add their own OpenRouter or Gemini key.
+A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.vercel.app). Anyone with the link can open it. It has no utility data and no API key. Visitors add their own OpenRouter, Gemini or Groq key.
 
 | | On your computer | On Vercel |
 | --- | --- | --- |
@@ -247,7 +247,7 @@ Every route, with its live status, is in the [endpoint map](ENDPOINTS.md).
 | `POST /api/hooks/huggingface` (port 8790) | Receive a signed Hugging Face webhook |
 | `POST /api/satellite` (port 8790) | Run the trained satellite model on an example scene |
 | `POST /api/decision` (port 8790) | Record a person's decision |
-| `POST /api/key` (port 8790) | Check the user's OpenRouter or Gemini key and keep it for the session |
+| `POST /api/key` (port 8790) | Check the user's OpenRouter, Gemini or Groq key and keep it for the session |
 | `POST /api/live-test`, `POST /api/review-focus` (port 8790) | Test the model route and the public-study pipeline with fixed inputs |
 
 In the local demo, put `/edge` before the first three paths. The dashboard also offers the port 8790 paths under `/agents`, for example `/agents/api/review` on port 8765.
@@ -277,8 +277,8 @@ The response gives the suggested step, the facts cited, any hold, the model used
 
 ## 5. Security considerations
 
-- **API key.** The user pastes their own OpenRouter or Gemini key (BYOK) under **Technical settings** on the dashboard. The dashboard forwards it once to the agent service and does not keep it. The agent service keeps it in memory for that browser session. It is never saved, logged or sent back to the browser. It stops working after an hour without use. On Vercel the key stays in the browser tab, passes through the server with each request and is not stored. On your own computer you can put a key in `.env` instead. See [AI keys in a `.env` file](../README.md#ai-keys-in-a-env-file).
-- **What leaves the machine.** Only the synthetic case facts, the user's question and, for the image check, one public satellite image go to the provider that issued the key, over HTTPS. Gemini requests ask Google not to store them, but with a free key Google may still use them to improve its products. OpenRouter requests ask for providers with zero data retention and no data collection. Do not send real utility records without a separate review.
+- **API key.** The user pastes their own OpenRouter, Gemini or Groq key (BYOK) under **Technical settings** on the dashboard. The dashboard forwards it once to the agent service and does not keep it. The agent service keeps it in memory for that browser session. It is never saved, logged or sent back to the browser. It stops working after an hour without use. On Vercel the key stays in the browser tab, passes through the server with each request and is not stored. On your own computer you can put a key in `.env` instead. See [AI keys in a `.env` file](../README.md#ai-keys-in-a-env-file).
+- **What leaves the machine.** Only the synthetic case facts, the user's question and, for the image check, one public satellite image go to the provider that issued the key, over HTTPS. Gemini requests ask Google not to store them, but with a free key Google may still use them to improve its products. Groq says it does not keep requests by default, but it may log them for up to 30 days to fix errors or check misuse, unless you turn on Zero Data Retention in your account. OpenRouter requests ask for providers with zero data retention and no data collection. Do not send real utility records without a separate review.
 - **Prompt injection.** A question can contain hostile instructions. The model has only read tools, can only suggest listed options, and every answer is checked again locally. Displayed explanations are fixed text, not model text.
 - **Access.** Both services answer on localhost. Cross-site requests are blocked, and session cookies are `HttpOnly` and `SameSite=Strict`. The FastAPI service supports hashed bearer tokens with roles. The Flask service has no user accounts.
 - **Roles and tenants.** The server checks the visitor's role on every action ([table](ENDPOINTS.md#roles-and-tenants)). Visitors pick their own role, so this shows who does what and is not a security control. Set `HYDROSHIELD_TENANT` to keep one organization's records, cards, runs and search passages apart from another's in a shared database. Each running copy serves one tenant.

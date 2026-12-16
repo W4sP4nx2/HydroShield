@@ -21,6 +21,7 @@ window.HydroShieldRoles = (() => {
     return node;
   };
   const listeners = [];
+  const sent = new Map();
   let table = null;
 
   function path(d, attributes) {
@@ -125,6 +126,17 @@ window.HydroShieldRoles = (() => {
     }
   }
 
+  // Tell the alerts where each intake case stands. If this fails, or the role may not, the alert stays as it is.
+  async function syncIntake({cases = [], acknowledgements = {}, handoffs = {}}) {
+    for (const {case_id: id} of cases) {
+      const step = handoffs[id] ? 'REFERRED' : acknowledgements[id] ? 'ACKNOWLEDGED' : 'OPEN';
+      if (sent.get(id) === step || !(step === 'REFERRED' ? can('refer') : can('acknowledge') || (step === 'OPEN' && can('refer')))) continue;
+      const reply = await fetch('/agents/api/intake', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({case_id: id, step})}).catch(() => null);
+      if (reply?.ok) sent.set(id, step);
+    }
+  }
+
   // Call the listener now, if the role is known, and after each change.
   function watch(listener) {
     listeners.push(listener);
@@ -153,5 +165,5 @@ window.HydroShieldRoles = (() => {
   } else {
     byId('role-button').hidden = true;
   }
-  return {icon, can, who, watch};
+  return {icon, can, who, watch, syncIntake};
 })();

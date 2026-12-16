@@ -351,7 +351,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def paid_key() -> SecretStr:
         value = key()
         if not value:
-            raise RequestError(400, "Add your OpenRouter or Gemini key first.")
+            raise RequestError(400, "Add your OpenRouter, Gemini or Groq key first.")
         spend()
         return value
 
@@ -362,7 +362,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     live_tests.register(app, router, byok, paid_key, metrics.count)
     image_check.register(app, router, scenes, paid_key, metrics.count)
     watch = alerts.Alerts(state_dir, store)
-    alerts.register(app, crew, scenes, watch, scope)
+    alerts.register(app, crew, scenes, watch, scope, store, owned_by)
     access.register(app, owned_by, metrics.count)
     waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),

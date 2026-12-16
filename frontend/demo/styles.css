@@ -1456,10 +1456,6 @@ figure.map-panel {
 .fit-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .fit-controls input { max-width: 100%; accent-color: var(--accent); }
 
-.byok-after {
-  margin-top: 18px;
-}
-
 #byok-status {
   min-height: 1.55em;
   color: var(--accent);
@@ -1993,4 +1989,18 @@ summary:focus-visible {
 .system-down {
   margin: 0 0 16px;
   padding-left: 20px;
+}
+
+.dev-details {
+  margin-top: 20px;
+}
+
+.dev-details > summary {
+  padding: 6px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.dev-details[open] > summary {
+  margin-bottom: 14px;
 }

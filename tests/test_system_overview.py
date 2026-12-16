@@ -15,7 +15,7 @@ from hydroshield.events import Event, EventLog, EventQuery, JsonLines, Redact, i
 from hydroshield.roles import RoleId  # noqa: E402
 from tests.test_agents import KEY, acting, make, provider, review  # noqa: E402, F401
 
-FAKE_KEYS = [KEY, "AQ." + "b" * 30, "AIza" + "c" * 35, "hf_" + "d" * 30]
+FAKE_KEYS = [KEY, "AQ." + "b" * 30, "AIza" + "c" * 35, "hf_" + "d" * 30, "gsk_" + "e" * 52]
 PATHS = ["/Users/someone/Desktop/data/raw.csv", "~/secret/notes.txt", "C:\\Users\\someone\\raw.csv", "/private/tmp/state.sqlite3"]
 
 

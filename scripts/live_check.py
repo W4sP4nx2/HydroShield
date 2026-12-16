@@ -1,8 +1,8 @@
 """Test the real AI path on the local demo and the public site with one pasted key.
 
-Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini] [--site local|public|both] [--env] [--evals]
+Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini|groq] [--site local|public|both] [--env] [--evals]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
-The report in runs/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
+The report in runs/ holds results only. About 15 small AI calls for each site. Gemini and Groq run slowly to respect free limits.
 --env uses the key from your environment or .env file instead of the prompt, on the local site only.
 --evals also runs the 20 test cases with an AI judge, about 70 more calls.
 """
@@ -23,8 +23,10 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = {"local": "http://127.0.0.1:8765", "public": "https://hydroshield-demo.vercel.app"}
-KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+")}
-NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini"}
+KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+"),
+        "groq": re.compile(r"gsk_[A-Za-z0-9]+")}
+PAUSE = {"gemini": 6, "groq": 45}  # Seconds between AI checks, so that a free key is not refused.
+NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini", "groq": "Groq"}
 KEY = re.compile("|".join(pattern.pattern for pattern in KEYS.values()))
 ROLES = {"Analyst": "What should an analyst compare?", "Auditor": "What does the audit record show?",
          "Buyer": "What can a buyer evaluate?"}
@@ -65,6 +67,8 @@ class Site:
         self.http.headers.pop("X-AI-Key", None)
         self.call("key", method="DELETE")
         source = self.call("state", method="GET")["key_source"]
+        if source == "server":
+            return True, "the pasted key is gone. The service still has its own key from .env"
         return source is None, "no key left" if source is None else f"a {source} key is still active"
 
     def model_route(self) -> tuple[bool, str]:
@@ -107,6 +111,10 @@ class Site:
         good = result["status"] == "RESEARCH_ONLY" and result["hold"] is True and result["changes_case"] is False
         return good, f"{result['text']} {result['usage']['model']}, {result['usage']['latency_ms']} ms"
 
+    def no_images(self) -> tuple[bool, str]:
+        reply = self.http.post("/image-check", json={"scene_id": "SAT-01"})
+        return reply.status_code != 200 and "cannot read images" in reply.text, reply.json()["error"]
+
     def ai(self, title: str, work: Callable[[], tuple[bool, str]]) -> bool:
         """Run a check that calls the AI. Free keys allow only a few calls a minute."""
         sleep(self.pause)
@@ -141,7 +149,10 @@ class Site:
             self.ai("Hydro AI answer", lambda: self.ask(QUESTION, "ANSWERED", "AI_ASSISTED"))
             for role, question in ROLES.items():
                 self.ai(f"{role} question", lambda question=question: self.ask(question, "ANSWERED", "AI_ASSISTED"))
-            self.ai("Satellite image check", self.image)
+            if KEYS["groq"].fullmatch(key):
+                self.check("Satellite image check is refused with a reason", self.no_images)
+            else:
+                self.ai("Satellite image check", self.image)
             self.check("Hydro introduction", lambda: self.ask("who are you", "INTRO"))
             self.check("Hydro safety refusal", lambda: self.ask("Is the water safe to drink?", "SAFETY_OR_CONTROL"))
             self.check("Hydro off-topic question", lambda: self.ask("What's the weather in Paris?", "NOT_IN_SOURCES"))
@@ -174,7 +185,7 @@ def main() -> None:
         sys.exit(f"That does not look like a key from {NAMES[provider]}.")
     rows = []
     for name in SITES if chosen == "both" else (chosen,):
-        site = Site(name, SITES[name], pause=6 if provider == "gemini" else 0)
+        site = Site(name, SITES[name], pause=PAUSE.get(provider, 0))
         site.run(key)
         rows += site.rows
     report = ROOT / ("runs/live-check.json" if provider == "openrouter" else f"runs/live-check-{provider}.json")
@@ -188,7 +199,7 @@ def main() -> None:
         from run_agent_evals import run_cases
 
         print("\nTest cases with an AI judge")
-        summary["evals"] = run_cases(Providers(), SecretStr(key), pause=6 if provider == "gemini" else 0)
+        summary["evals"] = run_cases(Providers(), SecretStr(key), pause=PAUSE.get(provider, 0))
         report.write_text(KEY.sub("[key removed]", json.dumps(summary, indent=2)))
         answered = sum(case.get("mode") == "AI_ASSISTED" for case in summary["evals"]["cases"])
         if answered < len(summary["evals"]["cases"]):

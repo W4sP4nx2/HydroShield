@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 if os.environ.get("HYDROSHIELD_ALLOW_SERVER_KEY", "").lower() not in ("1", "true"):  # backend/agents/settings.py checks this again.
-    for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY"):
+    for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
         os.environ.pop(name, None)
 os.environ.setdefault("HYDROSHIELD_AGENT_STATE", str(Path(tempfile.gettempdir()) / "hydroshield-agents"))
 os.environ.setdefault("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "*.vercel.app")

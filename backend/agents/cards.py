@@ -22,9 +22,10 @@ from .store import Item, RecordLog
 
 TITLES = {"HOLD_REVIEW": "{0} is on hold. What should happen next?",
           "HANDOFF_WAITING": "{0} is ready. Acknowledge it and approve the referral?",
+          "CASE_ACKNOWLEDGED": "{0} was acknowledged. Approve the referral?",
           "CHALLENGER_CONCERN": "The second check raised a concern on {0}. Review it?",
           "ALERT": "A new model version was pushed. Review it?"}
-KINDS = {"CASE_HELD": "HOLD_REVIEW", "CASE_WAITING": "HANDOFF_WAITING"}
+KINDS = {"CASE_HELD": "HOLD_REVIEW", "CASE_WAITING": "HANDOFF_WAITING", "CASE_ACKNOWLEDGED": "HANDOFF_WAITING"}
 
 
 def _for_roles(kind: str, case_id: str | None) -> list[str]:
@@ -37,9 +38,9 @@ def _for_roles(kind: str, case_id: str | None) -> list[str]:
 def _from_alert(alert: dict, tenant: str) -> dict:
     kind = KINDS.get(alert["kind"], "ALERT")
     case_id = alert["source"] if kind != "ALERT" else None
-    return {"id": alert["id"], "kind": kind, "title": TITLES[kind].format(alert["source"]), "detail": alert["message"],
+    return {"id": alert["id"], "kind": kind, "title": TITLES.get(alert["kind"], TITLES[kind]).format(alert["source"]), "detail": alert["message"],
             "case_id": case_id, "review_id": None, "hold": kind == "HOLD_REVIEW", "created_at": alert["created_at"],
-            "roles": _for_roles(kind, case_id), "tenant": tenant}
+            "roles": [RoleId.SUPERVISOR] if alert["kind"] == "CASE_ACKNOWLEDGED" else _for_roles(kind, case_id), "tenant": tenant}
 
 
 def concern_card(review: dict, at: str, tenant: str) -> dict | None:

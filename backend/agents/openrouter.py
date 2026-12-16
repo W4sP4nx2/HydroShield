@@ -63,12 +63,17 @@ def tool_call(call_id: object, name: object, args: object) -> dict:
 
 
 class OpenRouter:
-    name = "OpenRouter"
+    name, url = "OpenRouter", BASE_URL
 
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self.model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4.1-mini")
         self.provider = os.getenv("OPENROUTER_PROVIDER", "azure")
-        self._client = httpx.Client(base_url=BASE_URL, timeout=30, transport=transport, trust_env=False)
+        self._client = httpx.Client(base_url=self.url, timeout=30, transport=transport, trust_env=False)
+
+    def _explain(self, reply: httpx.Response) -> tuple[str, str]:
+        """A code and safe wording for a refused request. The provider's own text is never shown."""
+        return (f"HTTP_{reply.status_code}",
+                ADVICE.get(reply.status_code, f"{self.name} returned HTTP {reply.status_code}."))
 
     def _send(self, method: str, path: str, key: SecretStr, body: dict | None = None) -> dict[str, Any]:
         try:
@@ -80,10 +85,8 @@ class OpenRouter:
         except httpx.HTTPError:
             raise ProviderError(f"Could not reach {self.name}.", "CONNECTION_ERROR") from None
         if reply.status_code != 200:
-            raise ProviderError(
-                ADVICE.get(reply.status_code, f"{self.name} returned HTTP {reply.status_code}."),
-                f"HTTP_{reply.status_code}", reply.status_code,
-            )
+            code, text = self._explain(reply)
+            raise ProviderError(text, code, reply.status_code)
         return parse_object(reply, self.name)
 
     def check_key(self, key: SecretStr) -> None:
@@ -95,9 +98,7 @@ class OpenRouter:
         """Return one schema-bound choice and its usage. No tools are offered."""
         started = perf_counter()
         payload = self._send("POST", "/chat/completions", key, {
-            "model": self.model,
-            "temperature": 0,
-            "max_tokens": max_tokens,
+            **self._limits(max_tokens),
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": self._content(packet, images)},
@@ -106,7 +107,6 @@ class OpenRouter:
                 "type": "json_schema",
                 "json_schema": {"name": "hydroshield_choice", "strict": True, "schema": schema},
             },
-            "provider": self._routing(),
         })
         try:
             choice = payload["choices"][0]
@@ -128,9 +128,8 @@ class OpenRouter:
                         else {"role": "user", "content": item["text"]})
         started = perf_counter()
         payload = self._send("POST", "/chat/completions", key, {
-            "model": self.model, "temperature": 0, "max_tokens": max_tokens, "messages": sent,
+            **self._limits(max_tokens), "messages": sent,
             "tools": [{"type": "function", "function": tool} for tool in tools], "tool_choice": "required",
-            "provider": self._routing(),
         })
         try:
             choice = payload["choices"][0]
@@ -149,6 +148,10 @@ class OpenRouter:
         return [{"type": "text", "text": text}, *(
             {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{base64.b64encode(image).decode()}"}}
             for image in images)] if images else text
+
+    def _limits(self, max_tokens: int) -> dict:
+        """The model, its output limit and the privacy rules for each request."""
+        return {"model": self.model, "temperature": 0, "max_tokens": max_tokens, "provider": self._routing()}
 
     def _routing(self) -> dict:
         return {"only": [self.provider], "allow_fallbacks": False, "require_parameters": True, "zdr": True, "data_collection": "deny"}

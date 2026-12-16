@@ -4,8 +4,8 @@
 set -euo pipefail
 FOLDER="${1:?Name a folder to check}"
 [ -d "$FOLDER" ] || { echo "ERROR: $FOLDER is not a folder" >&2; exit 1; }
-KEYS='sk-or-v1-[0-9a-f]{20,}|sk-(proj-|ant-)?[A-Za-z0-9_-]{32,}|AQ\.[A-Za-z0-9_-]{30,}|AIza[A-Za-z0-9_-]{30,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36}|BEGIN [A-Z ]*PRIVATE KEY'
-NAMES='(OPENROUTER|GEMINI)_API_KEY=[^"'"'"' ]|VERCEL_TOKEN'
+KEYS='sk-or-v1-[0-9a-f]{20,}|sk-(proj-|ant-)?[A-Za-z0-9_-]{32,}|AQ\.[A-Za-z0-9_-]{30,}|AIza[A-Za-z0-9_-]{30,}|gsk_[A-Za-z0-9]{30,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36}|BEGIN [A-Z ]*PRIVATE KEY'
+NAMES='(OPENROUTER|GEMINI|GROQ)_API_KEY=[^"'"'"' ]|VERCEL_TOKEN'
 BAD=0
 if [ -n "$(find "$FOLDER" -name '.env*' -not -name .env.example -not -path '*/.vercel/*' -print | tee /dev/stderr)" ]; then
   echo "ERROR: the .env files above must not be in the build" >&2; BAD=1

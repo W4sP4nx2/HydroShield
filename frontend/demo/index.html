@@ -72,8 +72,6 @@
           <button data-nav="agent-contract">Agentic actions</button>
           <button data-nav="duplicate-review">Duplicate review</button>
           <button data-nav="playground">API playground</button>
-          <button data-nav="keys">Demo credentials</button>
-          <button data-nav="usage">Usage</button>
         </div>
       </nav>
     </aside>
@@ -430,16 +428,17 @@
         </figure>
       </section>
       <section class="view" id="settings" data-group="technical" hidden>
-        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your AI key, execution policy and the local evaluation receipt.</p></div></div>
+        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your AI key, and what each role may do.</p></div></div>
         <article class="panel" id="byok-panel" aria-labelledby="byok-title">
           <div class="panel-heading">
-            <div><h2 id="byok-title">Your AI key (BYOK)</h2><p class="muted">Use your own OpenRouter or Gemini key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
+            <div><h2 id="byok-title">Your AI key (BYOK)</h2><p class="muted">Use your own OpenRouter, Gemini or Groq key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
             <span class="pill neutral" id="byok-state">Checking</span>
           </div>
           <form id="byok-form" class="stack-form">
             <label>API key <input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key" aria-describedby="byok-hint byok-privacy" required></label>
             <p class="muted" id="byok-hint">Your key stays in this computer's memory. It is never saved to a file and stops working after an hour without use.</p>
             <p class="muted" id="byok-privacy"><b>Gemini free keys:</b> Google may use what you send to improve its products, and people may read it. Never enter real or personal data. In the European Economic Area, Switzerland and the UK, use a paid Gemini key. Create the key in Google AI Studio. Google rejects older keys that have no restrictions. <a class="external" href="https://aistudio.google.com/docs/terms" target="_blank" rel="noopener">Gemini API terms</a></p>
+            <p class="muted"><b>Groq keys:</b> Groq says it does not keep requests by default, but may log them for up to 30 days to fix errors or check misuse. You can turn this off in your Groq account. Its model cannot run the image check. <a class="external" href="https://console.groq.com/docs/your-data" target="_blank" rel="noopener">Groq data policy</a></p>
             <div class="button-row"><button class="button primary">Check and use key</button><button type="button" class="button subtle" id="byok-forget" hidden>Remove key</button></div>
           </form>
           <p id="byok-status" role="status" aria-live="polite"></p>
@@ -448,7 +447,6 @@
             <div><dt>Live model call</dt><dd id="pipeline-model"></dd></div>
             <div><dt>Public study review</dt><dd id="pipeline-focus"></dd></div>
           </dl>
-          <p class="muted">To review the intake cases as an operator, <a class="external" href="/intake-rehearsal">open the intake rehearsal</a>.</p>
         </article>
         <article class="panel stacked" aria-labelledby="role-matrix-title">
           <div class="panel-heading"><div><h2 id="role-matrix-title">Roles and permissions</h2><p class="muted">The server checks this table on every action. You choose your own role in this demo, so it shows who does what. It is not security until HydroShield has user accounts.</p></div><span class="pill neutral">Tenant: <span id="role-tenant">not connected</span></span></div>
@@ -457,34 +455,14 @@
             <tbody id="role-matrix"></tbody></table></div>
           <p class="muted">No role can release a hold. In the scenarios a hold ends only when the missing evidence arrives.</p>
         </article>
-        <div class="secondary-grid byok-after">
-          <article class="panel">
-            <div class="panel-heading"><h2>Execution policy</h2></div>
-            <dl class="setting-list">
-              <div><dt>Decision authority</dt><dd>Typed Python gates</dd></div>
-              <div><dt>Orchestration</dt><dd>LangGraph review with two tool-calling agents</dd></div>
-              <div><dt>Context</dt><dd>Revision-bound scoped evidence</dd></div>
-              <div><dt>Memory</dt><dd>Session state · local receipts</dd></div>
-              <div><dt>Model tool calls</dt><dd>Read tools and one suggestion. None can decide</dd></div>
-              <div><dt>Telemetry</dt><dd>Local report · tracing disabled</dd></div>
-            </dl>
-          </article>
-          <article class="panel">
-            <div class="panel-heading"><h2>Provider routing</h2></div>
-            <dl class="setting-list">
-              <div><dt>Gemini</dt><dd>Same agents and rules, with your Gemini key. It can choose only permitted steps.</dd></div>
-              <div><dt>OpenRouter</dt><dd>Runs the triage and challenger agents with your key. It can choose only permitted steps.</dd></div>
-              <div><dt>Key in use</dt><dd id="key-source">None</dd></div>
-              <div><dt>Fallback</dt><dd>Deterministic decision and cited excerpts</dd></div>
-              <div><dt>Provider access</dt><dd id="provider-access">Off until you add a key</dd></div>
-            </dl>
-          </article>
-        </div>
+        <details class="dev-details">
+          <summary>For developers: framework replay</summary>
         <article class="panel stacked">
           <div class="panel-heading"><div><h2>Framework replay</h2><p class="muted" id="framework-scope"></p></div><span class="pill teal" id="framework-status"></span></div>
           <div id="framework-table"></div>
           <p class="context-inline" id="framework-cost"></p>
         </article>
+        </details>
       </section>
       <section class="view" id="system" data-group="technical" hidden>
         <div class="page-intro"><div><h1>System overview</h1><p class="lede">What is running, what the AI is doing and what needs a person.</p></div>
@@ -514,12 +492,6 @@
         <div class="page-intro">
           <div><h1>Agentic actions</h1><p class="lede">See what each agent did, who it handed to, and who decided.</p></div>
         </div>
-        <article class="panel" aria-labelledby="cards-title">
-          <div class="panel-heading"><h2 id="cards-title" tabindex="-1">Needs a person</h2><span class="pill neutral" id="cards-count">Checking</span></div>
-          <p class="muted">The same cards open from the bell. Marking one as seen never changes the case or its hold.</p>
-          <p id="cards-status" role="status"></p>
-          <ul id="cards-list" class="cards-list" role="list"></ul>
-        </article>
         <article class="panel" aria-labelledby="agent-run-title">
           <div class="panel-heading"><div><h2 id="agent-run-title">Review one case</h2><p class="muted">The agents read the evidence and suggest one step. Add your AI key under <a href="#settings">API key and runtime</a>.</p></div></div>
           <form id="agent-form" class="stack-form">
@@ -573,10 +545,6 @@
           <p id="runs-failures" class="muted"></p>
           <p id="runs-status" role="status"></p>
           <section id="run-detail" aria-labelledby="run-detail-title" hidden></section>
-          <h3>Last action of each agent</h3>
-          <div class="table-wrap" tabindex="0" role="region" aria-label="Last action of each agent table"><table class="activity-table">
-            <thead><tr><th scope="col">Agent</th><th scope="col">Case</th><th scope="col">Last action</th><th scope="col">Result</th><th scope="col">Handed to</th></tr></thead>
-            <tbody id="activity-agents"></tbody></table></div>
           <div id="records-panel"><h3>Records</h3>
           <p class="muted">Every decision, handoff, card and alert is added to one log. Each row stores the hash of the row before it, so a changed row shows up.</p>
           <p class="records-off muted">Downloads are turned off on the public site, because receipts hold typed names.</p>
@@ -589,15 +557,20 @@
             <button type="button" class="button subtle" id="records-verify">Check the log</button>
           </form>
           <p id="records-status" role="status"></p></div>
+        </article>
+        <details class="dev-details">
+          <summary>For developers: agents, typed messages and service contracts</summary>
+          <article class="panel">
+          <h3>Last action of each agent</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Last action of each agent table"><table class="activity-table">
+            <thead><tr><th scope="col">Agent</th><th scope="col">Case</th><th scope="col">Last action</th><th scope="col">Result</th><th scope="col">Handed to</th></tr></thead>
+            <tbody id="activity-agents"></tbody></table></div>
           <h3>Typed messages</h3>
           <p class="muted">Every card and handoff is a strict Pydantic model. An unknown field is refused, and no handoff can clear a hold. Open a name to see its JSON Schema.</p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Typed messages table"><table class="activity-table">
             <thead><tr><th scope="col">Message</th><th scope="col">Sent by</th><th scope="col">Received by</th><th scope="col">Extra rule</th></tr></thead>
             <tbody id="activity-contracts"></tbody></table></div>
-          <h3>Intake rehearsal handoffs</h3>
-          <ul id="activity-intake"></ul>
-          <p class="muted"><a class="external" href="/intake-rehearsal">Open the intake rehearsal</a> to acknowledge a case as the operator and refer it as the supervisor.</p>
-        </article>
+          </article>
         <div class="page-intro activity-contracts">
           <div><h2>Service contracts</h2><p class="muted">The interfaces and skills published by the two FastAPI services.</p></div>
           <button type="button" id="agent-contract-refresh" class="button subtle">Check agent cards</button>
@@ -620,6 +593,7 @@
             <a id="routing-contract-json" class="button subtle" href="/demo/routing-review/a2a/.well-known/agent-card.json" target="_blank" rel="noopener" hidden>Open routing card JSON</a>
           </article>
         </div>
+        </details>
       </section>
       <section class="view" id="duplicate-review" data-group="technical" hidden>
         <div class="page-intro">
@@ -711,9 +685,9 @@
             <pre id="request-output" aria-label="JSON response">Run a request to inspect its local response.</pre>
           </article>
         </div>
-      </section>
-      <section class="view" id="keys" data-group="technical" hidden>
-        <div class="page-intro"><div><p class="eyebrow">DEVELOPER</p><h1>API keys</h1><p class="lede">Create a scoped credential for this browser session. Reloading clears demo keys.</p></div><span class="pill teal">Local simulation</span></div>
+        <details class="dev-details" id="keys">
+          <summary>Demo credentials</summary>
+          <p class="muted">A demo credential works only in this tab. Reloading clears it.</p>
         <article class="panel">
           <div class="panel-heading"><h2>Create demo key</h2></div>
           <form id="key-form" class="key-form">
@@ -725,15 +699,16 @@
           <p class="muted" id="key-feedback" tabindex="-1" role="status"></p>
         </article>
         <article class="panel stacked"><div class="panel-heading"><h2>Session keys</h2></div><div id="key-list"></div></article>
-      </section>
-      <section class="view" id="usage" data-group="technical" hidden>
-        <div class="page-intro"><div><p class="eyebrow">DEVELOPER</p><h1>Usage</h1><p class="lede">Requests executed through the playground in this browser session.</p></div><span class="pill teal">Local simulation</span></div>
+        </details>
+        <details class="dev-details" id="usage">
+          <summary>Requests in this session</summary>
         <div class="metrics evidence-metrics">
           <article class="stat"><span class="stat-name">Total requests</span><strong id="usage-total">0</strong><span>Current session</span></article>
           <article class="stat"><span class="stat-name">Successful</span><strong id="usage-ok">0</strong><span>HTTP 200</span></article>
           <article class="stat"><span class="stat-name">Denied</span><strong id="usage-denied">0</strong><span>HTTP 401 and 403</span></article>
         </div>
-        <article class="panel"><div class="panel-heading"><h2>Recent requests</h2><button class="button subtle" data-nav="playground">Open playground</button></div><div id="usage-table"></div></article>
+        <article class="panel"><div class="panel-heading"><h2>Recent requests</h2></div><div id="usage-table"></div></article>
+        </details>
       </section>
       <section class="view" id="controls" data-group="review" hidden>
         <div class="page-intro"><div><p class="eyebrow">GOVERNANCE</p><h1>NIST CSF 2.0 controls</h1><p class="lede">The project’s read-only risk profile, with evidence gaps and target outcomes.</p></div><span class="pill neutral">27 Nov 2026 profile</span></div>
@@ -751,7 +726,7 @@
     </div>
     <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
     <form id="hydro-key-form" class="hydro-form" autocomplete="off">
-      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter or Gemini key" aria-describedby="hydro-key-note" placeholder="Paste your API key">
+      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter, Gemini or Groq key" aria-describedby="hydro-key-note" placeholder="Paste your API key">
       <button class="button subtle">Check and use</button>
     </form>
     <p id="hydro-key-note" class="hydro-note">Optional. Google may use and review what you send with a free Gemini key. Never enter real data.</p>

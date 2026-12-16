@@ -146,22 +146,6 @@ window.HydroShieldAgentActivity = (() => {
     say(failed.length ? failed.join(' ') : 'All four cases are reviewed. Each one waits for your decision.', failed.length > 0);
   }
 
-  async function intake() {
-    const list = byId('activity-intake');
-    try {
-      const response = await fetch('/demo/intake/state', {cache: 'no-store'});
-      if (!response.ok) throw new Error('unavailable');
-      const {acknowledgements, handoffs} = await response.json();
-      const rows = [
-        ...Object.values(acknowledgements).map((item) => `${item.case_id}: acknowledged by ${item.reviewer}.`),
-        ...Object.values(handoffs).map((item) => `${item.case_id}: ${item.approver_role} approved the handoff to the ${item.recipient_role}.`)];
-      list.replaceChildren(...(rows.length ? rows : ['No handoff has been recorded in this browser yet.'])
-        .map((text) => make('li', {textContent: text})));
-    } catch {
-      list.replaceChildren(make('li', {textContent: 'Intake handoffs are not available here.'}));
-    }
-  }
-
   // Every message type, its rule and its JSON Schema, read from the agent service.
   async function contracts() {
     const body = byId('activity-contracts');
@@ -187,7 +171,6 @@ window.HydroShieldAgentActivity = (() => {
     void window.HydroShieldRuns.load();
     window.HydroShieldCards.load();
     void window.HydroShieldAgentReview.load();
-    void intake();
   }
 
   window.HydroShieldRoles.watch((role) => {

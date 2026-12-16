@@ -17,12 +17,13 @@ from pydantic import BaseModel, ValidationError
 
 from hydroshield.roles import DEMO_TENANT
 
-from .contracts import ActionCard, Alert, CardSeen, HandoffRecord, Receipt, checked
+from .contracts import ActionCard, Alert, CardSeen, HandoffRecord, IntakeRecord, Receipt, checked
 from .run_contracts import AgentNote, CasePlan, RunLabel, RunRecord
 
 LOG = logging.getLogger("hydroshield.agents")
 KINDS: dict[str, type[BaseModel]] = {
     "receipt": Receipt, "handoff": HandoffRecord, "card": ActionCard, "alert": Alert, "acknowledgement": CardSeen,
+    "intake": IntakeRecord,
     "plan": CasePlan, "run": RunRecord, "note": AgentNote, "label": RunLabel}
 START = "0" * 64  # The first row has no row before it.
 LOCAL_DATABASES = {"localhost", "127.0.0.1", "::1"}

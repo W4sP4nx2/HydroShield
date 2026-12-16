@@ -73,7 +73,7 @@ Mode = _enum("Mode", ["RULES_ONLY", "AI_ASSISTED", "RULES_FALLBACK"])
 Effort = _enum("Effort", ["RULES", "TRIAGE", "FULL"])
 Outcome = _enum("Outcome", ["DONE", "RULES", "SKIPPED", "FAILED", "WAITING"])
 Decision = _enum("Decision", ["APPROVE", "REJECT"])
-AlertKind = _enum("AlertKind", ["CASE_HELD", "CASE_WAITING", "SERVICE", "MODEL_REVISION"])
+AlertKind = _enum("AlertKind", ["CASE_HELD", "CASE_WAITING", "CASE_ACKNOWLEDGED", "SERVICE", "MODEL_REVISION"])
 CardKind = _enum("CardKind", ["HOLD_REVIEW", "HANDOFF_WAITING", "CHALLENGER_CONCERN", "ALERT"])
 Severity = _enum("Severity", ["info", "warning"])
 HydroScope = _enum("HydroScope", ["ANSWERED", "INTRO", "SAFETY_OR_CONTROL", "NOT_IN_SOURCES"])
@@ -401,6 +401,26 @@ class CardSeen(CardAck):
     tenant: TenantId | None = None
 
 
+class IntakeStep(Contract):
+    """Where a case stands on the intake page, so its alert can follow. OPEN means nobody has acted. No name and no new evidence."""
+
+    case_id: Literal["INTAKE-01", "INTAKE-02"]
+    step: Literal["OPEN", "ACKNOWLEDGED", "REFERRED"]
+
+    @model_validator(mode="after")
+    def held_case(self):
+        if self.case_id == "INTAKE-02" and self.step == "ACKNOWLEDGED":
+            raise ValueError("A case on hold cannot be acknowledged.")
+        return self
+
+
+class IntakeRecord(IntakeStep):
+    """The step with the role that took it. The case keeps its hold."""
+
+    role: RoleId
+    tenant: TenantId
+
+
 class StoreCheck(Contract):
     """The result of recomputing the record log's hash chain."""
 
@@ -598,6 +618,7 @@ CONTRACTS: dict[str, tuple[type[BaseModel], str, str, str]] = {
     "action-card": (ActionCard, "Alerts or Challenger", "Person", "A card about a held case always shows the hold."),
     "card-feed": (CardFeed, "Alerts or Challenger", "Notification bell", "The count must match the cards."),
     "card-seen": (CardAck, "Person", "Notification bell", "Seeing a card never changes the case or its hold."),
+    "intake-step": (IntakeStep, "Intake page", "Alerts", "It can close a waiting alert. It cannot clear a hold."),
     "store-check": (StoreCheck, "Record log", "Person", "Broken means a row was changed, removed or reordered."),
     "hydro-question": (HydroQuestion, "Person", "Hydro", ""),
     "hydro-answer": (HydroAnswer, "Hydro", "Person", "No action or hold field, so Hydro cannot change a case."),

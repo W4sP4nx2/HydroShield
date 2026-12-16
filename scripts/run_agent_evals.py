@@ -32,7 +32,7 @@ from backend.evals.judge import alignment, judge
 
 
 def ask_key(router: Providers) -> str:
-    key = SecretStr(getpass.getpass("Paste your OpenRouter or Gemini key (hidden): ").strip())
+    key = SecretStr(getpass.getpass("Paste your OpenRouter, Gemini or Groq key (hidden): ").strip())
     if router.find(key) is None:
         raise SystemExit(KEY_HELP)
     try:

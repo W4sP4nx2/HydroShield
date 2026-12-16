@@ -209,8 +209,9 @@ publication against one recorded revision.
 - **Demo surfaces.** Keep three primary destinations. Indicators shows
   water, passive OT, public satellite and pilot evidence. Human controls
   owns case review, simulated handoff and the NIST profile. Technical settings
-  shows runtime policy, local evals, the fixture API, scoped demo credentials
-  and usage. Keep provider keys and raw records server-side. See the
+  holds the AI key and roles, system overview, agentic actions, duplicate review
+  and the API playground, which also holds demo credentials and usage. Give each
+  feature one place, and put developer detail under a closed "For developers" line. Keep provider keys and raw records server-side. See the
   [product requirements](docs/HYDROSHIELD_PRODUCT_REQUIREMENTS.md).
 - **RAG and optional formatting.** Use the existing local Qdrant path and
   release-bound policy authority. Apply exact scope and effective-date gates

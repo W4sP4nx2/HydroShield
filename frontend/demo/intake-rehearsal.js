@@ -236,6 +236,7 @@ function requireRefresh(titleId, reason, recorded = '') {
 
 async function refresh() {
   const data = await request('/demo/intake/state');
+  void window.HydroShieldRoles.syncIntake(data);
   caseList.replaceChildren(...data.cases.map((record) =>
     casePanel(record, data.acknowledgements[record.case_id], data.handoffs[record.case_id])
   ));

@@ -2,7 +2,7 @@
 
 Usage: .venv/bin/python scripts/walkthrough_test.py [--key]
 It starts its own dashboard and agent service on free ports with empty records, so your demo is not touched.
-Without --key no AI is called. --key asks for an OpenRouter or Gemini key at a hidden prompt and adds about six AI calls.
+Without --key no AI is called. --key asks for an OpenRouter, Gemini or Groq key at a hidden prompt and adds about six AI calls.
 The report goes to runs/walkthrough.json and never holds the key.
 """
 
@@ -27,7 +27,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "scripts")]
 NEEDS = ("frontend/demo/HydroShield-product-demo.html", "outputs/HydroShield-public-study-v5.json")
-SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
+SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
 ROLES = {"everyone": "Everyone", "energy": "Energy and control", "operator": "Operator", "analyst": "Water-quality analyst",
          "supervisor": "Supervisor"}
 
@@ -180,6 +180,10 @@ class Walk:
                         {"reviewer": "Walkthrough", "confirmed": True, "evidence_sha256": digest["INTAKE-01"]})
         need("09:17" in ack["simulated_acknowledged_at_utc"], "The acknowledgement time is wrong")
         held = supervisor | {"evidence_sha256": digest["INTAKE-02"]}
+        self.call("POST", "/agents/api/intake", {"case_id": "INTAKE-01", "step": "REFERRED"}, 403)
+        self.call("POST", "/agents/api/intake", {"case_id": "INTAKE-02", "step": "ACKNOWLEDGED"}, 400)  # Held.
+        waiting = self.call("POST", "/agents/api/intake", {"case_id": "INTAKE-01", "step": "ACKNOWLEDGED"})["alerts"]
+        need("CASE_WAITING" not in {item["kind"] for item in waiting}, "The waiting alert did not follow the acknowledgement")
         self.call("POST", path("INTAKE-02", "acknowledge"),
                   {"reviewer": "Walkthrough", "confirmed": True, "evidence_sha256": digest["INTAKE-02"]}, 409)  # Held.
         self.call("POST", path("INTAKE-01", "handoff"), supervisor, 403)  # The operator cannot approve.
@@ -187,10 +191,13 @@ class Walk:
         first = self.call("POST", path("INTAKE-01", "handoff"), supervisor)
         self.call("POST", path("INTAKE-02", "handoff"), held | {"approver_id": "demo-ot-lead"}, 403)  # The recipient cannot approve.
         second = self.call("POST", path("INTAKE-02", "handoff"), held)
+        for case_id in ("INTAKE-01", "INTAKE-02"):
+            left = {item["source"]: item for item in self.call("POST", "/agents/api/intake", {"case_id": case_id, "step": "REFERRED"})["alerts"]}
+        need("INTAKE-01" not in left and left["INTAKE-02"]["kind"] == "CASE_HELD", "The alerts did not follow the referrals")
         need(second["recipient_role"] == "OT lead" and first["recipient_role"] != "OT lead", "A handoff went to the wrong role")
         need(next(case for case in self.call("GET", "/demo/intake/state")["cases"] if case["case_id"] == "INTAKE-02")["state"] == "HELD",
              "The handoff cleared the hold")
-        return "INTAKE-01 acknowledged and handed over. INTAKE-02 sent to the OT lead, still on hold. Wrong approver refused"
+        return "INTAKE-01 acknowledged and handed over, and its alert closed. INTAKE-02 sent to the OT lead, still on hold. Wrong approver refused"
 
     def review(self) -> str:
         self.http.delete("/agents/api/key")
@@ -359,11 +366,15 @@ def run(key: str | None = None, show: Callable[[str], None] = print) -> list[dic
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--key", action="store_true", help="ask for an AI key at a hidden prompt and test the AI steps too")
+    parser.add_argument("--env", choices=("openrouter", "gemini", "groq"), help="use this provider's key from the environment or .env")
     options = parser.parse_args()
+    if options.env:
+        from live_check import env_key
     missing = [name for name in NEEDS if not (ROOT / name).is_file()]
     if missing:
         sys.exit(f"Missing {missing[0]}. Run bash scripts/run_demo.sh once first.")
-    rows = run(getpass("Paste your OpenRouter or Gemini key (hidden): ").strip() or None if options.key else None)
+    key = env_key(options.env) if options.env else getpass("Paste your OpenRouter, Gemini or Groq key (hidden): ").strip() if options.key else None
+    rows = run(key or None)
     report = ROOT / "runs/walkthrough.json"
     report.parent.mkdir(exist_ok=True)
     report.write_text(json.dumps({"finished_at_utc": datetime.now(timezone.utc).isoformat(), "steps": rows}, indent=2) + "\n")

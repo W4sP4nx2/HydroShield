@@ -24,7 +24,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from .http_input import RequestError
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = {"OpenRouter": "openrouter_api_key", "Gemini": "gemini_api_key"}
+NAMES = {"OpenRouter": "openrouter_api_key", "Gemini": "gemini_api_key", "Groq": "groq_api_key"}
 MIN_TOKEN = 24
 UNCOUNTED = 4000  # Tokens to assume when a provider does not report them.
 CLIENTS = 1000
@@ -37,7 +37,8 @@ class Settings(BaseSettings):
 
     openrouter_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
-    hydroshield_ai_provider: Literal["openrouter", "gemini"] | None = None
+    groq_api_key: SecretStr | None = None
+    hydroshield_ai_provider: Literal["openrouter", "gemini", "groq"] | None = None
     hydroshield_allow_server_key: bool = False
     hydroshield_access_token: SecretStr | None = None
     hydroshield_server_key_calls_per_hour: int = Field(default=20, ge=1)
@@ -150,6 +151,9 @@ def main() -> None:
     path, settings = env_file(), read_settings()
     chosen = settings.chosen()
     print(f"   AI keys set          {', '.join(settings.names_set()) or 'none, so paste one on the page or use the fixed rules'}")
+    if path and path.stat().st_size and not chosen:
+        wanted = ", ".join(f"{name.upper()}=" for name in NAMES.values())
+        print(f"   NOTE: your .env file has text, but no line starts with a name that works: {wanted}")
     if chosen:
         print(f"   AI provider in use   {chosen[0]}")
     if open_to_others(path):

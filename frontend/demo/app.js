@@ -213,7 +213,7 @@ byId('handoff-form').addEventListener('submit', (event) => {
 });
 
 function navigate(id, moveFocus = true) {
-  const viewId = id === 'pricing' ? 'settings' : id;
+  const viewId = {pricing: 'settings', keys: 'playground', usage: 'playground'}[id] ?? id;
   const destination = document.getElementById(viewId);
   if (!destination?.classList.contains('view')) return;
   const {group} = destination.dataset;
@@ -236,9 +236,12 @@ function navigate(id, moveFocus = true) {
     window.HydroShieldAgentActivity.load();
   }
   if (viewId === 'settings') window.HydroShieldAgentReview.load();
-  if (viewId !== 'keys') byId('hide-key').click();
-  if (viewId === 'keys' || viewId === 'playground') refreshKeys();
-  if (viewId === 'usage') renderUsage();
+  if (viewId !== 'playground') byId('hide-key').click();
+  if (viewId === 'playground') {
+    refreshKeys();
+    renderUsage();
+    if (id !== viewId) byId(id).open = true;
+  }
   if (viewId === 'system') window.HydroShieldSystem.load();
   if (viewId === 'cyber') renderCyber();
   if (viewId === 'duplicate-review') {

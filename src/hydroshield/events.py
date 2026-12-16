@@ -25,7 +25,7 @@ KEPT = 300  # Events in memory. Older ones leave first.
 STARTED = monotonic()
 _FREE_TEXT = re.compile(
     r"""(?ix)
-    \b(?:sk-[a-z0-9_-]{8,} | aiza[a-z0-9_-]{20,} | aq\.[a-z0-9_.-]{20,} | hf_[a-z0-9]{16,} | gh[a-z]_[a-z0-9]{20,})
+    \b(?:sk-[a-z0-9_-]{8,} | aiza[a-z0-9_-]{20,} | aq\.[a-z0-9_.-]{20,} | gsk_[a-z0-9]{16,} | hf_[a-z0-9]{16,} | gh[a-z]_[a-z0-9]{20,})
     | \b(?:bearer|basic)\s+[^\s"',]+
     | \b(?:api[_-]?key|x-[a-z-]*key|token|secret|password|cookie|authorization|reviewer|approver(?:_id)?|user|name|question|prompt|message|text)
       ["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;&}]+)

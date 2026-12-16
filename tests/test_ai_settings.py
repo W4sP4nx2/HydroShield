@@ -119,6 +119,15 @@ def test_the_daily_cap_counts_every_call_and_the_list_of_callers_is_bounded(monk
     busy.spend(busy.key(TOKEN), "c")
 
 
+def test_a_key_under_an_unknown_name_is_pointed_out_but_never_shown(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "keys.env"
+    path.write_text(f"MY_KEY={KEY}\n")
+    monkeypatch.setenv("HYDROSHIELD_ENV_FILE", str(path))
+    main()
+    shown = capsys.readouterr().out
+    assert "GROQ_API_KEY=" in shown and KEY not in shown and "MY_KEY" not in shown
+
+
 @pytest.mark.parametrize("env, public", [({}, False), ({"VERCEL": "1"}, True), ({"RAILWAY_ENVIRONMENT": "production"}, True),
                                          ({"HYDROSHIELD_AGENT_BIND": "0.0.0.0:8790"}, True), ({"HYDROSHIELD_AGENT_BIND": ":8790"}, True),
                                          ({"HYDROSHIELD_AGENT_BIND": "0.0.0.0:8790", "HYDROSHIELD_PRIVATE_NETWORK": "1"}, False)])
@@ -129,11 +138,11 @@ def test_a_service_that_others_can_reach_counts_as_public(monkeypatch, env, publ
 
 
 def test_each_key_format_belongs_to_one_provider_and_hints_are_never_shown(make):  # noqa: F811
-    found = [Providers().describe(SecretStr(key))["provider"] for key in (KEY, GEMINI_KEY, OTHER_KEY, "sk-proj-" + "a" * 40)]
-    assert found == ["OpenRouter", "Gemini", None, None]
+    found = [Providers().describe(SecretStr(key))["provider"] for key in (KEY, GEMINI_KEY, "gsk_" + "a" * 52, OTHER_KEY, "sk-proj-" + "a" * 40)]
+    assert found == ["OpenRouter", "Gemini", "Groq", None, None]
     refused = make().post("/api/key", json={"key": OTHER_KEY})
     assert refused.status_code == 400 and OTHER_KEY not in refused.text
-    hint = re.compile(r"\bsk-|AIza|\bAQ\\?\.")
+    hint = re.compile(r"\bsk-|gsk_|AIza|\bAQ\\?\.")
     pages = [*(ROOT / "frontend/demo").glob("*.js"), *(ROOT / "frontend/demo").glob("*.html"), *(ROOT / "backend/agents/static").iterdir()]
     assert not hint.search(refused.text) and not [page.name for page in pages if hint.search(page.read_text(encoding="utf-8"))]
 

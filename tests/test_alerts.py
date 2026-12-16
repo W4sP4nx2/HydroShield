@@ -105,3 +105,28 @@ def test_other_origins_are_refused(make, origin):
 def test_decisions_and_the_default_setup_stay_same_origin(make):
     assert preflight(make(origins=LOCAL), LOCAL, "/api/decision").status_code == 403
     assert preflight(make(), LOCAL).status_code == 403
+
+
+def test_the_alerts_follow_the_intake_page_and_a_hold_never_ends(make):
+    client = make()
+    step = lambda case_id, name: client.post("/api/intake", json={"case_id": case_id, "step": name})  # noqa: E731
+    assert step("INTAKE-01", "REFERRED").status_code == 409  # Not before the acknowledgement.
+    assert step("INTAKE-01", "ACKNOWLEDGED").status_code == 403  # The supervisor approves, so someone else acknowledges.
+    acting(client, "operator")
+    assert step("INTAKE-02", "ACKNOWLEDGED").status_code == 400
+    assert step("INTAKE-01", "ACKNOWLEDGED").status_code == step("INTAKE-01", "ACKNOWLEDGED").status_code == 200
+    assert feed(client)["INTAKE-01"]["kind"] == "CASE_ACKNOWLEDGED"
+    assert all(card["case_id"] != "INTAKE-01" for card in client.get("/api/cards").json["cards"])  # The operator is done.
+    acting(client, "supervisor")
+    card = next(card for card in client.get("/api/cards").json["cards"] if card["case_id"] == "INTAKE-01")
+    assert card["title"] == "INTAKE-01 was acknowledged. Approve the referral?" and card["roles"] == ["supervisor"]
+    assert step("INTAKE-01", "REFERRED").status_code == step("INTAKE-02", "REFERRED").status_code == 200
+    items = feed(client)
+    assert "INTAKE-01" not in items and (items["INTAKE-02"]["kind"], items["INTAKE-02"]["needs_person"]) == ("CASE_HELD", False)
+    held = next(case for case in client.get("/api/state").json["cases"] if case["case_id"] == "INTAKE-02")
+    assert held["state"] == "HELD" and client.post("/api/review", json={"case_id": "INTAKE-02"}).json["hold"] is True
+    assert client.post("/api/intake", json={"case_id": "INTAKE-01", "step": "ACKNOWLEDGED", "hold": False}).status_code == 400
+    assert step("INTAKE-01", "OPEN").status_code == 200  # The intake page was reset, so the alert waits again.
+    assert feed(client)["INTAKE-01"]["kind"] == "CASE_WAITING"
+    acting(client, "analyst")
+    assert step("INTAKE-01", "OPEN").status_code == 403

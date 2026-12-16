@@ -24,7 +24,7 @@ def provider(triage=None, challenge=None, *, status=200, seen=None):
             seen.append(request)
         if status != 200:
             return httpx.Response(status, json={"error": {"message": "secret provider text"}})
-        if request.url.path.endswith("/key"):
+        if request.method == "GET":  # The key check.
             return httpx.Response(200, json={"data": {}})
         body = json.loads(request.content)
         if "tools" in body:

@@ -1,4 +1,4 @@
-"""Pick OpenRouter or Gemini from the format of the caller's key."""
+"""Pick OpenRouter, Gemini or Groq from the format of the caller's key."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from time import perf_counter
 import httpx
 from pydantic import SecretStr
 
-from . import gemini, openrouter
+from . import gemini, groq, openrouter
 from .cache import BoundedCache
 from .openrouter import ProviderError
 
-KEY_HELP = "This is not a complete OpenRouter or Gemini key. Copy it again in full."
-Client = openrouter.OpenRouter | gemini.Gemini
+KEY_HELP = "This is not a complete OpenRouter, Gemini or Groq key. Copy it again in full."
+Client = openrouter.OpenRouter | gemini.Gemini | groq.Groq
 
 
 class Providers:
@@ -27,12 +27,14 @@ class Providers:
         self.on_spend: Callable[[SecretStr, int | None], None] = lambda key, tokens: None
         self.openrouter = openrouter.OpenRouter(transport)
         self.gemini = gemini.Gemini(transport)
+        self.groq = groq.Groq(transport)
         # Answers are kept under a keyed hash, so neither a key nor a question can be read back from the cache names.
         self._secret = secrets.token_bytes(32)
         self.answers = BoundedCache(items=128, max_bytes=1_000_000, seconds=600)
 
     def find(self, key: SecretStr) -> Client | None:
-        for client, pattern in ((self.openrouter, openrouter.KEY_FORMAT), (self.gemini, gemini.KEY_FORMAT)):
+        for client, pattern in ((self.openrouter, openrouter.KEY_FORMAT), (self.gemini, gemini.KEY_FORMAT),
+                                (self.groq, groq.KEY_FORMAT)):
             if pattern.fullmatch(key.get_secret_value()):
                 return client
         return None
@@ -92,4 +94,4 @@ class Providers:
         return {"provider": client.name if client else None, "model": client.model if client else None}
 
     def options(self) -> list[dict]:
-        return [{"provider": item.name, "model": item.model} for item in (self.openrouter, self.gemini)]
+        return [{"provider": item.name, "model": item.model} for item in (self.openrouter, self.gemini, self.groq)]

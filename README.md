@@ -70,9 +70,9 @@ cp -n .env.example .env
 chmod 600 .env
 ```
 
-Open `.env` in an editor and fill in `OPENROUTER_API_KEY` or `GEMINI_API_KEY`. Then start the demo again. It prints the names that are set, never the keys.
+Open `.env` in an editor and fill in `OPENROUTER_API_KEY`, `GEMINI_API_KEY` or `GROQ_API_KEY`. Then start the demo again. It prints the names that are set, never the keys.
 
-A key you paste on the page is used first, then the one in your environment or `.env`, then the fixed rules. With both keys, set `HYDROSHIELD_AI_PROVIDER` to `openrouter` or `gemini`. A public site ignores these keys unless you [turn that on](docs/DEPLOY_VERCEL_RAILWAY.md).
+A key you paste on the page is used first, then the one in your environment or `.env`, then the fixed rules. With more than one key, set `HYDROSHIELD_AI_PROVIDER` to `openrouter`, `gemini` or `groq`. A public site ignores these keys unless you [turn that on](docs/DEPLOY_VERCEL_RAILWAY.md).
 
 To stop a key from being committed, install [gitleaks](https://github.com/gitleaks/gitleaks) and turn on the check once:
 

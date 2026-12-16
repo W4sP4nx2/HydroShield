@@ -41,9 +41,6 @@ window.HydroShieldAgentReview = (() => {
     pill.className = `pill ${active ? 'teal' : 'amber'}`;
     byId('byok-forget').hidden = !own;
     onKeyChange({active, own});
-    byId('key-source').textContent = own ? 'Yes, your own key' : active ? 'Yes, from this server’s environment' : 'None. The fixed rules decide';
-    byId('provider-access').textContent = active
-      ? 'On for agent review of synthetic cases' : 'Off until you add a key';
   }
 
   function showModel(provider, model) {

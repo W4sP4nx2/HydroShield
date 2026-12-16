@@ -33,7 +33,7 @@ QUIET = {"/health", "/ready", "/api/alerts", "/api/cards", "/api/roles", "/api/o
 
 
 class ProviderUse(Contract):
-    provider: Literal["OpenRouter", "Gemini"]
+    provider: Literal["OpenRouter", "Gemini", "Groq"]
     calls: int = Field(ge=0)
     tokens: int = Field(ge=0)
 
@@ -134,7 +134,7 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
             "version": __version__, "commit": commit(), "tenant": tenant, "hosted": bool(os.getenv("VERCEL")), "uptime_seconds": uptime(),
             "runs_today": len(today), "effort_today": dict(effort),
             "key": {"set": source != "none", "source": {"browser": "request", "server": "environment"}.get(source, source), "server_key": mode},
-            "ai": [{"provider": name, "calls": ai.calls[name], "tokens": ai.tokens[name]} for name in ("OpenRouter", "Gemini")],
+            "ai": [{"provider": name, "calls": ai.calls[name], "tokens": ai.tokens[name]} for name in ("OpenRouter", "Gemini", "Groq")],
             "failures": dict(ai.failures),
             "cache": {"hits": sum(item.hits for item in caches), "misses": sum(item.misses for item in caches)},
             "holds_open": held(), "cards_waiting": len(cards()), "peak_memory_mb": peak_memory_mb(),

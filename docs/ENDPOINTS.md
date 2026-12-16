@@ -1,6 +1,6 @@
 # HydroShield endpoints
 
-Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter or Gemini key in the `X-AI-Key` header. The older `X-OpenRouter-Key` name still works. The key format picks the provider, and a key is only sent to the company that issued it.
+Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter, Gemini or Groq key in the `X-AI-Key` header. The older `X-OpenRouter-Key` name still works. The key format picks the provider, and a key is only sent to the company that issued it.
 
 You can try these routes in the [API playground](https://hydroshield-demo.vercel.app/#playground), grouped by building block. It leaves out routes that record a decision or need a case ID in the path.
 
@@ -30,6 +30,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | System overview | `GET /agents/api/overview` | Nothing | 200. Counts since the last restart, and agent runs today |
 | Event log | `GET /agents/api/events` and `GET /demo/events`, with `level`, `block` and `trace_id` filters | Supervisor, or Energy and control | 403 for other roles |
 | Action cards | `GET /agents/api/cards` | Nothing | 200 |
+| Alerts follow the intake page | `POST /agents/api/intake` with `case_id` and `step` | Operator to acknowledge, supervisor to refer | 200, or 403 for other roles. It never ends a hold |
 | Action cards | `POST /agents/api/cards/ack` with `card_id` | Same site | Closes the card. The hold stays |
 | Record log | `GET /agents/api/exports/verify`, optionally with `rows` and `sha256` from an earlier check | Nothing | 200 |
 | Record log | `GET /agents/api/exports/receipts` and `handoffs`, with `format=csv` or `json`, `from` and `to` dates | Export token on a hosted site | 403 there until a token is set |
