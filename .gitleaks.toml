@@ -4,7 +4,7 @@ useDefault = true
 
 [[rules]]
 id = "ai-provider-key"
-description = "OpenRouter, Gemini or DeepSeek key"
+description = "AI provider key"
 regex = '''sk-or-v1-[0-9a-f]{40,}|\bsk-[0-9a-f]{32}\b|\bAQ\.[A-Za-z0-9_-]{35,}|\bAIza[A-Za-z0-9_-]{35}'''
 entropy = 3.0  # Made-up test keys repeat one character, so they score far lower.
 

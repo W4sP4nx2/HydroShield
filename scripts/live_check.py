@@ -1,6 +1,6 @@
 """Test the real AI path on the local demo and the public site with one pasted key.
 
-Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini|deepseek] [--site local|public|both] [--env] [--evals]
+Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini] [--site local|public|both] [--env] [--evals]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
 The report in runs/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
 --env uses the key from your environment or .env file instead of the prompt, on the local site only.
@@ -23,9 +23,8 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = {"local": "http://127.0.0.1:8765", "public": "https://hydroshield-demo.vercel.app"}
-KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+"),
-        "deepseek": re.compile(r"sk-[0-9a-f]{32}")}
-NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini", "deepseek": "DeepSeek"}
+KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+")}
+NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini"}
 KEY = re.compile("|".join(pattern.pattern for pattern in KEYS.values()))
 ROLES = {"Analyst": "What should an analyst compare?", "Auditor": "What does the audit record show?",
          "Buyer": "What can a buyer evaluate?"}

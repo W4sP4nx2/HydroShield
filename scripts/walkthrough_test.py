@@ -2,7 +2,7 @@
 
 Usage: .venv/bin/python scripts/walkthrough_test.py [--key]
 It starts its own dashboard and agent service on free ports with empty records, so your demo is not touched.
-Without --key no AI is called. --key asks for an OpenRouter, Gemini or DeepSeek key at a hidden prompt and adds about six AI calls.
+Without --key no AI is called. --key asks for an OpenRouter or Gemini key at a hidden prompt and adds about six AI calls.
 The report goes to runs/walkthrough.json and never holds the key.
 """
 
@@ -27,7 +27,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "scripts")]
 NEEDS = ("frontend/demo/HydroShield-product-demo.html", "outputs/HydroShield-public-study-v5.json")
-SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
+SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
 ROLES = {"everyone": "Everyone", "energy": "Energy and control", "operator": "Operator", "analyst": "Water-quality analyst",
          "supervisor": "Supervisor"}
 
@@ -363,7 +363,7 @@ def main() -> None:
     missing = [name for name in NEEDS if not (ROOT / name).is_file()]
     if missing:
         sys.exit(f"Missing {missing[0]}. Run bash scripts/run_demo.sh once first.")
-    rows = run(getpass("Paste your OpenRouter, Gemini or DeepSeek key (hidden): ").strip() or None if options.key else None)
+    rows = run(getpass("Paste your OpenRouter or Gemini key (hidden): ").strip() or None if options.key else None)
     report = ROOT / "runs/walkthrough.json"
     report.parent.mkdir(exist_ok=True)
     report.write_text(json.dumps({"finished_at_utc": datetime.now(timezone.utc).isoformat(), "steps": rows}, indent=2) + "\n")

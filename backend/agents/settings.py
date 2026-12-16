@@ -24,7 +24,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from .http_input import RequestError
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = {"OpenRouter": "openrouter_api_key", "Gemini": "gemini_api_key", "DeepSeek": "deepseek_api_key"}
+NAMES = {"OpenRouter": "openrouter_api_key", "Gemini": "gemini_api_key"}
 MIN_TOKEN = 24
 UNCOUNTED = 4000  # Tokens to assume when a provider does not report them.
 CLIENTS = 1000
@@ -37,8 +37,7 @@ class Settings(BaseSettings):
 
     openrouter_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
-    deepseek_api_key: SecretStr | None = None
-    hydroshield_ai_provider: Literal["openrouter", "gemini", "deepseek"] | None = None
+    hydroshield_ai_provider: Literal["openrouter", "gemini"] | None = None
     hydroshield_allow_server_key: bool = False
     hydroshield_access_token: SecretStr | None = None
     hydroshield_server_key_calls_per_hour: int = Field(default=20, ge=1)

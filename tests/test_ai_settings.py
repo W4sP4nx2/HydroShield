@@ -1,12 +1,10 @@
 """Keys from the environment stay secret, and a public site never spends them unless its owner turned that on."""
 
-import json
 import os
 import re
 import subprocess
 from pathlib import Path
 
-import httpx
 import pytest
 from pydantic import SecretStr, ValidationError
 
@@ -15,37 +13,18 @@ pytest.importorskip("langgraph")
 from backend.agents.http_input import RequestError  # noqa: E402
 from backend.agents.providers import Providers  # noqa: E402
 from backend.agents.settings import ServerKey, Settings, env_file, is_public, main, open_to_others, read_settings  # noqa: E402
-from tests.agent_mocks import openrouter_tools  # noqa: E402
+from tests.test_gemini import google  # noqa: E402
 from tests.test_agents import CAUTIOUS, KEY, make, provider, review  # noqa: E402, F401
 
 ROOT = Path(__file__).resolve().parents[1]
-DEEPSEEK_KEY, GEMINI_KEY, TOKEN = "sk-" + "d" * 32, "AQ." + "b" * 40, "t" * 30
-
-
-def deepseek(seen, triage=CAUTIOUS, status=200, balance=True):
-    def handle(request):
-        seen.append(request)
-        if status != 200:
-            return httpx.Response(status, json={"error": {"message": "secret provider text"}})
-        if request.url.path == "/user/balance":
-            return httpx.Response(200, json={"is_available": balance})
-        body = json.loads(request.content)
-        reply = openrouter_tools(body, lambda final: {"concern": "NONE", "cited_fact_ids": ["C1"]} if final["name"] == "raise_concern" else triage)
-        if [tool["function"]["name"] for tool in body["tools"]] == ["answer"]:
-            fields = body["tools"][0]["function"]["parameters"]["properties"]
-            answer = ({"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"} if "citations" in fields
-                      else {name: spec["enum"][0] for name, spec in fields.items()})
-            reply = openrouter_tools({**body, "tools": [{"function": {"name": "propose_action"}}]}, answer)
-            reply["choices"][0]["message"]["tool_calls"][0]["function"]["name"] = "answer"
-        return httpx.Response(200, json=reply)
-    return httpx.MockTransport(handle)
+OTHER_KEY, GEMINI_KEY, TOKEN = "sk-" + "d" * 32, "AQ." + "b" * 40, "t" * 30
 
 
 def test_a_key_never_shows_in_text_errors_or_json(monkeypatch):
-    monkeypatch.setenv("DEEPSEEK_API_KEY", DEEPSEEK_KEY)
+    monkeypatch.setenv("GEMINI_API_KEY", GEMINI_KEY)
     settings = read_settings()
-    assert DEEPSEEK_KEY not in f"{settings!r}{settings}{settings.model_dump_json()}{settings.model_dump()}"
-    assert settings.names_set() == ["DEEPSEEK_API_KEY"]
+    assert GEMINI_KEY not in f"{settings!r}{settings}{settings.model_dump_json()}{settings.model_dump()}"
+    assert settings.names_set() == ["GEMINI_API_KEY"]
     monkeypatch.setenv("HYDROSHIELD_AI_PROVIDER", KEY)  # A key typed in the wrong place.
     with pytest.raises(ValidationError) as failed:
         read_settings()
@@ -54,15 +33,15 @@ def test_a_key_never_shows_in_text_errors_or_json(monkeypatch):
 
 def test_the_env_file_is_read_and_checked(tmp_path, monkeypatch, capsys):
     path = tmp_path / ".env"
-    path.write_text(f"GEMINI_API_KEY={GEMINI_KEY}\nOPENROUTER_API_KEY=\nDEEPSEEK_API_KEY={DEEPSEEK_KEY}\nOTHER=1\n")
+    path.write_text(f"GEMINI_API_KEY={GEMINI_KEY}\nOPENROUTER_API_KEY={KEY}\nOTHER=1\n")
     monkeypatch.setenv("HYDROSHIELD_ENV_FILE", str(path))
     path.chmod(0o644)
-    assert open_to_others(path) and read_settings().chosen()[0] == "Gemini"
-    monkeypatch.setenv("HYDROSHIELD_AI_PROVIDER", "deepseek")
+    assert open_to_others(path) and read_settings().chosen()[0] == "OpenRouter"
+    monkeypatch.setenv("HYDROSHIELD_AI_PROVIDER", "gemini")
     main()
     shown = capsys.readouterr().out
-    assert "GEMINI_API_KEY, DEEPSEEK_API_KEY" in shown and "chmod 600" in shown and "in use   DeepSeek" in shown
-    assert GEMINI_KEY not in shown and DEEPSEEK_KEY not in shown
+    assert "OPENROUTER_API_KEY, GEMINI_API_KEY" in shown and "chmod 600" in shown and "in use   Gemini" in shown
+    assert GEMINI_KEY not in shown and KEY not in shown
     path.chmod(0o600)
     assert not open_to_others(path)
     monkeypatch.setenv("VERCEL", "1")
@@ -83,12 +62,12 @@ def test_request_key_first_then_environment_then_rules(make, monkeypatch):  # no
 
 
 def test_an_environment_key_never_reaches_a_log_or_a_reply(make, monkeypatch, caplog, tmp_path):  # noqa: F811
-    monkeypatch.setenv("DEEPSEEK_API_KEY", DEEPSEEK_KEY)
-    client = make(deepseek([]))
+    monkeypatch.setenv("GEMINI_API_KEY", GEMINI_KEY)
+    client = make(google(triage={"action": "CHECK_SENSOR_FEED", "cited_fact_ids": ["R2"], "question_scope": "NO_QUESTION"}))
     with caplog.at_level("DEBUG"):
         replies = [review(client).text, *(client.get(f"/api/{name}").text for name in ("state", "overview", "events", "runs", "metrics"))]
     written = b"".join(path.read_bytes() for path in tmp_path.rglob("*") if path.is_file())
-    assert DEEPSEEK_KEY not in "".join(replies) + caplog.text and DEEPSEEK_KEY.encode() not in written
+    assert GEMINI_KEY not in "".join(replies) + caplog.text and GEMINI_KEY.encode() not in written
 
 
 @pytest.mark.parametrize("extra", [{}, {"HYDROSHIELD_ALLOW_SERVER_KEY": "1"}, {"HYDROSHIELD_ACCESS_TOKEN": TOKEN},
@@ -149,35 +128,17 @@ def test_a_service_that_others_can_reach_counts_as_public(monkeypatch, env, publ
     assert is_public(False, ()) is public and is_public(True, ()) and is_public(False, ("*.vercel.app",))
 
 
-def test_deepseek_runs_both_agents_hydro_and_the_live_test(make):  # noqa: F811
-    seen = []
-    client = make(deepseek(seen, triage={"action": "CHECK_SENSOR_FEED", "cited_fact_ids": ["R2"], "question_scope": "NO_QUESTION"}))
-    saved = client.post("/api/key", json={"key": DEEPSEEK_KEY}).json
-    assert (saved["provider"], saved["model"], seen[0].url) == ("DeepSeek", "deepseek-flash", "https://api.deepseek.com/user/balance")
-    held = review(client, "INTAKE-02").json
-    assert (held["mode"], held["hold"], [item["provider"] for item in held["usage"]]) == ("AI_ASSISTED", True, ["DeepSeek"] * 2)
-    body = json.loads(seen[-1].content)
-    assert (body["thinking"], body["tool_choice"]) == ({"type": "disabled"}, "required") and "provider" not in body
-    assert {str(request.url.host) for request in seen} == {"api.deepseek.com"}
-    assert client.post("/api/live-test", json={"route": "strict"}).json["status"] == "PASS"
-    assert client.post("/api/hydro/chat", json={"message": "Why is INTAKE-02 on hold?"}).json["mode"] == "AI_ASSISTED"
-    assert client.get("/api/overview").json["ai"][2]["calls"] >= 6
+def test_each_key_format_belongs_to_one_provider_and_hints_are_never_shown(make):  # noqa: F811
+    found = [Providers().describe(SecretStr(key))["provider"] for key in (KEY, GEMINI_KEY, OTHER_KEY, "sk-proj-" + "a" * 40)]
+    assert found == ["OpenRouter", "Gemini", None, None]
+    refused = make().post("/api/key", json={"key": OTHER_KEY})
+    assert refused.status_code == 400 and OTHER_KEY not in refused.text
+    hint = re.compile(r"\bsk-|AIza|\bAQ\\?\.")
+    pages = [*(ROOT / "frontend/demo").glob("*.js"), *(ROOT / "frontend/demo").glob("*.html"), *(ROOT / "backend/agents/static").iterdir()]
+    assert not hint.search(refused.text) and not [page.name for page in pages if hint.search(page.read_text(encoding="utf-8"))]
 
 
-@pytest.mark.parametrize("status, words", [(401, "rejected the API key"), (402, "no balance"), (429, "rate limiting"), (503, "overloaded")])
-def test_deepseek_errors_are_explained_without_its_text(make, status, words):  # noqa: F811
-    reply = make(deepseek([], status=status)).post("/api/key", json={"key": DEEPSEEK_KEY})
-    assert reply.status_code == 502 and words in reply.json["error"] and "secret" not in reply.text
-    empty = make(deepseek([], balance=False)).post("/api/key", json={"key": DEEPSEEK_KEY})
-    assert "no balance" in empty.json["error"]
-
-
-def test_each_key_format_belongs_to_one_provider():
-    found = [Providers().describe(SecretStr(key))["provider"] for key in (KEY, GEMINI_KEY, DEEPSEEK_KEY, "sk-proj-" + "a" * 40, "sk-" + "A" * 48)]
-    assert found == ["OpenRouter", "Gemini", "DeepSeek", None, None]
-
-
-@pytest.mark.parametrize("name, text", [(".env", "A=1"), ("sub/.env.local", ""), ("page.js", f"const key = '{DEEPSEEK_KEY}'"),
+@pytest.mark.parametrize("name, text", [(".env", "A=1"), ("sub/.env.local", ""), ("page.js", f"const key = '{OTHER_KEY}'"),
                                         ("page.js", f"GEMINI_API_KEY={'x' * 20}")])
 def test_the_build_fails_with_a_planted_env_file_or_key(tmp_path, name, text):
     def check():

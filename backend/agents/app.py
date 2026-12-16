@@ -351,7 +351,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def paid_key() -> SecretStr:
         value = key()
         if not value:
-            raise RequestError(400, "Add your OpenRouter, Gemini or DeepSeek key first.")
+            raise RequestError(400, "Add your OpenRouter or Gemini key first.")
         spend()
         return value
 

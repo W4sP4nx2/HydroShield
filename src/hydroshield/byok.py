@@ -71,7 +71,7 @@ class OpenRouterByok:
 
     def _send(self, key: str, method: str, path: str, body: dict | None = None) -> dict:
         if KEY_PATTERN.fullmatch(key) is None:
-            raise ByokFailure("INVALID_KEY_FORMAT", "Paste an OpenRouter key that starts with sk-or-.")
+            raise ByokFailure("INVALID_KEY_FORMAT", "This is not a complete OpenRouter key. Copy it again in full.")
         try:
             with httpx.Client(
                 base_url=BASE_URL, transport=self._transport, timeout=TIMEOUT_SECONDS,

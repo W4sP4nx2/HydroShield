@@ -67,7 +67,7 @@ def register(app: Flask, crew: Crew, key: Callable[[], SecretStr | None], spend:
             answer = run_review(case_id, question)
         else:
             if not key():
-                raise RequestError(503, "This agent needs an OpenRouter, Gemini or DeepSeek key.")
+                raise RequestError(503, "This agent needs an OpenRouter or Gemini key.")
             evidence, _ = crew.gather(case_id)
             if agent == "challenger" and task.action is None:
                 raise RequestError(400, "Name the action to check.")

@@ -90,7 +90,7 @@ class RunSettings(Contract):
     trace_id: ReviewId
     tenant: TenantId
     role: RoleId
-    provider: Literal["OpenRouter", "Gemini", "DeepSeek"] | None
+    provider: Literal["OpenRouter", "Gemini"] | None
     token_cap: int = Field(gt=0)
 
 

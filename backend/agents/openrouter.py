@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
+BASE_URL = "https://openrouter.ai/api/v1"
 KEY_FORMAT = re.compile(r"sk-or-[A-Za-z0-9_-]{16,200}")
 ADVICE = {
     400: "The model or provider rejected the request.",
@@ -63,16 +64,11 @@ def tool_call(call_id: object, name: object, args: object) -> dict:
 
 class OpenRouter:
     name = "OpenRouter"
-    base_url = "https://openrouter.ai/api/v1"
-    advice = ADVICE
 
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self.model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4.1-mini")
         self.provider = os.getenv("OPENROUTER_PROVIDER", "azure")
-        self._connect(transport)
-
-    def _connect(self, transport: httpx.BaseTransport | None) -> None:
-        self._client = httpx.Client(base_url=self.base_url, timeout=30, transport=transport, trust_env=False)
+        self._client = httpx.Client(base_url=BASE_URL, timeout=30, transport=transport, trust_env=False)
 
     def _send(self, method: str, path: str, key: SecretStr, body: dict | None = None) -> dict[str, Any]:
         try:
@@ -85,7 +81,7 @@ class OpenRouter:
             raise ProviderError(f"Could not reach {self.name}.", "CONNECTION_ERROR") from None
         if reply.status_code != 200:
             raise ProviderError(
-                self.advice.get(reply.status_code, f"{self.name} returned HTTP {reply.status_code}."),
+                ADVICE.get(reply.status_code, f"{self.name} returned HTTP {reply.status_code}."),
                 f"HTTP_{reply.status_code}", reply.status_code,
             )
         return parse_object(reply, self.name)
@@ -110,7 +106,7 @@ class OpenRouter:
                 "type": "json_schema",
                 "json_schema": {"name": "hydroshield_choice", "strict": True, "schema": schema},
             },
-            **self._extras(),
+            "provider": self._routing(),
         })
         try:
             choice = payload["choices"][0]
@@ -134,7 +130,7 @@ class OpenRouter:
         payload = self._send("POST", "/chat/completions", key, {
             "model": self.model, "temperature": 0, "max_tokens": max_tokens, "messages": sent,
             "tools": [{"type": "function", "function": tool} for tool in tools], "tool_choice": "required",
-            **self._extras(),
+            "provider": self._routing(),
         })
         try:
             choice = payload["choices"][0]
@@ -154,9 +150,8 @@ class OpenRouter:
             {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{base64.b64encode(image).decode()}"}}
             for image in images)] if images else text
 
-    def _extras(self) -> dict:
-        return {"provider": {"only": [self.provider], "allow_fallbacks": False, "require_parameters": True, "zdr": True,
-                             "data_collection": "deny"}}
+    def _routing(self) -> dict:
+        return {"only": [self.provider], "allow_fallbacks": False, "require_parameters": True, "zdr": True, "data_collection": "deny"}
 
     def _usage(self, payload: dict, started: float) -> dict:
         usage = payload.get("usage")

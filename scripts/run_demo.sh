@@ -119,7 +119,7 @@ HYDROSHIELD_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)"
 [ -z "$(git status --porcelain 2>/dev/null)" ] || HYDROSHIELD_COMMIT="$HYDROSHIELD_COMMIT-changed"
 export HYDROSHIELD_COMMIT
 # Only the agents call an AI provider. The dashboard forwards a pasted key to them and does not keep it.
-( set -a; . "$REL/release.env"; set +a; unset OPENROUTER_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY
+( set -a; . "$REL/release.env"; set +a; unset OPENROUTER_API_KEY GEMINI_API_KEY
   export HYDROSHIELD_AGENTS_URL="$AGENT_URL"
   set -- --port "$PORT" --state "$STATE" --edge-api
   # The duplicate-image review needs the local data folder. Without it, the rest of the demo still runs.

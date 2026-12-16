@@ -22,8 +22,8 @@ npm --prefix frontend/terminal test
 - Store local credentials in the ignored source-workspace `.env` with mode
   `0600`. Keep credentials out of HydroShield-data and Colab archives. Never
   inspect or print dotenv contents. Load this file into the calling process
-  and read the optional review keys from `GEMINI_API_KEY`, `OPENROUTER_API_KEY`
-  and `DEEPSEEK_API_KEY`. `backend/agents/settings.py` does this and shows names only.
+  and read the optional review keys from `GEMINI_API_KEY` and `OPENROUTER_API_KEY`.
+  `backend/agents/settings.py` does this and shows names only.
   When tracing is approved, use `LANGSMITH_CODEX_API_KEY`.
   Keep tracing settings and routing metadata in `~/.codex/langsmith.json`.
 - Never hardcode secrets, tokens, or credentials in source code

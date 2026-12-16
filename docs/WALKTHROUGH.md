@@ -42,7 +42,7 @@ Open **Overview**. The two figures at the top are what a pilot would measure: th
 
 ## 5. Turn on the AI
 
-Paste your OpenRouter, Gemini or DeepSeek key in the Hydro chat and select **Check and use**, or use **Technical settings**. The agents and the Hydro chat then use it. Without a key, the agents follow fixed rules and Hydro shows the matching scenario.
+Paste your OpenRouter or Gemini key in the Hydro chat and select **Check and use**, or use **Technical settings**. The agents and the Hydro chat then use it. Without a key, the agents follow fixed rules and Hydro shows the matching scenario.
 
 ## 6. Ask Hydro
 
@@ -75,7 +75,7 @@ Under **Agentic actions**, select **Run all four cases**. Open a case under **Ho
 | Evidence agent | Readings, sensor health and lab result | Fixed intake rule | Qualify the case or hold it |
 | Vision agent | Camera model status, from Railway on the public site | No image is read for these cases | Report the status only |
 | Satellite agent (SAT cases) | One public satellite image | SegFormer + LoRA and a water index, research only | Show two water maps. The case stays on hold |
-| Triage agent | What its [tools](#which-case-uses-which-tools) return | Your OpenRouter, Gemini or DeepSeek model, or fixed rules without a key | Propose one permitted step, or ask for a second check |
+| Triage agent | What its [tools](#which-case-uses-which-tools) return | Your OpenRouter or Gemini model, or fixed rules without a key | Propose one permitted step, or ask for a second check |
 | Challenger agent | What its own tools return, and the suggested step | The same provider. Skipped without a key, and for a simple case | Add a hold. It can never remove one |
 | Citation check | Every claim and the source it names | Fixed check | Drop a claim that its source doesn't support |
 | Hydro chat | The demo scenarios | Scenario search, plus your AI model with a key | Explain a case or policy. It does not feed the decision |
@@ -91,7 +91,7 @@ Triage and challenger normally use the same model, so the second check is not in
 | SegFormer-B0 | Reference for the camera water mask, named in the [risk design](../configs/staged_water_risk.yaml) | No approved camera model |
 | YOLO11n-seg | A newer [candidate](ADR-021-YOLO11N-SEG-WATER-SEGMENTATION.md) for the same camera mask. The camera service can load either type | Candidate, not approved |
 | SmolLM2-135M with LoRA | Words public observations for the [research study](PUBLIC_INDICATOR_PIPELINE.md) | Offline only. The agents and Hydro don't use it |
-| Your OpenRouter, Gemini or DeepSeek model | Triage, challenger and Hydro | Used only with your key |
+| Your OpenRouter or Gemini model | Triage, challenger and Hydro | Used only with your key |
 
 The local demo's camera service runs a small generated test model, not a trained one.
 

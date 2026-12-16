@@ -466,7 +466,7 @@ class Flow:
             "evidence_sha256": packet["evidence_sha256"], "data_class": packet["data_class"],
             "mode": state.mode, "notice": state.notice, "action": action, "action_text": ACTIONS[action],
             "answer": SCOPES[choice["question_scope"]] if choice else (
-                "Add an OpenRouter, Gemini or DeepSeek key to have your question checked against the evidence."
+                "Add an OpenRouter or Gemini key to have your question checked against the evidence."
                 if state.asked and not context.key else ""),
             "cited": list(dict.fromkeys(choice["cited_fact_ids"])) if choice else ["C1"],
             "concern": state.concern, "hold": state.held, "effort": state.effort,
