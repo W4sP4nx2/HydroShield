@@ -18,6 +18,9 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Model service health | `GET /edge/health` and `GET /edge/ready` (from Railway) | Nothing | 200 |
 | Camera model status | `GET /edge/v1/vision/readiness` (from Railway) | Nothing | 200 |
 | Camera model scores | `GET /edge/v1/vision/metrics` and `target-metrics` | Nothing | 404, no scores in this release |
+| System and research (from Railway) | `GET /edge/v1/system/status`, `/edge/v1/research/runs`, `/edge/v1/research/satellite-context` | Nothing | 200, 200 and 503 (not set up) |
+| Cases and policy RAG (from Railway) | `POST /edge/v1/cases/evaluate`, `/edge/v1/evidence/search`, `/edge/v1/evidence/brief` | Nothing | 403, the synthetic station is not in Railway's release |
+| Camera images (from Railway) | `POST /edge/v1/vision/analyze` | Nothing | Needs a registered image |
 | Agents | `GET /agents/api/state` | Nothing | 200 |
 | Agents | `GET /agents/api/metrics` | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
@@ -60,7 +63,7 @@ The Railway search index is empty. The Hydro chat uses its own index on Vercel, 
 
 ## How the Railway paths line up
 
-Railway's API description matches the one built from the `dev/kazuo` branch. Branch `d` has every Railway route except `POST /v1/evidence/brief`. The local dashboard mounts the same API under `/edge`.
+Railway's API description matches the one built from the `dev/kazuo` branch. Branch `d` now includes that branch. The local dashboard mounts the same API under `/edge`.
 
 | Building block | Railway path | Our path | What the Vercel demo calls |
 | --- | --- | --- | --- |
@@ -72,4 +75,4 @@ Railway's API description matches the one built from the `dev/kazuo` branch. Bra
 | Intake cases | `/v1/cases/evaluate` | `/demo/intake/...` | The dashboard on Vercel |
 | Review agents, satellite, alerts and webhook | None | `/agents/...` | The agents on Vercel |
 
-Railway's `/v1/evidence/brief` can write text only with a local Ollama model, which is off there. The `dev/kazuo` page also has `/demo/rag/agent-brief`, which can use a server-side `OPENROUTER_API_KEY`. Railway does not run that page. Do not host it publicly with a server key, because any visitor could spend the credit.
+Railway's `/v1/evidence/brief` can write text only with a local Ollama model, which is off there. `/demo/rag/agent-brief` is a research runner for your own computer. On branch `d` it has no OpenRouter option, so it cannot spend a server key, and the public demo does not include it.

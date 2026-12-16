@@ -215,6 +215,24 @@ class EdgeApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["matches"][0]["id"], "SOP-1")
 
+    def test_evidence_brief_falls_back_to_evidence_only_when_ollama_disabled(self):
+        response = self.client.post(
+            "/v1/evidence/brief",
+            json={
+                "query_text": "procedimento de turbidez",
+                "basin_id": "basin-a",
+                "jurisdiction": "city-a",
+                "case_time_utc": "2026-01-01T00:05:00Z",
+                "language": "pt-BR",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["status"], "evidence_only")
+        self.assertEqual(body["language"], "pt-BR")
+        self.assertIsNone(body["brief_text"])
+        self.assertEqual(body["cited_chunk_ids"], [])
+
     def test_empty_policy_scope_never_queries_the_index(self):
         from unittest.mock import patch
 

@@ -10,9 +10,16 @@
   "rewrites": [
     {"source": "/edge/health", "destination": "https://hydroshield-production.up.railway.app/health"},
     {"source": "/edge/ready", "destination": "https://hydroshield-production.up.railway.app/ready"},
+    {"source": "/edge/v1/system/status", "destination": "https://hydroshield-production.up.railway.app/v1/system/status"},
     {"source": "/edge/v1/vision/readiness", "destination": "https://hydroshield-production.up.railway.app/v1/vision/readiness"},
     {"source": "/edge/v1/vision/metrics", "destination": "https://hydroshield-production.up.railway.app/v1/vision/metrics"},
     {"source": "/edge/v1/vision/target-metrics", "destination": "https://hydroshield-production.up.railway.app/v1/vision/target-metrics"},
+    {"source": "/edge/v1/research/runs", "destination": "https://hydroshield-production.up.railway.app/v1/research/runs"},
+    {"source": "/edge/v1/research/satellite-context", "destination": "https://hydroshield-production.up.railway.app/v1/research/satellite-context"},
+    {"source": "/edge/v1/cases/evaluate", "destination": "https://hydroshield-production.up.railway.app/v1/cases/evaluate"},
+    {"source": "/edge/v1/evidence/search", "destination": "https://hydroshield-production.up.railway.app/v1/evidence/search"},
+    {"source": "/edge/v1/evidence/brief", "destination": "https://hydroshield-production.up.railway.app/v1/evidence/brief"},
+    {"source": "/edge/v1/vision/analyze", "destination": "https://hydroshield-production.up.railway.app/v1/vision/analyze"},
     {"source": "/agents/:path*", "destination": "/api/agents"},
     {"source": "/", "destination": "/api/index"},
     {"source": "/:path*", "destination": "/api/index"}

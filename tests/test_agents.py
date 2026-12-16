@@ -196,10 +196,12 @@ def test_unexpected_model_status_never_becomes_a_fact(make, monkeypatch, status)
     assert result["vision"]["status"] == "UNREACHABLE" and "pprove" not in result["facts"]["V1"]
 
 
-def test_public_demo_forwards_only_read_only_status_paths():
+def test_public_demo_never_forwards_write_routes():
     config = json.loads((Path(__file__).parents[1] / "deploy/vercel/vercel.json").read_text(encoding="utf-8"))
-    outside = [item["destination"].split(".app", 1)[1] for item in config["rewrites"] if item["destination"].startswith("http")]
-    assert outside == ["/health", "/ready", "/v1/vision/readiness", "/v1/vision/metrics", "/v1/vision/target-metrics"]
+    outside = [item for item in config["rewrites"] if item["destination"].startswith("http")]
+    assert len(outside) == 12 and all(item["source"].removeprefix("/edge") in item["destination"] for item in outside)
+    for item in outside:
+        assert not any(word in item["source"] for word in ("*", ":", "review", "ingest", "sops", "incidents", "a2a"))
 
 
 def test_metrics_count_calls(make):

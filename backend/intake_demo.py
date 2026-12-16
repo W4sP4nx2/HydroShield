@@ -235,6 +235,9 @@ def create_app(
             )
 
         app.mount("/edge", edge_application)
+        from .agent_brief import register as register_agent_brief
+
+        register_agent_brief(app, edge_application)  # Never on the public demo, which has no edge API.
 
     def demo_page(
         request: Request, path: Path, headers: dict[str, str]
