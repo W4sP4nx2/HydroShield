@@ -11,7 +11,7 @@ Select your role at the top right. You start as **Everyone**, who can only look.
 | Role | What it adds |
 | --- | --- |
 | Everyone | Looks around and asks Hydro |
-| Energy and control | Sees sensor feed cards. Can use MCP tools |
+| Energy and control | Sees sensor-feed cards and plant alarms, read-only. Can use MCP tools. Controls nothing |
 | Operator | Acknowledges intake cases. Labels runs. Can use MCP tools |
 | Water-quality analyst | Labels runs. Can use MCP tools |
 | Supervisor | Refers, approves and rejects. Labels runs, exports records and can use MCP tools |
@@ -20,7 +20,7 @@ The bell, the buttons and Hydro's questions follow your role. No role can releas
 
 ## 2. See what needs attention
 
-Open **Overview**. It lists two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. **Mark as seen** closes the card for your role and never changes the case or its hold.
+Open **Overview**. The two figures at the top are what a pilot would measure: the time from the first warning to an operator's acknowledgement, and false reviews per station-day. They are synthetic. Below them are two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. **Mark as seen** closes the card for your role and never changes the case or its hold.
 
 ## 3. Handle a water alert
 
@@ -74,7 +74,19 @@ Under **Agentic actions**, select **Run all four cases**. Open a case under **Ho
 | Hydro chat | The demo scenarios | Scenario search, plus your AI model with a key | Explain a case or policy. It does not feed the decision |
 | Person | The suggested step, the facts and any hold | Human judgement | Approve or reject, which writes the receipt |
 
-Triage and challenger normally use the same model, so the second check is not independent. The research SegFormer model and the camera model are separate models. Neither can release a hold.
+Triage and challenger normally use the same model, so the second check is not independent. The satellite model and the camera model are separate. Neither can release a hold.
+
+### Which model does what
+
+| Model | Job | State |
+| --- | --- | --- |
+| SegFormer-B0 with LoRA | Water map for the two satellite scenes | Research only. The simple water index scored better |
+| SegFormer-B0 | Reference for the camera water mask, named in the [risk design](../configs/staged_water_risk.yaml) | No approved camera model |
+| YOLO11n-seg | A newer [candidate](ADR-021-YOLO11N-SEG-WATER-SEGMENTATION.md) for the same camera mask. The camera service can load either type | Candidate, not approved |
+| SmolLM2-135M with LoRA | Words public observations for the [research study](PUBLIC_INDICATOR_PIPELINE.md) | Offline only. The agents and Hydro don't use it |
+| Your OpenRouter or Gemini model | Triage, challenger and Hydro | Used only with your key |
+
+The local demo's camera service runs a small generated test model, not a trained one.
 
 ### The agents choose the path, within limits
 

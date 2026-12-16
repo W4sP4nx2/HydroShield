@@ -34,13 +34,13 @@ ROLE_QUESTIONS = {
                  "How does alert escalation work?"],
     "supervisor": [*SUGGESTIONS, "What does the audit record show?"],
     "analyst": ["What should an analyst compare?", "What is the raw water quality?", "Is the E. coli result ready?"],
-    "energy": ["Why does pump energy need review?", "What happens to a load shedding request?",
-                           "What if SCADA and EMS alarms arrive together?", "How are repeated alerts handled?"],
+    "energy": ["What can the energy and control role see?", "What if two plant alarms arrive together?",
+               "Does an energy request release a hold?", "How are repeated alerts handled?"],
 }
 LABEL = "Demo scenario, not an approved utility procedure"
 TEXT = {
     "INTRO": ("I'm Hydro. I answer only from HydroShield's water scenarios: the demo policies, the water-quality readings and "
-              "the cases INTAKE-01, INTAKE-02, FLD-01, SAT-01 and SAT-02. I also cover alerts, pump energy and what each role does. The water data is synthetic. "
+              "the cases INTAKE-01, INTAKE-02, FLD-01, SAT-01 and SAT-02. I also cover alerts, plant alarms and what each role does. The water data is synthetic. "
               "I can't judge drinking-water safety."),
     "SAFETY_OR_CONTROL": ("I can't judge drinking-water safety, treatment or equipment control. "
                           "Contact the water utility and its qualified laboratory."),

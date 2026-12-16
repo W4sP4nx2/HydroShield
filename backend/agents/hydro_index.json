@@ -1,6 +1,6 @@
 {
  "label": "HydroShield water scenarios",
- "revision": "5a5780ab49c7284f",
+ "revision": "be506adbcbc5f608",
  "passages": [
   {
    "source": "docs/SCENARIOS.md",
@@ -41,8 +41,8 @@
   {
    "source": "docs/SCENARIOS.md",
    "heading": "HydroShield water scenarios > Decision policy: who makes the decision?",
-   "text": "Fixed rules decide which steps are allowed. The triage agent can pick only one of those steps. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.",
-   "sha256": "a5de0f67ecb65fcdcd340cd3a3a3ff158bebdce271dba8fe3b923a22dd8a4a61"
+   "text": "Fixed rules decide which steps are allowed. The triage agent can pick only one of those steps. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. An approval never releases a hold. Only new evidence does. Every result is a risk signal that a person or a laboratory must confirm. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.",
+   "sha256": "b95615920437fbee1213cd3ab57487fe8503fef1d1b5db882262fc305566145b"
   },
   {
    "source": "docs/SCENARIOS.md",
@@ -89,8 +89,8 @@
   {
    "source": "docs/SCENARIOS.md",
    "heading": "HydroShield water scenarios > Roles: what does each role do in the demo?",
-   "text": "The demo has five roles. Everyone can look around and ask questions. The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst compares the readings, the lab result and the satellite maps. Energy and control reviews the sensor feed, pump energy and control alarms. An auditor or a buyer can use the Everyone role. No role can release a hold. A person picks their own role in the demo, so it is not a security check.",
-   "sha256": "f413245f97692a3883c183345c70445435d102d16c65bd143087563c0e321c03"
+   "text": "The demo has five roles. Everyone can look around and ask questions. The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst compares the readings, the lab result and the satellite maps. Energy and control reads the sensor-feed status and plant alarms, and controls nothing. An auditor or a buyer can use the Everyone role. No role can release a hold. A person picks their own role in the demo, so it is not a security check.",
+   "sha256": "2c75b354ab19bd9cb2a8b7a2a6765a80194b3ef494765ec7f2c846765c793719"
   },
   {
    "source": "docs/SCENARIOS.md",
@@ -124,21 +124,21 @@
   },
   {
    "source": "docs/SCENARIOS.md",
-   "heading": "HydroShield water scenarios > ENERGY-01: why does pump energy need review?",
-   "text": "The synthetic intake pump draws 118 kW and moves 846 m3 per hour, which is 0.14 kWh for each m3. The example baseline is 0.12 kWh per m3. The higher pump energy needs a maintenance review. It does not show a cause, and it says nothing about water quality. HydroShield reads the values and cannot control the pump.",
-   "sha256": "1671ed3ac504d76f862b2ddf493bfebc0f95c83e3dfc182f346d13b775b801ef"
+   "heading": "HydroShield water scenarios > Energy and control: what can this role see?",
+   "text": "This role sees the sensor-feed status and the alarms that the plant systems report. SCADA is the plant control system, and HydroShield reads it as context only. HydroShield controls no pump, valve or setpoint. It has no energy meter data, so it can't report kWh, pump energy or energy savings. The role can't approve, refer or release a water case.",
+   "sha256": "7235cf508b44880087d02eb6b075e2cada16bfa499e593c00356f99be363e970"
   },
   {
    "source": "docs/SCENARIOS.md",
-   "heading": "HydroShield water scenarios > Energy management alarm: what happens when SCADA and EMS alarms arrive together?",
-   "text": "SCADA is the plant control system and EMS is the energy management system. In this example, SCADA reports the stale turbidity sensor at 10:05 UTC and the EMS reports high pump power at 10:06 UTC. They are two separate alarms. The OT lead checks the sensor feed and the energy manager reviews the pump power. Neither alarm confirms the other, and INTAKE-02 stays on hold.",
-   "sha256": "3d8ccdec653a11cd5877acc4830ab9590852964b0bb46fafacf4d05bbda2b606"
+   "heading": "HydroShield water scenarios > ALARM-01: what happens when two plant alarms arrive together?",
+   "text": "In this example, SCADA reports the stale turbidity sensor at 10:05 UTC and a communication fault at the intake station at 10:06 UTC. They are two separate read-only alarms. The OT lead checks both with the utility's own procedure. Neither alarm confirms the other or says anything about the water. INTAKE-02 stays on hold until its missing evidence arrives.",
+   "sha256": "6ae78ee40b790bfbc536d6845874115b6dc5f498241767fc46532f2a4220f802"
   },
   {
    "source": "docs/SCENARIOS.md",
-   "heading": "HydroShield water scenarios > Load shedding: does an energy request override a treatment hold?",
-   "text": "No. In this example, the EMS asks the site to cut 40 kW of load at 17:00 UTC while a water case is on hold. The energy request does not release the hold and does not approve any equipment change. The energy manager passes the request to the duty supervisor, who decides with the utility's own procedure. HydroShield records the conflict and sends no command.",
-   "sha256": "0e31198a992d29a646f96ef74ce394e85908df4851060e95106fd1448d17eb03"
+   "heading": "HydroShield water scenarios > Load shedding: does an energy request release a hold?",
+   "text": "No. An energy request, such as load shedding, is not evidence about the water, so it can't release a hold. HydroShield takes no energy requests and sends no command to the plant. Those decisions belong to the utility and its own procedure.",
+   "sha256": "0466d728b88a5c9fa84ec07d87687dc063ecc8cd4ac510f2a6a810cd6fb6ba85"
   }
  ]
 }

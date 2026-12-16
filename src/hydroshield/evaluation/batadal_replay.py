@@ -14,6 +14,9 @@ import pandas as pd
 from sklearn import __version__ as sklearn_version
 from sklearn.decomposition import PCA
 
+from hydroshield.evaluation import replay_scores as scores
+from hydroshield.evaluation.replay_scores import ReviewState, review_states
+
 
 PUBLISHER = "https://www.batadal.net/data.html"
 NORMAL_SOURCE = "BATADAL_dataset03.csv"
@@ -130,6 +133,12 @@ def pca_residual(model: PCA, values: np.ndarray) -> np.ndarray:
     return np.sqrt(np.mean(np.square(difference), axis=1))
 
 
+def count_states(readings: np.ndarray, values: np.ndarray, threshold: float) -> dict[str, int]:
+    """Hours in each state a person sees. The raw score is never shown as an index."""
+    states = review_states(readings, sustained_reviews(values, threshold)[0])
+    return {state.value: states.count(state) for state in ReviewState}
+
+
 def period(first: pd.Timestamp, last: pd.Timestamp, count: int) -> dict:
     return {"hours": count, "first_source_time": first.isoformat(), "last_source_time": last.isoformat()}
 
@@ -153,21 +162,28 @@ def replay(data_root: Path) -> dict:
     diagnostic_scaled = (diagnostic.signals.to_numpy()[:, retained] - center[retained]) / scale[retained]
     calibration = normal_scaled[fit_end:calibration_end]
     evaluation = normal_scaled[calibration_end:]
-    univariate = evaluate_screen(
-        np.max(np.abs(calibration), axis=1), np.max(np.abs(evaluation), axis=1),
-        np.max(np.abs(diagnostic_scaled), axis=1), diagnostic.flags,
-    )
+    periods = (calibration, evaluation, diagnostic_scaled)
+
+    def screen(score) -> dict:
+        return evaluate_screen(*(score(values) for values in periods), diagnostic.flags)
+
+    univariate = screen(scores.largest_deviation)
+    sources = ["batadal_c_town"] * int(retained.sum())  # Pressure and level channels of one simulated network.
+    weighted = screen(lambda values: scores.weighted_mse(values, sources))
+    robust = screen(scores.huber)
     pca = PCA(n_components=PCA_VARIANCE, svd_solver="full").fit(normal_scaled[:fit_end])
     multivariate = evaluate_screen(
         pca_residual(pca, calibration), pca_residual(pca, evaluation),
         pca_residual(pca, diagnostic_scaled), diagnostic.flags,
     )
     windows = univariate["partially_labelled_diagnostic"]["labelled_positive_windows"]
+    bands = scores.load_bands()
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "evidence_class": "public_simulated_offline_defensive_benchmark",
         "source": {"publisher": PUBLISHER, "verified_file_sha256": SOURCE_SHA256},
         "implementation_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
+        "scores_sha256": sha256(Path(scores.__file__).read_bytes()).hexdigest(),
         "dependencies": {"numpy": np.__version__, "pandas": pd.__version__, "scikit_learn": sklearn_version},
         "scope": "C-Town simulation with partial diagnostic labels and no site or operator conclusions",
         "method": {
@@ -195,6 +211,35 @@ def replay(data_root: Path) -> dict:
                 "fit_variance_explained": float(pca.explained_variance_ratio_.sum()),
                 **multivariate,
             },
+            "weighted_mse": {
+                "score": "mean squared scaled deviation, each channel weighted by 1 / fit-period scale squared",
+                "evaluation_role": "exploratory follow-up on the same diagnostic file. Read it only beside maximum_robust_deviation",
+                **weighted,
+            },
+            "huber": {
+                "score": f"mean Huber loss of the scaled deviations, delta {scores.HUBER_DELTA}",
+                "evaluation_role": "exploratory follow-up on the same diagnostic file, with the same two-hour persistence rule",
+                **robust,
+            },
+        },
+        "descriptive_residual": {
+            "name": "RMSE of the scaled deviations from the normal fit",
+            "use": "describes each period. It is not a control, energy or water-quality measure",
+            "calibration": scores.rmse(calibration),
+            "normal_evaluation": scores.rmse(evaluation),
+            "diagnostic": scores.rmse(diagnostic_scaled),
+        },
+        "site_band_excursions": {
+            "label": scores.EXCURSION,
+            "status": "NOT_SCORED",
+            "reason": "This source has no chlorine or turbidity channel, and the site has supplied no bands.",
+            "bands_supplied": sorted(name for group in bands.sources.values() for name, band in group.items() if band.supplied),
+        },
+        "review_states": {
+            "basis": "maximum_robust_deviation with the two-hour persistence rule",
+            "normal_evaluation_hours": count_states(evaluation, scores.largest_deviation(evaluation), univariate["threshold"]),
+            "diagnostic_hours": count_states(
+                diagnostic_scaled, scores.largest_deviation(diagnostic_scaled), univariate["threshold"]),
         },
         "no_review_reference": {
             "normal_false_review_starts": 0,

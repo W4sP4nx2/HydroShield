@@ -107,3 +107,20 @@ Official implementation references: [TRL SFTTrainer](https://huggingface.co/docs
    after the curated JSONL and authorization gates pass.
 6. Promote no artifact until the relevant grouped holdout, calibration, leakage,
    memory, latency, and human-release evidence exists.
+
+## Scores in the BATADAL replay
+
+BATADAL is a public simulation with tank levels and pressures only. `src/hydroshield/evaluation/batadal_replay.py` scores it offline. Each score keeps the same calibration and needs two hours in a row above its threshold.
+
+| Score | Attack windows found, of 5 | False reviews on 46 normal days | Review starts in total | Use |
+| --- | --- | --- | --- | --- |
+| Largest scaled deviation | 0 | 0 | 0 | Main check |
+| PCA residual | 4 | 0 | 45 | Exploratory |
+| Weighted MSE | 2 | 0 | 2 | Exploratory, always beside the main check |
+| Huber | 2 | 0 | 4 | Exploratory |
+
+All four were compared on the same labelled file, so none of them is proven. RMSE only describes how far a period lies from normal. It says nothing about control, energy or water quality.
+
+People see three states: **Normal**, **Needs human review** and **Sensor degraded**. There is no 0 to 100 index.
+
+Chlorine and turbidity have their own excursion scores. Chlorine counts both sides of its band. Turbidity counts the high side only. BATADAL has neither signal, so nothing is scored there. The limits in [site_bands.yaml](../configs/site_bands.yaml) are empty until a site supplies them with a source document. Each data source is scored alone.

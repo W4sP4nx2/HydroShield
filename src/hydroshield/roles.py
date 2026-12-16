@@ -1,7 +1,9 @@
 """Who may do what. The dashboard and the agent service both check this one table.
 
 The limits follow docs/SCENARIOS.md. In the demo a person picks their own role, so this shows the workflow and is not security.
-Real security needs user accounts. The tenant is different: each server sets its own, and no request can change it.
+Real security needs user accounts. The model service already has some: backend/app/auth.py checks its bearer tokens, and
+this table does not replace it. Both follow configs/staged_water_risk.yaml: agents open or annotate a case, people decide,
+and only new evidence ends a hold. The tenant is different: each server sets its own, and no request can change it.
 """
 
 from __future__ import annotations
@@ -95,7 +97,7 @@ class RoleChoice(RoleModel):
 _WORK = [Permission.VIEW, Permission.LABEL, Permission.MCP]
 ROLES: dict[RoleId, RoleCard] = {card.id: card for card in (
     RoleCard(id=RoleId.EVERYONE, name="Everyone", does="Looks around. Cannot change anything.", may=[Permission.VIEW]),
-    RoleCard(id=RoleId.ENERGY, name="Energy and control", does="Checks the sensor feed, pump energy and control alarms. Cannot decide a water case.",
+    RoleCard(id=RoleId.ENERGY, name="Energy and control", does="Reads the sensor-feed status and plant alarms. Controls nothing and cannot decide a water case.",
              may=[Permission.VIEW, Permission.MCP]),
     RoleCard(id=RoleId.OPERATOR, name="Operator", does="Acknowledges a case that meets the intake rule.",
              may=[*_WORK, Permission.ACKNOWLEDGE]),

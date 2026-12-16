@@ -104,6 +104,10 @@ The server checks the role on every action and answers 403 when the role may not
 | Export records | No | No | No | No | Yes |
 | Release a hold | No | No | No | No | No |
 
+An approval never releases a hold. Only new evidence does. Every result is a risk signal, and a person or a laboratory must confirm it.
+
+The Railway model service has its own bearer-token roles in `backend/app/auth.py`. This table covers the dashboard and the agents only.
+
 A visitor picks their own role, which is kept in an `httpOnly` cookie. This is not security until HydroShield has user accounts. The table is in `src/hydroshield/roles.py`.
 
 Each record belongs to one tenant, set on the server with `HYDROSHIELD_TENANT` (default `demo`). A browser can't choose it. Every read of records, cards, runs and search passages filters by it.

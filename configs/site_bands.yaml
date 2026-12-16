@@ -1,0 +1,16 @@
+version: 1
+# PLACEHOLDERS. The site supplies every limit and the document it comes from. HydroShield never fills them in.
+# While a limit is null, the signal is not scored. An excursion is a reason for human review, never a compliance result.
+site_id: null
+basis_document: null
+sources:
+  online_sensors:
+    chlorine_residual:
+      unit: mg/L
+      penalty: two_sided
+      lower: null
+      upper: null
+    turbidity:
+      unit: NTU
+      penalty: one_sided_high
+      upper: null

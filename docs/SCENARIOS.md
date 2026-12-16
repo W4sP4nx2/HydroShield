@@ -24,7 +24,7 @@ The demo counts a case as on time when it is acknowledged within 60 minutes. INT
 
 ## Decision policy: who makes the decision?
 
-Fixed rules decide which steps are allowed. The triage agent can pick only one of those steps. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.
+Fixed rules decide which steps are allowed. The triage agent can pick only one of those steps. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. An approval never releases a hold. Only new evidence does. Every result is a risk signal that a person or a laboratory must confirm. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.
 
 ## INTAKE-01: why does this case need review?
 
@@ -56,7 +56,7 @@ The synthetic outfall shows an effluent flow of 118 L/s and an effluent pH of 7.
 
 ## Roles: what does each role do in the demo?
 
-The demo has five roles. Everyone can look around and ask questions. The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst compares the readings, the lab result and the satellite maps. Energy and control reviews the sensor feed, pump energy and control alarms. An auditor or a buyer can use the Everyone role. No role can release a hold. A person picks their own role in the demo, so it is not a security check.
+The demo has five roles. Everyone can look around and ask questions. The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst compares the readings, the lab result and the satellite maps. Energy and control reads the sensor-feed status and plant alarms, and controls nothing. An auditor or a buyer can use the Everyone role. No role can release a hold. A person picks their own role in the demo, so it is not a security check.
 
 ## Analyst view: what should a water-quality analyst compare?
 
@@ -78,14 +78,14 @@ This is an example alert plan for INTAKE-01. The alert opens at 09:05 UTC, when 
 
 In this example, the stale sensor in INTAKE-02 repeats the same fault 12 times in one hour. The plan groups the repeats into one open alert with a count of 12, so the operator sees one task. Grouping never closes an alert and never removes a hold. A new fault type or a higher priority opens a separate alert.
 
-## ENERGY-01: why does pump energy need review?
+## Energy and control: what can this role see?
 
-The synthetic intake pump draws 118 kW and moves 846 m3 per hour, which is 0.14 kWh for each m3. The example baseline is 0.12 kWh per m3. The higher pump energy needs a maintenance review. It does not show a cause, and it says nothing about water quality. HydroShield reads the values and cannot control the pump.
+This role sees the sensor-feed status and the alarms that the plant systems report. SCADA is the plant control system, and HydroShield reads it as context only. HydroShield controls no pump, valve or setpoint. It has no energy meter data, so it can't report kWh, pump energy or energy savings. The role can't approve, refer or release a water case.
 
-## Energy management alarm: what happens when SCADA and EMS alarms arrive together?
+## ALARM-01: what happens when two plant alarms arrive together?
 
-SCADA is the plant control system and EMS is the energy management system. In this example, SCADA reports the stale turbidity sensor at 10:05 UTC and the EMS reports high pump power at 10:06 UTC. They are two separate alarms. The OT lead checks the sensor feed and the energy manager reviews the pump power. Neither alarm confirms the other, and INTAKE-02 stays on hold.
+In this example, SCADA reports the stale turbidity sensor at 10:05 UTC and a communication fault at the intake station at 10:06 UTC. They are two separate read-only alarms. The OT lead checks both with the utility's own procedure. Neither alarm confirms the other or says anything about the water. INTAKE-02 stays on hold until its missing evidence arrives.
 
-## Load shedding: does an energy request override a treatment hold?
+## Load shedding: does an energy request release a hold?
 
-No. In this example, the EMS asks the site to cut 40 kW of load at 17:00 UTC while a water case is on hold. The energy request does not release the hold and does not approve any equipment change. The energy manager passes the request to the duty supervisor, who decides with the utility's own procedure. HydroShield records the conflict and sends no command.
+No. An energy request, such as load shedding, is not evidence about the water, so it can't release a hold. HydroShield takes no energy requests and sends no command to the plant. Those decisions belong to the utility and its own procedure.

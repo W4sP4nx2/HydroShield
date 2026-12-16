@@ -68,7 +68,7 @@ ON_TOPIC = [
     "Who can approve a referral?", "When is a sensor stale?", "What does the challenger agent do?", "What is the river level?",
     "What is the wastewater pH?", "Is the E. coli result ready?", "What is the raw water quality?", "What are the water policies?",
     "How fast must a case be acknowledged?", "Can a lab result replace a missing reading?", "Who decides?", "What is the limit?",
-    "How do the alerts work?", "What is ENERGY-01?", "When does an alert escalate?"]
+    "How do the alerts work?", "What is ALARM-01?", "When does an alert escalate?"]
 OUTSIDE = [
     "How was the flood model trained?", "How good is the flood model?", "What is SegFormer?", "What licence does the model have?",
     "What data was used for training?", "How is the product deployed?", "How do I use my key?", "How do I start the demo?",

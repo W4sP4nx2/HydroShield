@@ -208,3 +208,22 @@ def test_the_public_build_copies_every_file_the_intake_page_loads():
     build = (ROOT / "scripts/build_vercel.sh").read_text(encoding="utf-8")
     files = re.findall(r"/intake-assets/([\w.-]+)", page)
     assert "roles.js" in files and all(f"frontend/demo/{name}" in build for name in files)
+
+
+@pytest.mark.parametrize("case_id", ["INTAKE-01", "INTAKE-02"])
+@pytest.mark.parametrize("decision", ["APPROVE", "REJECT"])
+def test_a_decision_never_ends_a_hold(make, case_id, decision):  # noqa: F811
+    """The evidence sets the hold. The same evidence gives the same hold again after a person has decided."""
+    client = make()
+    before = review(client, case_id).json
+    receipt = client.post("/api/decision", json={"review_id": before["review_id"], "decision": decision, "reviewer": "T"}).json
+    after = review(client, case_id).json
+    state = {case["case_id"]: case["state"] for case in client.get("/api/state").json["cases"]}[case_id]
+    assert receipt["hold"] is before["hold"] is after["hold"] is (case_id == "INTAKE-02")
+    assert (state == "HELD") is before["hold"]
+
+
+def test_no_role_controls_equipment():
+    """The plant data is read-only context. No right and no address exists that could change it."""
+    assert not any(word in right for right in Permission for word in ("control", "pump", "valve", "setpoint", "command", "shed"))
+    assert set(ROLES[RoleId.ENERGY].may) == {VIEW, MCP}
