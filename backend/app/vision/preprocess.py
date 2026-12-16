@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 import cv2
 import numpy as np
@@ -13,6 +14,9 @@ IMAGENET_STD = np.asarray([0.229, 0.224, 0.225], dtype=np.float32)
 @dataclass(frozen=True)
 class PreprocessConfig:
     image_size: int = 512
+    image_height: int | None = None
+    image_width: int | None = None
+    normalization: Literal["imagenet", "unit"] = "imagenet"
     minimum_variance: float = 5.0
     maximum_white_fraction: float = 0.95
     white_level: int = 250
@@ -22,6 +26,10 @@ class PreprocessConfig:
     def __post_init__(self) -> None:
         if self.image_size < 4:
             raise ValueError("image_size must be at least four pixels")
+        if self.target_height < 4 or self.target_width < 4:
+            raise ValueError("target dimensions must be at least four pixels")
+        if self.normalization not in {"imagenet", "unit"}:
+            raise ValueError("normalization must be 'imagenet' or 'unit'")
         if self.minimum_variance < 0:
             raise ValueError("minimum_variance must be non-negative")
         if not 0.0 <= self.maximum_white_fraction <= 1.0:
@@ -32,6 +40,14 @@ class PreprocessConfig:
             raise ValueError("image_pad_value must be between zero and 255")
         if not 0 <= self.mask_ignore_value <= 255:
             raise ValueError("mask_ignore_value must be between zero and 255")
+
+    @property
+    def target_height(self) -> int:
+        return self.image_height if self.image_height is not None else self.image_size
+
+    @property
+    def target_width(self) -> int:
+        return self.image_width if self.image_width is not None else self.image_size
 
 
 @dataclass(frozen=True)
@@ -83,14 +99,24 @@ class SpatialTransform:
     resized_width: int
     pad_top: int
     pad_left: int
+    target_height: int | None = None
+    target_width: int | None = None
+
+    @property
+    def resolved_height(self) -> int:
+        return self.target_height if self.target_height is not None else self.target_size
+
+    @property
+    def resolved_width(self) -> int:
+        return self.target_width if self.target_width is not None else self.target_size
 
     @property
     def pad_bottom(self) -> int:
-        return self.target_size - self.resized_height - self.pad_top
+        return self.resolved_height - self.resized_height - self.pad_top
 
     @property
     def pad_right(self) -> int:
-        return self.target_size - self.resized_width - self.pad_left
+        return self.resolved_width - self.resized_width - self.pad_left
 
 
 @dataclass(frozen=True)
@@ -155,25 +181,32 @@ def inspect_frame_quality(
 def letterbox_transform(
     image_shape: tuple[int, ...],
     target_size: int,
+    *,
+    target_height: int | None = None,
+    target_width: int | None = None,
 ) -> SpatialTransform:
-    if target_size < 1:
-        raise ValueError("target_size must be positive")
+    dst_h = target_height if target_height is not None else target_size
+    dst_w = target_width if target_width is not None else target_size
+    if dst_h < 1 or dst_w < 1:
+        raise ValueError("target dimensions must be positive")
     if len(image_shape) < 2:
         raise ValueError("image shape must include height and width")
     height, width = int(image_shape[0]), int(image_shape[1])
     if height < 1 or width < 1:
         raise ValueError("image height and width must be positive")
-    scale = min(target_size / width, target_size / height)
-    resized_width = min(target_size, max(1, round(width * scale)))
-    resized_height = min(target_size, max(1, round(height * scale)))
+    scale = min(dst_w / width, dst_h / height)
+    resized_width = min(dst_w, max(1, round(width * scale)))
+    resized_height = min(dst_h, max(1, round(height * scale)))
     return SpatialTransform(
         original_height=height,
         original_width=width,
-        target_size=target_size,
+        target_size=max(dst_h, dst_w),
         resized_height=resized_height,
         resized_width=resized_width,
-        pad_top=(target_size - resized_height) // 2,
-        pad_left=(target_size - resized_width) // 2,
+        pad_top=(dst_h - resized_height) // 2,
+        pad_left=(dst_w - resized_width) // 2,
+        target_height=dst_h,
+        target_width=dst_w,
     )
 
 
@@ -191,7 +224,7 @@ def letterbox_image(
         interpolation=cv2.INTER_LINEAR,
     )
     canvas = np.full(
-        (transform.target_size, transform.target_size, 3),
+        (transform.resolved_height, transform.resolved_width, 3),
         pad_value,
         dtype=np.uint8,
     )
@@ -220,7 +253,7 @@ def letterbox_mask(
         interpolation=cv2.INTER_NEAREST,
     )
     canvas = np.full(
-        (transform.target_size, transform.target_size),
+        (transform.resolved_height, transform.resolved_width),
         ignore_value,
         dtype=np.uint8,
     )
@@ -237,6 +270,16 @@ def normalize_rgb(image_rgb: np.ndarray) -> np.ndarray:
     tensor /= np.float32(255.0)
     tensor -= IMAGENET_MEAN[None, :, None, None]
     tensor /= IMAGENET_STD[None, :, None, None]
+    if not np.isfinite(tensor).all():
+        raise ValueError("preprocessed tensor contains NaN or infinite values")
+    return tensor
+
+
+def normalize_rgb_unit(image_rgb: np.ndarray) -> np.ndarray:
+    """Scale RGB uint8 [0, 255] into contiguous NCHW float32 [0.0, 1.0] for YOLO-seg."""
+    _validate_color_image(image_rgb)
+    tensor = image_rgb.transpose(2, 0, 1).astype(np.float32, order="C")[None]
+    tensor /= np.float32(255.0)
     if not np.isfinite(tensor).all():
         raise ValueError("preprocessed tensor contains NaN or infinite values")
     return tensor
@@ -260,13 +303,23 @@ def prepare_rgb_image(
     quality: FrameQuality,
 ) -> PreprocessedFrame:
     """Build the serving tensor after frame quality has been evaluated."""
-    transform = letterbox_transform(image_rgb.shape, config.image_size)
+    transform = letterbox_transform(
+        image_rgb.shape,
+        config.image_size,
+        target_height=config.target_height,
+        target_width=config.target_width,
+    )
     resized = letterbox_image(
         image_rgb,
         transform,
         pad_value=config.image_pad_value,
     )
-    return PreprocessedFrame(normalize_rgb(resized), quality, transform)
+    tensor = (
+        normalize_rgb_unit(resized)
+        if config.normalization == "unit"
+        else normalize_rgb(resized)
+    )
+    return PreprocessedFrame(tensor, quality, transform)
 
 
 def preprocess_bgr_image(
@@ -291,7 +344,7 @@ def restore_probability_map(
         raise ValueError("probability map must be a finite two-dimensional array")
     target = cv2.resize(
         values,
-        (transform.target_size, transform.target_size),
+        (transform.resolved_width, transform.resolved_height),
         interpolation=cv2.INTER_LINEAR,
     )
     cropped = target[

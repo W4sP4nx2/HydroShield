@@ -345,17 +345,110 @@ byId('copy-key').addEventListener('click', async () => {
   }
 });
 
+const EDGE_PAYLOAD_DEFAULTS = {
+  '/edge/v1/cases/evaluate': {
+    case_id: 'DEMO-CASE-01',
+    case_kind: 'WATER_QUALITY_INCIDENT',
+    basin_id: 'itajai-acu',
+    jurisdiction: 'BR-SC',
+    station_id: 'ETA-02-INTAKE',
+    case_time_utc: '2026-12-16T09:00:00Z',
+    window_minutes: 30,
+    records: [
+      {
+        record_id: 'rec-turb-01',
+        source_type: 'iot_sensor',
+        station_id: 'ETA-02-INTAKE',
+        observed_at_utc: '2026-12-16T08:55:00Z',
+        metric: 'turbidity_ntu',
+        value: 38.0,
+        unit: 'NTU',
+        quality_flag: 'valid',
+      },
+    ],
+  },
+  '/edge/v1/evidence/search': {
+    query_text: 'high turbidity intake escalation procedure',
+    basin_id: 'itajai-acu',
+    jurisdiction: 'BR-SC',
+    case_time_utc: '2026-12-16T09:00:00Z',
+    limit: 5,
+  },
+};
+
 function updateScopeHint() {
-  const scope = byId('endpoint').value === '/v1/system/status' ? 'system:read' : 'evidence:read';
-  byId('scope-hint').textContent = 'Required demo scope · ' + scope;
+  const endpoint = byId('endpoint').value;
+  const isEdge = endpoint.startsWith('/edge/');
+  byId('demo-key-label').hidden = isEdge;
+  byId('edge-token-label').hidden = !isEdge;
+  byId('request-body-label').hidden = !isEdge;
+  if (isEdge) {
+    const edgeScope = endpoint === '/edge/v1/cases/evaluate' ? 'case:evaluate' : 'evidence:search';
+    byId('scope-hint').textContent = 'Live mounted edge API · required permission: ' + edgeScope;
+    byId('request-body').value = JSON.stringify(EDGE_PAYLOAD_DEFAULTS[endpoint], null, 2);
+  } else {
+    const scope = endpoint === '/v1/system/status' ? 'system:read' : 'evidence:read';
+    byId('scope-hint').textContent = 'Required demo scope · ' + scope;
+  }
 }
 
 byId('endpoint').addEventListener('change', updateScopeHint);
 byId('active-key').addEventListener('change', (event) => { selectedKey = event.target.value; });
-byId('request-form').addEventListener('submit', (event) => {
+byId('request-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const result = sandbox.execute(byId('endpoint').value, byId('active-key').value);
+  const endpoint = byId('endpoint').value;
   const status = byId('response-status');
+
+  if (endpoint.startsWith('/edge/')) {
+    let payload;
+    try {
+      payload = JSON.parse(byId('request-body').value);
+    } catch (error) {
+      status.textContent = '400 · Invalid JSON';
+      status.className = 'pill rose';
+      byId('request-output').textContent = JSON.stringify({detail: error.message}, null, 2);
+      return;
+    }
+
+    const headers = {'Content-Type': 'application/json'};
+    const token = byId('edge-token').value.trim();
+    if (token) headers.Authorization = 'Bearer ' + token;
+
+    status.textContent = 'Sending…';
+    status.className = 'pill neutral';
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      const text = await response.text();
+      let body;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = {raw: text};
+      }
+      const labels = {
+        200: 'OK',
+        401: 'Credential required',
+        403: 'Scope denied',
+        404: 'Edge API not mounted',
+        422: 'Validation error',
+        503: 'Service not ready',
+      };
+      status.textContent = response.status + ' · ' + (labels[response.status] || response.statusText || 'Response');
+      status.className = 'pill ' + (response.ok ? 'teal' : 'rose');
+      byId('request-output').textContent = JSON.stringify(body, null, 2);
+    } catch (error) {
+      status.textContent = 'Network error';
+      status.className = 'pill rose';
+      byId('request-output').textContent = JSON.stringify({detail: error.message}, null, 2);
+    }
+    return;
+  }
+
+  const result = sandbox.execute(endpoint, byId('active-key').value);
   const labels = {200: 'OK', 401: 'Credential required', 403: 'Scope denied', 404: 'Unknown route'};
   status.textContent = result.status + ' · ' + labels[result.status];
   status.className = 'pill ' + (result.status === 200 ? 'teal' : 'rose');

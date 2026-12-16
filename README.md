@@ -4,7 +4,7 @@ HydroShield helps a water operator investigate unusual raw-water readings. The d
 
 **Research prototype.** A camera mask estimates visible surface water. It cannot establish contamination, potability or a safe treatment action. A qualified human retains every operational decision.
 
-[MVP architecture](docs/MVP_ARCHITECTURE.md) · [Diagrams](DIAGRAMS.md) · [API and RAG](docs/ARCHITECTURE.md) · [Roadmap](implementation.md) · [Evidence and citations](cites/README.md) · [Data catalog](docs/DATASETS.md)
+[MVP architecture](docs/MVP_ARCHITECTURE.md) · [Diagrams](DIAGRAMS.md) · [API and RAG](docs/ARCHITECTURE.md) · [Roadmap](implementation.md) · [Evidence and citations](cites/README.md) · [Data catalog](docs/DATASETS.md) · [YOLO11n-seg adapter](docs/ADR-020-YOLO11N-SEG-WATER-SEGMENTATION.md)
 
 ## Try the two cases in a terminal
 
