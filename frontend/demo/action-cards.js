@@ -12,6 +12,7 @@ window.HydroShieldCards = (() => {
   };
   let known = null;
   let role = 'everyone';
+  let intake = {};
 
   function close(returnFocus) {
     byId('bell-panel').hidden = true;
@@ -34,7 +35,7 @@ window.HydroShieldCards = (() => {
 
   async function seen(card) {
     try {
-      show(await window.HydroShieldAgentReview.call('cards/ack', 'POST', {card_id: card.id}));
+      show(follow(await window.HydroShieldAgentReview.call('cards/ack', 'POST', {card_id: card.id})));
       byId('bell-live').textContent = `${card.case_id ?? 'Alert'} marked as seen.${card.hold ? ' The case stays on hold.' : ''}`;
     } catch (error) {
       byId('bell-live').textContent = error.message;
@@ -77,12 +78,26 @@ window.HydroShieldCards = (() => {
     known = new Set(cards.map((card) => card.id));
   }
 
-  async function load() {
+  // A hosted site runs several copies of the agent service, and a new copy may not know the last step yet.
+  // The intake page's own record decides which of its referral cards still wait. A hold card always stays.
+  function follow(feed) {
+    const {acknowledgements = {}, handoffs = {}} = intake;
+    const cards = feed.cards.filter((card) => card.kind !== 'HANDOFF_WAITING'
+        || !(handoffs[card.case_id] || (acknowledgements[card.case_id] && role === 'operator')))
+      .map((card) => (card.kind === 'HANDOFF_WAITING' && acknowledgements[card.case_id]
+        ? {...card, title: `${card.case_id} was acknowledged. Approve the referral?`} : card));
+    return {cards, unread: cards.length};
+  }
+
+  let queue = Promise.resolve();
+  const load = () => (queue = queue.then(refresh));  // One at a time, so that a first visit gets one session.
+
+  async function refresh() {
     if (!['http:', 'https:'].includes(location.protocol)) return;
     try {
-      const intake = await fetch('/demo/intake/state', {cache: 'no-store'}).then((reply) => reply.json()).catch(() => ({}));
+      intake = await fetch('/demo/intake/state', {cache: 'no-store'}).then((reply) => reply.json()).catch(() => ({}));
       await window.HydroShieldRoles.syncIntake(intake);
-      show(await window.HydroShieldAgentReview.call('cards'));
+      show(follow(await window.HydroShieldAgentReview.call('cards')));
     } catch {
       byId('bell-count').hidden = true;
       byId('bell-label').textContent = 'Notifications are not available';
