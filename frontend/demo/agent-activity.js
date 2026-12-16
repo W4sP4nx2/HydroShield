@@ -155,8 +155,28 @@ window.HydroShieldAgentActivity = (() => {
     }
   }
 
+  // Every message type, its rule and its JSON Schema, read from the agent service.
+  async function contracts() {
+    const body = byId('activity-contracts');
+    try {
+      const response = await fetch('/agents/api/contracts', {cache: 'no-store'});
+      if (!response.ok) throw new Error('unavailable');
+      const list = (await response.json()).contracts;
+      body.replaceChildren(...list.map((item) => {
+        const link = make('a', {className: 'external', href: `/agents/api/contracts/${item.name}`, target: '_blank',
+          rel: 'noopener', textContent: item.model});
+        link.setAttribute('aria-label', `${item.model} JSON Schema, opens in a new tab`);
+        return make('tr', {}, rowHeader(link), make('td', {textContent: item.sent_by}),
+          make('td', {textContent: item.received_by}), make('td', {textContent: item.rule || 'Fixed fields only.'}));
+      }));
+    } catch {
+      body.replaceChildren(make('tr', {}, make('td', {colSpan: 4, textContent: 'The message types are not available here.'})));
+    }
+  }
+
   function load() {
     render();
+    void contracts();
     void window.HydroShieldAgentReview.load();
     void intake();
   }

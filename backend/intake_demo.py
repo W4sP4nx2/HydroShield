@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
-from dataclasses import asdict
 import json
 from pathlib import Path
 import re
@@ -185,7 +184,7 @@ class DemoLedger:
             db.execute(
                 """INSERT INTO intake_handoff_receipts VALUES (?, ?, ?, ?)
                    ON CONFLICT (run_id, case_id, evidence_sha256) DO NOTHING""",
-                (*key, json.dumps(asdict(approval))),
+                (*key, json.dumps(approval.model_dump())),
             )
             row = db.execute(
                 """SELECT receipt_json FROM intake_handoff_receipts
@@ -305,7 +304,7 @@ def create_app(
             if key in current
         }
         handoffs = {
-            key[0]: asdict(row)
+            key[0]: row.model_dump()
             for key, row in approvals.items()
             if key in current
         }
@@ -313,7 +312,7 @@ def create_app(
             "mode": "SYNTHETIC_REHEARSAL",
             "cases": list(cases.values()),
             "acknowledgements": {
-                case_id: asdict(row) for case_id, row in receipts.items()
+                case_id: row.model_dump() for case_id, row in receipts.items()
             },
             "handoffs": handoffs,
             "demo_actors": DEMO_ACTORS,
@@ -359,7 +358,7 @@ def create_app(
             raise HTTPException(
                 409, "This case already has a different acknowledgement."
             )
-        return asdict(ack)
+        return ack.model_dump()
 
     @app.post("/demo/intake/cases/{case_id}/handoff")
     def handoff(case_id: str, payload: ApproveHandoffRequest, request: Request) -> dict:
@@ -378,7 +377,7 @@ def create_app(
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
-        return asdict(ledger.write_handoff(run, approval))
+        return ledger.write_handoff(run, approval).model_dump()
 
     return app
 

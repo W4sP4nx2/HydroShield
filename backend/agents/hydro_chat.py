@@ -6,13 +6,15 @@ import re
 from collections.abc import Callable
 
 from flask import Flask, Response, jsonify
+from pydantic import ValidationError
 
+from .contracts import HydroAnswer, HydroDraft, HydroQuestion, checked, clean_usage, read
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge, KnowledgeUnavailable, words
 from .openrouter import ProviderError
 from .providers import Providers
 
-MAX_ANSWER, MAX_TURNS, MAX_TURN = 1200, 6, 600
+MAX_TURNS = 6
 SAFETY = re.compile(
     r"\b(safe|unsafe|ok(ay)?)\b.{0,40}\b(drink|consum)|\b(drink|consum)\w*\b.{0,40}\b(safe|unsafe|ok(ay)?)\b|\bpotable\b"
     r"|\b(un)?safe(ly)?\b|\b(harmful|toxic|poison\w*|contaminated)\b"
@@ -57,15 +59,16 @@ SYSTEM = (
 )
 
 
-def _history(data: dict) -> list[dict]:
-    turns = data.get("history", [])
-    if not isinstance(turns, list) or len(turns) > MAX_TURNS:
+def _question(data: dict) -> tuple[str, list[dict]]:
+    message = read_text(data, "message", 300)
+    history = data.get("history", [])
+    if not isinstance(history, list) or len(history) > MAX_TURNS:
         raise RequestError(400, f"Send at most {MAX_TURNS} earlier messages.")
-    for turn in turns:
-        if (not isinstance(turn, dict) or turn.keys() != {"role", "text"} or turn["role"] not in ("user", "hydro")
-                or not isinstance(turn["text"], str) or len(turn["text"]) > MAX_TURN):
-            raise RequestError(400, "An earlier message could not be read.")
-    return turns
+    try:
+        read(HydroQuestion, {"message": message, "history": history})
+    except ValidationError:
+        raise RequestError(400, "An earlier message could not be read.") from None
+    return message, history
 
 
 def _supported(answer: str, cited: list[dict]) -> bool:
@@ -91,12 +94,15 @@ def _ask(router: Providers, key: str, message: str, history: list[dict], passage
         {"number": number, "heading": item["heading"], "text": item["text"]}
         for number, item in zip(numbers, passages, strict=True)]}
     reply, usage = router.choose(key, system=SYSTEM, packet=packet, schema=schema, max_tokens=500)
-    answer, cited, scope = reply.get("answer"), reply.get("citations"), reply.get("scope")
-    usage = {name: usage[name] for name in ("provider", "model", "latency_ms")}
+    try:
+        draft = read(HydroDraft, reply)
+    except (ValidationError, TypeError, ValueError):
+        raise ProviderError("The AI's answer broke a rule and was discarded.") from None
+    answer, cited, scope = draft.answer, draft.citations, draft.scope
+    usage = {name: clean_usage(usage)[name] for name in ("provider", "model", "latency_ms")}
     if scope in REFUSALS:
         return {"answer": TEXT[scope], "scope": scope, "sources": [], "usage": usage}
-    if (scope != "ANSWERED" or not isinstance(answer, str) or not 0 < len(answer.strip()) <= MAX_ANSWER
-            or not isinstance(cited, list) or not cited or any(type(n) is not int or n not in numbers for n in cited)):
+    if not answer.strip() or not cited or any(number not in numbers for number in cited):
         raise ProviderError("The AI's answer broke a rule and was discarded.")
     if not _supported(answer, [passages[n - 1] for n in cited]):
         raise ProviderError("The AI's answer went beyond the scenarios and was discarded.")
@@ -123,7 +129,7 @@ def register(app: Flask, router: Providers, key: Callable[[], str | None], spend
     @app.post("/api/hydro/chat")
     def hydro_chat() -> Response:
         data = read_body({"message", "history"})
-        message, history = read_text(data, "message", 300), _history(data)
+        message, history = _question(data)
         result = {"mode": "SOURCES_ONLY", "notice": "", "sources": [], "usage": None, "suggestions": [],
                   "label": ""}
         fixed = "SAFETY_OR_CONTROL" if SAFETY.search(message) else "INTRO" if INTRO.match(message) else None
@@ -149,4 +155,4 @@ def register(app: Flask, router: Providers, key: Callable[[], str | None], spend
             result["label"] = LABEL
         count(f"hydro.{result['mode']}")
         result["sources"] = [{"source": item["source"], "heading": item["heading"]} for item in result["sources"]]
-        return jsonify(result)
+        return jsonify(checked(HydroAnswer, result))

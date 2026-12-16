@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
-import re
 import secrets
 from collections import Counter, deque
 from datetime import datetime, timezone
@@ -17,11 +15,13 @@ from urllib.parse import urlsplit
 
 import httpx
 from flask import Flask, Response, g, jsonify, request, send_from_directory
+from pydantic import ValidationError
 
 from hydroshield.byok import OpenRouterByok
 
 from . import a2a, alerts, hydro_chat, image_check, live_tests
-from .crew import AGENTS, HANDOFFS, AgentInputError, Crew, evidence_agent
+from .contracts import AGENTS, ContractError, DecisionRequest, SatelliteScene, checked, read, receipt_for
+from .crew import AgentInputError, Crew, evidence_agent
 from .http_input import RequestError, read_body, read_text
 from .openrouter import ProviderError
 from .providers import KEY_HELP, Providers
@@ -34,7 +34,7 @@ SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
 # Other sites may read and run reviews here, but never record a decision.
 CORS_PATHS = {f"/api/{name}" for name in (
     "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
-    "hydro/status", "hydro/search", "hydro/chat")}
+    "contracts", "hydro/status", "hydro/search", "hydro/chat")}
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -58,7 +58,7 @@ class Sessions:
                 if len(self._items) >= MAX_SESSIONS:
                     del self._items[min(self._items, key=lambda name: self._items[name]["seen"])]
                 session_id = secrets.token_urlsafe(32)
-                self._items[session_id] = {"key": None, "reviews": {}, "calls": deque(), "lock": Lock()}
+                self._items[session_id] = {"key": None, "reviews": {}, "decided": set(), "calls": deque(), "lock": Lock()}
             self._items[session_id]["seen"] = now
             return session_id, self._items[session_id]
 
@@ -166,6 +166,12 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def agent_error(error: AgentInputError) -> tuple[Response, int]:
         return jsonify(error=str(error)), 400
 
+    @app.errorhandler(ContractError)
+    def contract_error(error: ContractError) -> tuple[Response, int]:
+        metrics.count("handoff.rejected")
+        LOG.error(json.dumps({"event": "handoff_rejected", "contract": error.contract}))
+        return jsonify(error=str(error), contract=error.contract), 500
+
     @app.errorhandler(ProviderError)
     def provider_error(error: ProviderError) -> tuple[Response, int]:
         return jsonify(error=str(error)), 502
@@ -200,7 +206,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         with g.session["lock"]:
             reviews[result["review_id"]] = result
             while len(reviews) > MAX_REVIEWS:
-                del reviews[next(iter(reviews))]
+                old = next(iter(reviews))
+                del reviews[old]
+                g.session["decided"].discard(old)
         return result
 
     @app.get("/")
@@ -238,7 +246,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         except ValueError:
             raise RequestError(404, "Unknown scene.") from None
         metrics.count("satellite.analyzed")
-        return jsonify({**result, "status": "RESEARCH_ONLY", "model_source": scenes.source})
+        return jsonify(checked(SatelliteScene, {**result, "status": "RESEARCH_ONLY", "model_source": scenes.source}))
 
     @app.post("/api/key")
     def save_key() -> Response:
@@ -272,27 +280,22 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def decide() -> Response:
         data = read_body({"review_id", "decision", "reviewer"})
         review_id, reviewer = read_text(data, "review_id", 32), read_text(data, "reviewer", 40)
-        if data.get("decision") not in ("APPROVE", "REJECT"):
-            raise RequestError(400, "Choose APPROVE or REJECT.")
-        if not re.fullmatch(r"[\w .-]+", reviewer):
-            raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.")
+        try:
+            read(DecisionRequest, {**data, "review_id": review_id, "reviewer": reviewer})
+        except ValidationError as error:
+            if error.errors()[0]["loc"] == ("decision",):
+                raise RequestError(400, "Choose APPROVE or REJECT.") from None
+            raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.") from None
         with g.session["lock"]:
             result = g.session["reviews"].get(review_id)
             if result is None:
                 raise RequestError(404, "This review has expired. Run it again.")
-            if result["human_decision"] != "AWAITING":
+            if review_id in g.session["decided"]:
                 raise RequestError(409, "A decision is already recorded for this review.")
-            record = {
-                "recorded_at_utc": datetime.now(timezone.utc).isoformat(), "reviewer": reviewer,
-                "decision": data["decision"], "execution_mode": "LOCAL_SIMULATION",
-                "handoff_to": HANDOFFS[result["action"]] if data["decision"] == "APPROVE" else None,
-                **{name: result[name] for name in (
-                    "review_id", "case_id", "evidence_sha256", "mode", "action", "hold", "cited")},
-            }
-            record["record_sha256"] = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+            record = receipt_for(result, data["decision"], reviewer, datetime.now(timezone.utc).isoformat())
             with ledger_lock, ledger.open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(record) + "\n")
-            result["human_decision"] = data["decision"]
+            g.session["decided"].add(review_id)
         metrics.count(f"human.{data['decision']}")
         return jsonify(record)
 

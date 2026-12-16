@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from hydroshield.agent_card import checked_card
 from hydroshield.public_indicator_receipt import read_public_snapshot
 from hydroshield.shared_receipt import SUMMARY_SHA256, shared_payload
 
@@ -136,18 +137,21 @@ class IndicatorBinding:
         return packet
 
 
+# Every optional A2A 1.0 field is listed below, so a standard client passes and any other field is refused.
 class MessagePart(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     text: str | None = Field(default=None, min_length=1, max_length=128)
     raw: str | None = None
     url: str | None = None
     data: Any = None
     mediaType: str | None = None
+    filename: str | None = None
+    metadata: dict[str, Any] | None = None
 
 
 class UserMessage(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     role: Literal["ROLE_USER"]
     messageId: str = Field(min_length=1, max_length=128, pattern=r"\S")
@@ -155,21 +159,26 @@ class UserMessage(BaseModel):
     taskId: str | None = None
     contextId: str | None = None
     referenceTaskIds: list[str] = Field(default_factory=list)
+    extensions: list[str] = Field(default_factory=list)
+    metadata: dict[str, Any] | None = None
 
 
 class SendConfiguration(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     acceptedOutputModes: list[str] = Field(default_factory=list)
     taskPushNotificationConfig: dict[str, Any] | None = None
+    historyLength: int | None = Field(default=None, ge=0)
+    returnImmediately: bool = False
 
 
 class SendMessageRequest(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     message: UserMessage
     configuration: SendConfiguration = Field(default_factory=SendConfiguration)
     tenant: str | None = None
+    metadata: dict[str, Any] | None = None
 
 
 def _problem(
@@ -253,7 +262,7 @@ def agent_card_response(
     if authorizer.configured:
         card["securitySchemes"] = {"bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}}
         card["securityRequirements"] = [{"schemes": {"bearer": {"list": []}}}]
-    return JSONResponse(card, headers=CARD_HEADERS)
+    return JSONResponse(checked_card(card), headers=CARD_HEADERS)
 
 
 def agent_router(

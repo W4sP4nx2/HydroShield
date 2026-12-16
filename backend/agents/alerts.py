@@ -12,9 +12,11 @@ from pathlib import Path
 from threading import Lock
 
 from flask import Flask, Response, jsonify, request
+from pydantic import ValidationError
 
 from backend.intake_rehearsal import evaluated_cases
 
+from .contracts import AlertFeed, ModelPush, Receipt, checked, read
 from .crew import Crew, evidence_agent
 from .http_input import RequestError
 from .satellite import SCENE_DATE, SatelliteModel
@@ -47,15 +49,12 @@ class Alerts:
 
     def receive(self, payload: object, pinned: dict) -> bool:
         """Record a push to the pinned repository. Return False when the event does not concern it."""
-        if not isinstance(payload, dict):
+        try:
+            repo = read(ModelPush, payload).repo
+        except ValidationError:
             return False
-        event, repo = payload.get("event"), payload.get("repo")
-        if not isinstance(event, dict) or not isinstance(repo, dict) or not pinned["repo_id"]:
-            return False
-        revision = repo.get("headSha")
-        if (event.get("scope") != "repo.content" or repo.get("name") != pinned["repo_id"]
-                or repo.get("type") != "model" or not isinstance(revision, str)
-                or not REVISION.fullmatch(revision) or revision == pinned["revision"]):
+        revision = repo.headSha
+        if not pinned["repo_id"] or repo.name != pinned["repo_id"] or revision == pinned["revision"]:
             return False
         with self._lock:
             if revision not in self._revisions:
@@ -68,9 +67,9 @@ class Alerts:
     def _decided(self) -> set[str]:
         try:
             lines = self._ledger.read_text(encoding="utf-8").splitlines()
-            return {json.loads(line)["case_id"] for line in lines if line}
-        except (OSError, ValueError, KeyError, TypeError):
-            return set()  # An unreadable ledger leaves every alert open.
+            return {Receipt.model_validate_json(line).case_id for line in lines if line}
+        except (OSError, ValueError):
+            return set()  # An unreadable or changed ledger leaves every alert open.
 
     def _cases(self, satellite: dict) -> list[dict]:
         decided, found = self._decided(), []
@@ -113,7 +112,8 @@ def register(app: Flask, crew: Crew, scenes: SatelliteModel, ledger: Path) -> No
     @app.get("/api/alerts")
     def show_alerts() -> Response:
         items = alerts.feed(scenes.status(), crew.vision_agent(), scenes.config["hugging_face"])
-        return jsonify(alerts=items, open=len(items), needs_person=sum(item["needs_person"] for item in items))
+        return jsonify(checked(AlertFeed, {
+            "alerts": items, "open": len(items), "needs_person": sum(item["needs_person"] for item in items)}))
 
     @app.post("/api/hooks/huggingface")
     def model_pushed() -> tuple[Response, int]:

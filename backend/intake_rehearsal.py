@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from backend.app.schemas import (
     IoTSourceRecord,
     LaboratorySourceRecord,
@@ -280,26 +282,33 @@ def evaluated_cases() -> dict[str, dict]:
     }
 
 
-@dataclass(frozen=True)
-class Acknowledgement:
-    case_id: str
-    reviewer: str
-    evidence_sha256: str
-    simulated_acknowledged_at_utc: str
+class IntakeRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    case_id: Literal["INTAKE-01", "INTAKE-02"]
+    evidence_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     recorded_at_utc: str
 
 
-@dataclass(frozen=True)
-class HandoffApproval:
-    case_id: str
-    action: str
-    recipient_role: str
+class Acknowledgement(IntakeRecord):
+    reviewer: str = Field(min_length=1, max_length=70)
+    simulated_acknowledged_at_utc: str
+
+
+class HandoffApproval(IntakeRecord):
+    action: Literal["water_quality_review", "check_sensor_feed"]
+    recipient_role: Literal["Water-quality analyst", "OT lead"]
     approved_by: str
     approver_role: DemoRole
-    evidence_sha256: str
-    acknowledgement_receipt_sha256: str | None
-    recorded_at_utc: str
+    acknowledgement_receipt_sha256: str | None = Field(pattern=r"^[0-9a-f]{64}$")
     execution_mode: Literal["LOCAL_SIMULATION"] = "LOCAL_SIMULATION"
+
+    @model_validator(mode="after")
+    def follows_plan(self):
+        plan = next(item for item in (WATER_HANDOFF, STALE_HANDOFF) if item.action == self.action)
+        if self.recipient_role != plan.recipient_role or self.approver_role != plan.approver_role:
+            raise ValueError("The handoff must follow its plan.")
+        return self
 
 
 def approve_handoff(
@@ -326,7 +335,7 @@ def approve_handoff(
         approved_by=actor_id,
         approver_role=role,
         evidence_sha256=case["evidence_sha256"],
-        acknowledgement_receipt_sha256=receipt_digest(asdict(acknowledgement))
+        acknowledgement_receipt_sha256=receipt_digest(acknowledgement.model_dump())
         if acknowledgement
         else None,
         recorded_at_utc=datetime.now(timezone.utc).isoformat(),

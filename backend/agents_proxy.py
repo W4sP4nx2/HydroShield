@@ -6,11 +6,12 @@ Provider calls stay in that service. A pasted key passes through here and is nev
 from __future__ import annotations
 
 import os
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import Path as PathParameter
 
 AGENT_COOKIE = "hydroshield_agents"
 MAX_BODY = 8192
@@ -54,8 +55,12 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
+
+    @router.get("/api/contracts/{name}")
+    async def contract(name: Annotated[str, PathParameter(pattern=r"^[a-z-]{1,40}$")], request: Request) -> Response:
+        return await forward(request, f"/api/contracts/{name}")
 
     @router.post("/api/{name}")
     async def write(name: Literal["key", "review", "decision", "live-test", "review-focus", "satellite", "image-check"], request: Request) -> Response:

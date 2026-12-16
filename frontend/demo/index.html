@@ -508,6 +508,11 @@
           <div class="table-wrap" tabindex="0" role="region" aria-label="Last action of each agent table"><table class="activity-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Case</th><th scope="col">Last action</th><th scope="col">Result</th><th scope="col">Handed to</th></tr></thead>
             <tbody id="activity-agents"></tbody></table></div>
+          <h3>Typed messages</h3>
+          <p class="muted">Every card and handoff is a strict Pydantic model. An unknown field is refused, and no handoff can clear a hold. Open a name to see its JSON Schema.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Typed messages table"><table class="activity-table">
+            <thead><tr><th scope="col">Message</th><th scope="col">Sent by</th><th scope="col">Received by</th><th scope="col">Extra rule</th></tr></thead>
+            <tbody id="activity-contracts"></tbody></table></div>
           <h3>Intake rehearsal handoffs</h3>
           <ul id="activity-intake"></ul>
           <p class="muted"><a class="external" href="/intake-rehearsal">Open the intake rehearsal</a> to acknowledge and refer a case as an operator or supervisor.</p>
@@ -564,6 +569,7 @@
                     <option value="/agents/api/review">POST /agents/api/review</option>
                     <option value="/agents/api/image-check">POST /agents/api/image-check (needs your AI key)</option>
                     <option value="/agents/api/metrics">GET /agents/api/metrics</option>
+                    <option value="/agents/api/contracts">GET /agents/api/contracts</option>
                     <option value="/agents/review/.well-known/agent-card.json">GET /agents/review/.well-known/agent-card.json</option>
                     <option value="/agents/evidence/message:send">POST /agents/evidence/message:send (A2A)</option>
                   </optgroup>

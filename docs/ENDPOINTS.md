@@ -25,6 +25,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Camera images (from Railway) | `POST /edge/v1/vision/analyze` | Nothing | Needs a registered image |
 | Agents | `GET /agents/api/state` | Nothing | 200 |
 | Agents | `GET /agents/api/metrics` | Nothing | 200 |
+| Typed messages | `GET /agents/api/contracts` and `/agents/api/contracts/{name}` (JSON Schema for each card and handoff) | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |
 | Agents | `POST /agents/api/decision` | A review from this session | 200 |
@@ -40,6 +41,22 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Webhook | `POST /agents/api/hooks/huggingface` | `X-Webhook-Secret` | 503, off until `HF_WEBHOOK_SECRET` is set |
 
 The agents are `evidence`, `vision`, `satellite`, `triage`, `challenger` and `review`.
+
+### Typed messages
+
+Every agent card and handoff is a strict Pydantic model in `backend/agents/contracts.py`. The sender checks it, and the receiver checks it again. Exact types are required, choices are enums and an unknown field is refused. No handoff can clear a hold: each step of a review records the hold, and a review where a later step drops it is rejected.
+
+| Schema name | From | To |
+| --- | --- | --- |
+| `agent-card`, `agent-request` | Agents, A2A clients | A2A clients, agents |
+| `evidence`, `vision`, `satellite-scene` | Evidence, Vision, Satellite | Triage, or a person for the maps |
+| `triage`, `triage-reply`, `challenge`, `challenge-reply` | Triage, Challenger | The next agent, or an A2A client |
+| `review-request`, `decision-request` | A person | Review coordinator |
+| `review`, `receipt` | Review coordinator | A person, the dashboard and the receipt ledger |
+| `alert-feed` | Alerts | A person |
+| `hydro-question`, `hydro-answer` | A person, Hydro | Hydro, a person |
+
+Two incoming messages ignore unknown fields on purpose: the model service's status report and Hugging Face webhooks. Other software writes them and can add fields at any time, so refusing extras would report a working service as down or drop a real alert. Only the named fields are read, and those are checked strictly.
 
 ## Model service on Railway
 

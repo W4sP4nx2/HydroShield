@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.exceptions import RequestValidationError
 
+from hydroshield.agent_card import checked_card
+
 from .app.a2a import _problem as a2a_problem
 from .app.audit import ApprovalInvalid, AuditConflict, AuditLedger
 from .app.auth import Principal, Role
@@ -129,7 +131,7 @@ def routing_router(
     @router.get("/a2a/.well-known/agent-card.json", include_in_schema=False)
     def agent_card(request: Request, response: Response) -> dict:
         response.headers["Cache-Control"] = "no-store"
-        return {
+        return checked_card({
             "name": "HydroShield synthetic routing reviewer",
             "description": "Reviews fixture routing misses and returns an evidence note proposal.",
             "supportedInterfaces": [
@@ -160,7 +162,7 @@ def routing_router(
                 }
             },
             "securityRequirements": [{"schemes": {"demoSession": {"list": []}}}],
-        }
+        })
 
     @router.post(
         "/a2a/message:send",
