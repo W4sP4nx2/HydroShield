@@ -126,7 +126,7 @@ flowchart LR
     accTitle: From training to the dashboard
     accDescr: The trained weights in HydroShield-data are exported to ONNX and published to Hugging Face. The Flask satellite agent checks the file and runs it. Its water map goes to the review agents and a person decides.
     D["HydroShield-data<br/>LoRA weights"] --> O["ONNX export<br/>checked on 67 images"]
-    O --> H["Private Hugging Face repository<br/>exact version"]
+    O --> H["Hugging Face, approved access only<br/>exact version"]
     O --> F["Flask satellite agent<br/>SHA-256 check"]
     H -.-> F
     F -->|A2A evidence| A["Triage and challenger agents"]
@@ -137,7 +137,7 @@ In words: training output becomes one ONNX file. The satellite agent loads it fr
 
 On the dashboard, open **Technical settings**, choose SAT-01 or SAT-02 and select **Run agents**. SAT-01 is the model's best match among test images with enough water. SAT-02 has its most false water. The expert label is shown to the viewer but never sent to the AI.
 
-To publish the model, sign in once with `.venv/bin/hf auth login`, then run `.venv/bin/python scripts/publish_model.py --upload`. The repository is private by default. The script then pins the uploaded version in `configs/satellite_model.pin.json`. Git ignores that file because it names a private repository. NVIDIA's license limits the model to noncommercial use. [Decision record](ADR-020-RESEARCH-MODEL-REGISTRY.md)
+To publish the model, sign in once with `.venv/bin/hf auth login`, then run `.venv/bin/python scripts/publish_model.py --upload`. The repository is private by default. With `--public`, anyone can read the page, but the owner approves each download. The script then pins the uploaded version in `configs/satellite_model.pin.json`. Git ignores that file because it names a personal account. NVIDIA's license limits the model to noncommercial use. [Decision record](ADR-020-RESEARCH-MODEL-REGISTRY.md)
 
 ### Hydro, the chat assistant
 

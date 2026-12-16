@@ -49,7 +49,7 @@ class SatelliteModel:
 
     def __init__(self, folder: Path | None = None, config: Path = CONFIG) -> None:
         self.config = json.loads(config.read_text(encoding="utf-8"))
-        # The pin names a private repository, so it lives in a local file that Git ignores.
+        # The pin names a personal account, so it lives in a local file that Git ignores.
         pin = config.with_name(f"{config.stem}.pin.json")
         if pin.is_file():
             self.config["hugging_face"] = json.loads(pin.read_text(encoding="utf-8"))

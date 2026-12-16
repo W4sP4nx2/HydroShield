@@ -3,7 +3,7 @@
 Without --upload it only lists what would be sent. To upload:
   .venv/bin/hf auth login
   .venv/bin/python scripts/publish_model.py --upload
-The repository is private unless --public is given. Satellite images are not uploaded.
+The repository is private unless --public is given. A public page still needs the owner to approve each download. Satellite images are not uploaded.
 NVIDIA's license allows noncommercial use only and must be included in full, so it is one of the files.
 """
 
@@ -47,7 +47,13 @@ def main() -> None:
         sys.exit("You are not signed in to Hugging Face. Run: .venv/bin/hf auth login")
     api = HfApi()
     repo = f"{api.whoami()['name']}/{args.name}"
-    api.create_repo(repo, private=not args.public, exist_ok=True)
+    api.create_repo(repo, private=True, exist_ok=True)
+    if args.public:
+        # Turn on manual approval first, so the files are never open to everyone.
+        api.update_repo_settings(repo, gated="manual")
+        if api.model_info(repo).gated != "manual":
+            sys.exit("Could not turn on manual approval, so nothing was made public.")
+        api.update_repo_settings(repo, private=False)
     info = api.model_info(repo)
     if bool(info.private) == args.public:
         sys.exit(f"{repo} already exists with a different visibility. Change it on huggingface.co first.")

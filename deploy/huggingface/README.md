@@ -1,11 +1,22 @@
 ---
 license: other
 license_name: nvidia-segformer-noncommercial
-license_link: LICENSE
+license_link: https://github.com/NVlabs/SegFormer/blob/master/LICENSE
 base_model: nvidia/segformer-b0-finetuned-ade-512-512
 library_name: onnx
 pipeline_tag: image-segmentation
 tags: [segformer, lora, sentinel-2, flood, water-segmentation, research]
+extra_gated_heading: Request access to this research model
+extra_gated_prompt: >-
+  This model is for noncommercial research or evaluation only, under the NVIDIA Source Code License for SegFormer.
+  It must not decide anything about a flood or a water supply. On an unseen flood it scored 17.14% water IoU,
+  against 76.54% for the simple MNDWI water index. The owner reviews each request.
+extra_gated_fields:
+  Name: text
+  Affiliation: text
+  Intended use: text
+  I will use this model for noncommercial research or evaluation only: checkbox
+extra_gated_button_content: Request access
 ---
 
 # SegFormer-B0 with LoRA for water in Sentinel-2 images

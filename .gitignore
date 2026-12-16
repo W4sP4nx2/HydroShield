@@ -3,7 +3,7 @@
 .env.local
 .env.*.local
 configs/token_registry.json
-# Names a private Hugging Face repository.
+# Names a personal Hugging Face account.
 configs/*.pin.json
 *.sqlite3
 
