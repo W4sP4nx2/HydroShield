@@ -1,0 +1,28 @@
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/src:/app \
+    HYDROSHIELD_AGENT_BIND=0.0.0.0:8790 \
+    HYDROSHIELD_AGENT_STATE=/app/state \
+    HYDROSHIELD_WORKER_TMP=/tmp
+
+WORKDIR /app
+RUN addgroup --system hydroshield \
+    && adduser --system --ingroup hydroshield --home /app hydroshield \
+    && mkdir /app/state && chown hydroshield:hydroshield /app/state
+
+COPY backend/requirements-agents.lock.txt /app/backend/requirements-agents.lock.txt
+RUN python -m pip --isolated install --no-cache-dir --disable-pip-version-check \
+    --require-hashes --only-binary :all: -r /app/backend/requirements-agents.lock.txt \
+    && python -m pip check
+
+COPY src /app/src
+COPY backend /app/backend
+COPY configs/satellite_model.json /app/configs/satellite_model.json
+
+USER hydroshield
+EXPOSE 8790
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/health', timeout=3)"
+CMD ["python", "-m", "backend.agents.app"]

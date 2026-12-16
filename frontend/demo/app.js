@@ -226,6 +226,7 @@ function navigate(id, moveFocus = true) {
   }
   cameraStatus?.show(viewId);
   if (viewId === 'agent-contract') window.HydroShieldAgentContract.load();
+  if (viewId === 'settings') window.HydroShieldAgentReview.load();
   if (viewId !== 'keys') byId('hide-key').click();
   if (viewId === 'keys' || viewId === 'playground') refreshKeys();
   if (viewId === 'usage') renderUsage();

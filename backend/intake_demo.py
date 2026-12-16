@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .agents_proxy import agents_router, agents_url
 from .duplicate_review_demo import duplicate_review_router
 from .intake_rehearsal import (
     DEMO_ACTORS,
@@ -218,6 +219,8 @@ def create_app(
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.include_router(duplicate_review_router(duplicate_review_dir))
+    if agent_service := agents_url():
+        app.include_router(agents_router(agent_service))
     if edge_application is not None:
         from .app.a2a import AGENT_CARD_PATH, agent_card_response
 

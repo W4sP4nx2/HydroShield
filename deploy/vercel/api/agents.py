@@ -1,0 +1,45 @@
+"""Vercel function: the HydroShield review agents (Flask) under /agents.
+
+Provider calls run here, outside the FastAPI dashboard. There is no server key: visitors send their own
+with each request.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+os.environ.pop("OPENROUTER_API_KEY", None)
+os.environ.setdefault("HYDROSHIELD_AGENT_STATE", str(Path(tempfile.gettempdir()) / "hydroshield-agents"))
+os.environ.setdefault("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "*.vercel.app")
+os.environ["HYDROSHIELD_AGENT_KEY_MODE"] = "header"
+# Read-only status of the camera model service on Railway. No key or case data is sent.
+os.environ.setdefault("HYDROSHIELD_VISION_STATUS_URL", "https://hydroshield-production.up.railway.app/v1/vision/readiness")
+os.environ.setdefault("HYDROSHIELD_SATELLITE_MODEL_DIR", str(ROOT / "satellite-model"))
+os.environ.setdefault("HYDROSHIELD_CORS_ORIGINS", "http://127.0.0.1:8765,http://localhost:8765")
+os.environ.setdefault("HYDROSHIELD_PUBLIC_INDICATOR_RECEIPT", str(ROOT / "outputs/HydroShield-public-study-v5.json"))
+
+from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
+
+from backend.agents.app import create_app  # noqa: E402
+
+
+class AgentPaths:
+    """Map /agents/api/* to the service's /api/*. Agent cards already live under /agents."""
+
+    def __init__(self, wsgi):
+        self.wsgi = wsgi
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO", "")
+        if path.startswith("/agents/api/"):
+            environ = dict(environ, PATH_INFO=path.removeprefix("/agents"))
+        return self.wsgi(environ, start_response)
+
+
+app = create_app()
+app.wsgi_app = ProxyFix(AgentPaths(app.wsgi_app), x_for=1, x_proto=1, x_host=0, x_prefix=0)

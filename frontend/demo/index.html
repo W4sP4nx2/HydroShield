@@ -16,6 +16,9 @@
   <script defer src="flood-review.js"></script>
   <script defer src="workload-fit.js"></script>
   <script defer src="agent-contract.js"></script>
+  <script defer src="agent-review.js"></script>
+  <script defer src="alerts.js"></script>
+  <script defer src="hydro-chat.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -43,11 +46,12 @@
         <button class="nav-primary" data-nav="operations" data-group="review" aria-controls="nav-review"><span class="nav-icon" aria-hidden="true">◈</span>Human controls</button>
         <div class="nav-pages" role="group" aria-label="Human control sections" id="nav-review" data-group-panel="review" hidden>
           <button data-nav="operations">Case review</button>
+          <a href="/intake-rehearsal">Intake rehearsal</a>
           <button data-nav="controls">NIST controls</button>
         </div>
         <button class="nav-primary" data-nav="settings" data-group="technical" aria-controls="nav-technical"><span class="nav-icon" aria-hidden="true">⌾</span>Technical settings</button>
         <div class="nav-pages" role="group" aria-label="Technical settings sections" id="nav-technical" data-group-panel="technical" hidden>
-          <button data-nav="settings">Runtime</button>
+          <button data-nav="settings">API key and runtime</button>
           <button data-nav="agent-contract">Agent contracts</button>
           <button data-nav="duplicate-review">Duplicate review</button>
           <button data-nav="playground">API playground</button>
@@ -79,6 +83,11 @@
             </ol>
           </section>
         </div>
+        <article class="panel" aria-labelledby="alerts-title">
+          <div class="panel-heading"><h2 id="alerts-title">Alerts</h2><span class="pill neutral" id="alerts-count">Checking</span></div>
+          <p id="alerts-status" class="muted" role="status"></p>
+          <ul id="alerts-list" class="alerts-list" role="list"></ul>
+        </article>
         <details class="panel overview-research" id="overview-research">
           <summary>Research and diagnostics</summary>
           <div class="overview-secondary" id="overview-research-content">
@@ -112,7 +121,9 @@
       </section>
       <section class="view" id="operations" data-group="review" hidden>
         <div class="page-intro">
-          <div><h1>Human controls</h1><p class="lede">Review evidence and explicitly confirm a simulated handoff to the responsible lead.</p></div>
+          <div><h1>Human controls</h1><p class="lede">Review evidence and explicitly confirm a simulated handoff to the responsible lead.</p>
+            <p><a class="button primary" href="/intake-rehearsal">Open intake rehearsal</a></p>
+            <p class="muted">Acknowledge INTAKE-01, approve the handoff, and see INTAKE-02 stay on hold.</p></div>
           <span class="pill amber">Synthetic scenarios</span>
         </div>
         <div class="metrics operations-metrics" aria-label="Simulation indicators">
@@ -334,7 +345,7 @@
         </article>
         <article class="panel stacked" aria-labelledby="flood-model-title">
           <div class="panel-heading"><h2 id="flood-model-title">Camera model</h2><span id="flood-service-status" class="pill amber">Live vision unavailable</span></div>
-          <p id="flood-api-status" class="context-inline" role="status">Checking the local model service.</p>
+          <p id="flood-api-status" class="context-inline" role="status">Checking the camera model service.</p>
           <div class="button-row">
             <button type="button" id="flood-model-refresh" class="button subtle">Check model status</button>
             <a id="flood-api-docs" class="button subtle" href="/edge/docs" target="_blank" rel="noopener" hidden>Open model API</a>
@@ -398,8 +409,53 @@
         </figure>
       </section>
       <section class="view" id="settings" data-group="technical" hidden>
-        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Execution policy, provider roles, and the local evaluation receipt.</p></div><span class="pill neutral">Read-only profile</span></div>
-        <div class="secondary-grid">
+        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your OpenRouter key, execution policy and the local evaluation receipt.</p></div></div>
+        <article class="panel" id="byok-panel" aria-labelledby="byok-title">
+          <div class="panel-heading">
+            <div><h2 id="byok-title">Your OpenRouter key (BYOK)</h2><p class="muted">Use your own key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
+            <span class="pill neutral" id="byok-state">Checking</span>
+          </div>
+          <form id="byok-form" class="stack-form">
+            <label>API key <input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" aria-describedby="byok-hint" required></label>
+            <p class="muted" id="byok-hint">Your key stays in this computer's memory. It is never saved to a file and stops working after an hour without use.</p>
+            <div class="button-row"><button class="button primary">Check and use key</button><button type="button" class="button subtle" id="byok-forget" hidden>Remove key</button></div>
+          </form>
+          <p id="byok-status" role="status" aria-live="polite"></p>
+          <div class="button-row"><button type="button" class="button subtle" id="pipeline-run">Test model and data pipeline</button></div>
+          <dl class="setting-list" id="pipeline-result" hidden>
+            <div><dt>Live model call</dt><dd id="pipeline-model"></dd></div>
+            <div><dt>Public study review</dt><dd id="pipeline-focus"></dd></div>
+          </dl>
+          <p class="muted">To review the intake cases as an operator, <a class="external" href="/intake-rehearsal">open the intake rehearsal</a>.</p>
+          <form id="agent-form" class="stack-form">
+            <label>Case <select id="agent-case"></select></label>
+            <label>Question (optional) <input id="agent-question" maxlength="300" placeholder="Why is this case on hold?" aria-describedby="agent-hint"></label>
+            <p class="muted" id="agent-hint">With a key, the case facts and your question go to OpenRouter. Do not enter real utility data. Without a key, the fixed rules answer.</p>
+            <div class="button-row"><button class="button primary">Run agents</button></div>
+          </form>
+          <section id="agent-result" aria-labelledby="agent-result-title" hidden>
+            <div class="panel-heading"><h3 id="agent-result-title" tabindex="-1">Suggested next step</h3><span><span class="pill" id="agent-mode"></span> <span class="pill amber" id="agent-hold">On hold</span></span></div>
+            <p><b id="agent-action"></b></p>
+            <p id="agent-notice" class="muted"></p>
+            <div id="satellite-view" hidden>
+              <p id="satellite-summary" class="muted"></p>
+              <div id="satellite-maps" class="satellite-maps"></div>
+            </div>
+            <p id="agent-answer"></p>
+            <dl class="setting-list">
+              <div><dt>Facts cited</dt><dd><ul id="agent-facts"></ul></dd></div>
+              <div><dt>Second check</dt><dd id="agent-concern"></dd></div>
+              <div><dt>Image model</dt><dd id="agent-vision"></dd></div>
+            </dl>
+            <p id="agent-usage" class="muted"></p>
+            <form id="agent-decision-form" class="stack-form">
+              <label>Your name or alias <input id="agent-reviewer" maxlength="40" autocomplete="off" required></label>
+              <div class="button-row"><button class="button primary" value="APPROVE">Approve step</button><button class="button subtle" value="REJECT">Reject</button></div>
+            </form>
+            <p id="agent-receipt"></p>
+          </section>
+        </article>
+        <div class="secondary-grid byok-after">
           <article class="panel">
             <div class="panel-heading"><h2>Execution policy</h2></div>
             <dl class="setting-list">
@@ -415,9 +471,9 @@
             <div class="panel-heading"><h2>Provider routing</h2></div>
             <dl class="setting-list">
               <div><dt>Gemini</dt><dd>Optional evidence critic. May add a hold or request human review.</dd></div>
-              <div><dt>OpenRouter</dt><dd>Optional cited presentation. Use a scoped, pinned route.</dd></div>
+              <div><dt>OpenRouter</dt><dd>Runs the triage and challenger agents with your key. It can choose only permitted steps.</dd></div>
               <div><dt>Fallback</dt><dd>Deterministic decision and cited excerpts</dd></div>
-              <div><dt>Provider access</dt><dd>Off in the local demo</dd></div>
+              <div><dt>Provider access</dt><dd id="provider-access">Off until you add a key</dd></div>
             </dl>
           </article>
         </div>
@@ -512,5 +568,24 @@
       <footer class="workspace-footer"><span>HydroShield research prototype</span><span>Public satellite context · synthetic operational cases</span></footer>
     </main>
   </div>
+  <button type="button" id="hydro-bubble" class="hydro-bubble" aria-expanded="false" aria-controls="hydro-panel">Hydro</button>
+  <section id="hydro-panel" class="hydro-panel" role="dialog" aria-labelledby="hydro-title" hidden>
+    <div class="hydro-head">
+      <h2 id="hydro-title">Hydro</h2>
+      <span class="pill neutral" id="hydro-mode">Scenarios only</span>
+      <button type="button" id="hydro-close" class="button subtle">Close</button>
+    </div>
+    <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
+    <form id="hydro-key-form" class="hydro-form" autocomplete="off">
+      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Use your OpenRouter key" placeholder="Use your OpenRouter key">
+      <button class="button subtle">Check and use</button>
+    </form>
+    <p id="hydro-key-status" class="hydro-note" role="status"></p>
+    <form id="hydro-form" class="hydro-form">
+      <input id="hydro-input" maxlength="300" autocomplete="off" required aria-label="Your question" placeholder="Ask about a case or policy">
+      <button class="button primary">Send</button>
+    </form>
+    <p class="hydro-note">Answers come only from HydroShield's demo scenarios, and the water data is synthetic. Hydro can't judge drinking-water safety. <button type="button" id="hydro-forget" class="hydro-link" hidden>Forget key</button></p>
+  </section>
 </body>
 </html>

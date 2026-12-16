@@ -3,6 +3,8 @@
 .env.local
 .env.*.local
 configs/token_registry.json
+# Names a personal Hugging Face account.
+configs/*.pin.json
 *.sqlite3
 
 # Python environment
@@ -51,6 +53,7 @@ npm-debug.log*
 # Keep local experiments, reviewers' records, secrets and reports off GitHub.
 .env.*
 .aura/
+.vercel/
 .uv-cache/
 .pytest_cache/
 .ruff_cache/

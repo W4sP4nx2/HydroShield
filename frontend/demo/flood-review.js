@@ -199,8 +199,8 @@
       refresh.disabled = overviewRefresh.disabled = true;
       showStatus({
         summaryLabel: 'Checking', badgeLabel: 'Checking model service', state: 'checking',
-        message: 'Checking the local model service.',
-        badgeTone: 'neutral', summaryDetail: 'Checking the local model API',
+        message: 'Checking the camera model service.',
+        badgeTone: 'neutral', summaryDetail: 'Checking the model API',
       });
       try {
         const response = await fetch('/edge/v1/vision/readiness', {

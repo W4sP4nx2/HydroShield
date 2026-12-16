@@ -1,0 +1,90 @@
+{
+ "label": "HydroShield water scenarios",
+ "revision": "66f190fdb6e57680",
+ "passages": [
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios",
+   "text": "These are demo scenarios. The water cases, readings and policy rules are synthetic. The two satellite scenes are real public images. Nothing here is an approved utility procedure.",
+   "sha256": "c5b63360dde38d00caa5057afc78e53164fbca407d84c3bd559672b381e1e909"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Water policies: which demo policies are there?",
+   "text": "There are five demo water policies. The turbidity policy sets the 30 NTU limit. The sensor policy says when a reading is too old. The approval policy says who acknowledges and refers a case. The response time policy allows 60 minutes. The decision policy keeps a person in charge of every step.",
+   "sha256": "8a8aff3e82e8742bdcf1f2bbaafefc6c1d8b462672a03695192196adba22f42f"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Turbidity policy: what is the intake rule?",
+   "text": "The demo policy limit for raw-water turbidity is 30 NTU. A case needs review when two valid scheduled readings, five minutes apart, are both above 30 NTU. The policy belongs to the synthetic intake station only. A utility must approve its own limit.",
+   "sha256": "e37a129d939ce2916ed6c028139e32956fe6f78cf46c6047dfaaf29ec3f377ed"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Sensor policy: when is a reading too old?",
+   "text": "The latest reading must be at most two minutes old when the decision is made. An older reading makes the sensor stale, and the case goes on hold. A missing scheduled reading also keeps the case on hold. A laboratory result cannot replace a missing online reading.",
+   "sha256": "9017c59f49632251bd4a5eba2e1895a9b3888376d862a259a8c2c7c088f83cc4"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Approval policy: who can acknowledge and refer a case?",
+   "text": "The duty operator acknowledges a case that meets the intake rule. Only the duty supervisor can approve a referral. A water-quality referral goes to the water-quality analyst and needs the acknowledgement first. A sensor-feed referral goes to the OT lead and needs no acknowledgement. Every referral is simulated.",
+   "sha256": "a201819d9f19ade4edb09cd71c712e47e40a66d96481ab132944d1757497c10e"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Response time policy: how fast must a case be acknowledged?",
+   "text": "The demo counts a case as on time when it is acknowledged within 60 minutes. INTAKE-01 is acknowledged 12 minutes after it qualifies. INTAKE-02 cannot be acknowledged, so it counts as a miss. The result is 1 of 2 cases, and the group of cases stays on hold.",
+   "sha256": "485fadf026c86e38ec15593c0779af1d48d266c522759aeb3aa5f9be60a4a077"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Decision policy: who makes the decision?",
+   "text": "Fixed rules decide which steps are allowed. The triage agent can pick only one of those steps. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.",
+   "sha256": "a5de0f67ecb65fcdcd340cd3a3a3ff158bebdce271dba8fe3b923a22dd8a4a61"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > INTAKE-01: why does this case need review?",
+   "text": "Two scheduled raw-water turbidity readings are above the 30 NTU demo limit: 34 NTU at 09:00 UTC and 38 NTU at 09:05 UTC. The sensor is current, the intake pump is running and the bench lab result is 35 NTU. The intake rule needs two valid scheduled readings above the limit, so the case qualifies at 09:05. The duty operator acknowledges it at 09:17. The duty supervisor then approves a simulated handoff to the water-quality analyst.",
+   "sha256": "74feaf21b27e64abf9dd73dd457307087f47351a8ba7d954dfbcffb4a677966e"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > INTAKE-02: why is this case on hold?",
+   "text": "INTAKE-02 is on hold because its evidence is incomplete. The 10:00 UTC reading was 36 NTU, but the 10:05 UTC reading is missing. The last value is five minutes old and the limit is two minutes, so the sensor is stale. The historian is repeating the last value. The bench lab result is 18 NTU. One valid reading does not meet the intake rule. The supervisor can refer the feed fault to the OT lead, and the water case stays on hold.",
+   "sha256": "f1e18592053074df4bda1514d9b182ad2ab20d8a58b76e30576207c42dfac4f1"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > FLD-01: why does the river level need review?",
+   "text": "The synthetic river gauge read 2.18 m at 02:10 UTC, 2.45 m at 02:15 UTC and 2.62 m at 02:20 UTC. The demo flood rule needs two readings in a row, five minutes apart, at or above 2.40 m. The last two readings meet it, so the case needs review by the field verification lead. The limit is an example, and local river conditions decide what a real event means.",
+   "sha256": "947996f5ab62520af044f432735c0d58c0463ffc83a4b99a65c9f8fea506aefe"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > SAT-01 and SAT-02: why are satellite scenes on hold?",
+   "text": "Both are Sentinel-2 images of a flood in the USA on 22 May 2019. SAT-01 is one of the closest matches: the AI water map overlaps the expert label by 57.9% and the MNDWI water index by 73.4%. SAT-02 shows the most false water: the AI water map overlaps 38.7% and the index 87.9%. Every satellite scene stays on hold for a satellite analyst, because no satellite method is approved.",
+   "sha256": "2b72949a1f83878b3ad13ac94a26bc7349a04c44e0af646fc09c12e4404e412f"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Raw water quality at the intake",
+   "text": "The synthetic intake shows a river level of 2.62 m, an intake flow of 235 L/s and an intake turbidity of 38 NTU. All three readings are current. The status is operator review. The duty operator confirms the level, the flow and the calibrated turbidity together, then applies the intake rule.",
+   "sha256": "72a6c4452b79dd0279596eec71958871d98ef153b0172c74720b4c225cb47a39"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Drinking water quality at the plant",
+   "text": "The synthetic plant shows a finished-water turbidity of 0.30 NTU and a free chlorine residual of 0.55 mg/L. The E. coli laboratory result is pending, so the status is verification pending. The water-quality analyst keeps process readings separate from laboratory results. These values say nothing about whether real water can be drunk.",
+   "sha256": "aa95cb3c3f4c1a827736c06c88bc754dfb7f62065fa3260cdeffe5789964a836"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Wastewater quality at the outfall",
+   "text": "The synthetic outfall shows an effluent flow of 118 L/s and an effluent pH of 7.2. The BOD laboratory result is out of date, so the status is evidence hold. The water-quality analyst checks the outfall, the sample time and the licensed reporting period.",
+   "sha256": "5d262295b234594dc72f83f9e30071918f918bcf5518c9c783a6de8cf600338e"
+  }
+ ]
+}

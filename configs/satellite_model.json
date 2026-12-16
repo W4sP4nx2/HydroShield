@@ -1,0 +1,12 @@
+{
+  "name": "segformer-b0-sen1floods11-lora",
+  "status": "RESEARCH_ONLY",
+  "sha256": "d7898769053fa20e15315ab1393746a6dfadac38c4c6c1748e8cd088ad5df841",
+  "held_out_water_iou": 0.1714,
+  "index_water_iou": 0.7654,
+  "scenes": {
+    "SAT-01": "5f1c9da866eb3165e7e5c8f603253ac9a637a67de4c3e987db250924a01ce04b",
+    "SAT-02": "ef616b5b9ce8348adfb6608db0e5833eaaa87641d3251b95606b105e1edde3f8"
+  },
+  "hugging_face": {"repo_id": null, "revision": null}
+}

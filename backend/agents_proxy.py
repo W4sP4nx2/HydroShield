@@ -1,0 +1,84 @@
+"""Forward the dashboard's agent requests to the separate Flask service.
+
+Provider calls stay in that service. A pasted key passes through here and is never kept.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Literal
+from urllib.parse import urlsplit
+
+import httpx
+from fastapi import APIRouter, HTTPException, Request, Response
+
+AGENT_COOKIE = "hydroshield_agents"
+MAX_BODY = 8192
+Agent = Literal["evidence", "vision", "satellite", "triage", "challenger", "review"]
+
+
+def agents_url() -> str | None:
+    """Return the configured service address. Only a loopback address is accepted."""
+    url = os.getenv("HYDROSHIELD_AGENTS_URL", "").rstrip("/")
+    if not url:
+        return None
+    parts = urlsplit(url)
+    if parts.scheme != "http" or parts.hostname not in {"127.0.0.1", "localhost"} or parts.path:
+        raise ValueError("HYDROSHIELD_AGENTS_URL must be a loopback http address.")
+    return url
+
+
+def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = None) -> APIRouter:
+    router = APIRouter(prefix="/agents", include_in_schema=False)
+
+    async def forward(request: Request, path: str) -> Response:
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > MAX_BODY:
+                raise HTTPException(413, "The request is too large.")
+        # The original Host lets the service repeat its own same-origin check.
+        headers = {name: request.headers[name] for name in (
+            "host", "origin", "content-type", "a2a-version", "x-openrouter-key")
+                   if name in request.headers}
+        if session := request.cookies.get(AGENT_COOKIE):
+            headers["cookie"] = f"{AGENT_COOKIE}={session}"
+        try:
+            async with httpx.AsyncClient(transport=transport, timeout=90, trust_env=False) as client:
+                reply = await client.request(request.method, f"{base_url}{path}", content=bytes(body), headers=headers)
+        except httpx.HTTPError:
+            raise HTTPException(503, "The agent service is not running. Start the demo with scripts/run_demo.sh.") from None
+        kept = {name: reply.headers[name] for name in ("content-type", "set-cookie", "a2a-version")
+                if name in reply.headers}
+        return Response(reply.content, reply.status_code, headers={
+            **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    @router.get("/api/{name}")
+    async def read(name: Literal["state", "metrics", "alerts"], request: Request) -> Response:
+        return await forward(request, f"/api/{name}")
+
+    @router.post("/api/{name}")
+    async def write(name: Literal["key", "review", "decision", "live-test", "review-focus", "satellite"], request: Request) -> Response:
+        return await forward(request, f"/api/{name}")
+
+    @router.get("/api/hydro/status")
+    async def hydro_status(request: Request) -> Response:
+        return await forward(request, "/api/hydro/status")
+
+    @router.post("/api/hydro/{name}")
+    async def hydro(name: Literal["search", "chat"], request: Request) -> Response:
+        return await forward(request, f"/api/hydro/{name}")
+
+    @router.delete("/api/key")
+    async def forget(request: Request) -> Response:
+        return await forward(request, "/api/key")
+
+    @router.get("/{agent}/.well-known/agent-card.json")
+    async def card(agent: Agent, request: Request) -> Response:
+        return await forward(request, f"/agents/{agent}/.well-known/agent-card.json")
+
+    @router.post("/{agent}/message:send")
+    async def send(agent: Agent, request: Request) -> Response:
+        return await forward(request, f"/agents/{agent}/message:send")
+
+    return router

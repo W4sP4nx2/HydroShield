@@ -1,0 +1,14 @@
+*
+!backend/
+!backend/**
+!src/
+!src/**
+!configs/
+!configs/satellite_model.json
+**/.DS_Store
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/__pycache__
+**/*.pyc

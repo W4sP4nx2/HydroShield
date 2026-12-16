@@ -1,0 +1,131 @@
+'use strict';
+
+(() => {
+  const STARTERS = ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?'];
+  const MAX_TURNS = 6;
+  const MAX_TURN = 600;
+  const byId = (id) => document.getElementById(id);
+  const turns = []; // This tab only. Reloading the page clears it.
+  let waiting = false;
+
+  function bubble(role, text) {
+    const item = document.createElement('div');
+    item.className = `hydro-message ${role}`;
+    item.append(Object.assign(document.createElement('p'), {textContent: text}));
+    byId('hydro-log').append(item);
+    item.scrollIntoView({block: 'nearest'});
+    return item;
+  }
+
+  function showSources(item, sources) {
+    if (!sources.length) return;
+    const list = document.createElement('ul');
+    list.setAttribute('aria-label', 'Sources');
+    for (const {source, heading} of sources) {
+      list.append(Object.assign(document.createElement('li'), {
+        textContent: heading.split(' > ').pop(), title: source,
+      }));
+    }
+    item.append(list);
+  }
+
+  function madeBy(reply) {
+    if (reply.scope === 'INTRO') return 'About Hydro';
+    if (reply.scope !== 'ANSWERED') return 'Out of scope';
+    if (reply.mode !== 'AI_ASSISTED') return `From scenarios · ${reply.label}`;
+    const count = reply.sources.length;
+    return `AI answer · ${reply.usage.model.split('/').pop()} · ${(reply.usage.latency_ms / 1000).toFixed(1)} s · ${count} ${count === 1 ? 'scenario' : 'scenarios'} · ${reply.label}`;
+  }
+
+  function showQuestions(questions) {
+    byId('hydro-starters')?.remove();
+    const list = Object.assign(document.createElement('div'), {id: 'hydro-starters', className: 'hydro-starters'});
+    for (const text of questions) {
+      const button = Object.assign(document.createElement('button'), {type: 'button', textContent: text});
+      button.addEventListener('click', () => { void ask(text); byId('hydro-input').focus(); });
+      list.append(button);
+    }
+    byId('hydro-log').append(list);
+  }
+
+  function showKeyState({active, own}) {
+    byId('hydro-mode').textContent = active ? 'AI with your key' : 'Scenarios only';
+    byId('hydro-key-form').hidden = active;
+    byId('hydro-forget').hidden = !own;
+  }
+
+  async function ask(message) {
+    if (waiting) return;
+    waiting = true;
+    const send = byId('hydro-form').querySelector('button');
+    send.disabled = true;
+    byId('hydro-starters')?.remove();
+    bubble('user', message);
+    const item = bubble('hydro', 'Searching the scenarios…');
+    try {
+      const reply = await window.HydroShieldAgentReview.call('hydro/chat', 'POST',
+        {message, history: turns.slice(-MAX_TURNS)});
+      item.firstChild.textContent = reply.notice ? `${reply.notice}\n\n${reply.answer}` : reply.answer;
+      showSources(item, reply.sources);
+      item.append(Object.assign(document.createElement('small'), {textContent: madeBy(reply)}));
+      if (reply.suggestions.length) showQuestions(reply.suggestions);
+      turns.push({role: 'user', text: message}, {role: 'hydro', text: reply.answer.slice(0, MAX_TURN)});
+    } catch (error) {
+      item.firstChild.textContent = error.message;
+    } finally {
+      waiting = false;
+      send.disabled = false;
+      item.scrollIntoView({block: 'nearest'});
+    }
+  }
+
+  function welcome() {
+    bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used.');
+    showQuestions(STARTERS);
+    void window.HydroShieldAgentReview.load();
+  }
+
+  function toggle(open) {
+    byId('hydro-panel').hidden = !open;
+    byId('hydro-bubble').hidden = open;
+    byId('hydro-bubble').setAttribute('aria-expanded', String(open));
+    if (open && !byId('hydro-log').childElementCount) welcome();
+    byId(open ? 'hydro-input' : 'hydro-bubble').focus();
+  }
+
+  byId('hydro-bubble').addEventListener('click', () => toggle(true));
+  byId('hydro-close').addEventListener('click', () => toggle(false));
+  byId('hydro-panel').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') toggle(false);
+  });
+  window.HydroShieldAgentReview.watchKey(showKeyState);
+  byId('hydro-key-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const key = byId('hydro-key').value.trim();
+    const button = event.currentTarget.querySelector('button');
+    byId('hydro-key').value = '';
+    byId('hydro-key-status').textContent = 'Checking the key with OpenRouter…';
+    button.disabled = true;
+    try {
+      await window.HydroShieldAgentReview.useKey(key);
+      byId('hydro-key-status').textContent = 'Key accepted. Ask a question.';
+      byId('hydro-input').focus();
+    } catch (error) {
+      byId('hydro-key-status').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  byId('hydro-forget').addEventListener('click', () => {
+    window.HydroShieldAgentReview.forgetKey()
+      .then(() => { byId('hydro-key-status').textContent = 'Key removed.'; })
+      .catch((error) => { byId('hydro-key-status').textContent = error.message; });
+  });
+  byId('hydro-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const message = byId('hydro-input').value.trim();
+    if (!message || waiting) return;
+    byId('hydro-input').value = '';
+    void ask(message);
+  });
+})();

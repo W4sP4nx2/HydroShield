@@ -1,0 +1,37 @@
+# Adds the OpenRouter review agents to the model API:
+#   docker compose -f backend/compose.yaml -f backend/compose.agents.yaml up --build
+services:
+  api:
+    ports:
+      - "127.0.0.1:8790:8790"
+  agents:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile.agents
+    image: hydroshield-agents:research
+    # Share the API's network so its loopback-only A2A rule stays in force.
+    network_mode: "service:api"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      HYDROSHIELD_A2A_URL: http://127.0.0.1:8000/a2a/v1
+      HYDROSHIELD_SATELLITE_MODEL_DIR: /app/satellite-model
+      # Optional. Leave unset to enter a key in the browser instead.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4.1-mini}
+      OPENROUTER_PROVIDER: ${OPENROUTER_PROVIDER:-azure}
+    volumes:
+      - hydroshield_agents:/app/state
+      - ${HYDROSHIELD_DATA_DIR:-~/Desktop/HydroShield-data}/models/segformer-b0-sen1-optical-onnx-v1:/app/satellite-model:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: "no"
+
+volumes:
+  hydroshield_agents:
