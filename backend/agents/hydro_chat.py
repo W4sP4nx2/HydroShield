@@ -149,5 +149,6 @@ def register(app: Flask, router: Providers, key: Callable[[], str | None], spend
         if result["scope"] == "ANSWERED":
             result["label"] = LABEL
         count(f"hydro.{result['mode']}")
+        count(f"hydro.scope.{result['scope']}")
         result["sources"] = [{"source": item["source"], "heading": item["heading"]} for item in result["sources"]]
         return jsonify(checked(HydroAnswer, result))

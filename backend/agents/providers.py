@@ -6,6 +6,8 @@ import hashlib
 import hmac
 import json
 import secrets
+from collections.abc import Callable
+from time import perf_counter
 
 import httpx
 
@@ -17,12 +19,14 @@ KEY_HELP = "Paste an OpenRouter key (starts with sk-or-) or a Gemini key (starts
 
 
 class Providers:
-    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, transport: httpx.BaseTransport | None = None,
+                 on_call: Callable[[str, dict | None, dict | None, int], None] = lambda *call: None) -> None:
+        self._on_call = on_call
         self.openrouter = openrouter.OpenRouter(transport)
         self.gemini = gemini.Gemini(transport)
         # Answers are kept under a keyed hash, so neither a key nor a question can be read back from the cache names.
         self._secret = secrets.token_bytes(32)
-        self._answers = BoundedCache(items=128, max_bytes=1_000_000, seconds=600)
+        self.answers = BoundedCache(items=128, max_bytes=1_000_000, seconds=600)
 
     def find(self, key: str) -> openrouter.OpenRouter | gemini.Gemini | None:
         if openrouter.KEY_FORMAT.fullmatch(key):
@@ -44,7 +48,7 @@ class Providers:
     def choose(self, key: str, *, reuse: bool = False, **request: object) -> tuple[dict, dict]:
         """Ask the model. With `reuse`, the same request with the same key within 10 minutes gets the same answer."""
         client = self._for(key)
-        return self._reused(client, "choose", key, request) if reuse else client.choose(key, **request)
+        return self._reused(client, "choose", key, request) if reuse else self._counted(client, "choose", key, request)
 
     def turn(self, key: str, **request: object) -> tuple[dict, dict]:
         """One step of an agent: the model must call at least one of the offered tools. Repeats are reused, as in `choose`."""
@@ -52,18 +56,31 @@ class Providers:
 
     def _reused(self, client: openrouter.OpenRouter | gemini.Gemini, method: str, key: str, request: dict) -> tuple[dict, dict]:
         name = (self._tag(key), self._tag(json.dumps([client.model, method, request], sort_keys=True)))
-        if (saved := self._answers.get(name)) is not None:
+        if (saved := self.answers.get(name)) is not None:
             answer, usage = json.loads(saved)
             return answer, {**usage, "tokens": 0, "cost_usd": 0.0, "latency_ms": 0, "cached": True}
-        answer, usage = getattr(client, method)(key, **request)
+        answer, usage = self._counted(client, method, key, request)
         saved = json.dumps([answer, usage])
-        self._answers.put(name, saved, len(saved))
+        self.answers.put(name, saved, len(saved))
         return answer, usage
+
+    def _counted(self, client: openrouter.OpenRouter | gemini.Gemini, method: str, key: str, request: dict) -> tuple[dict, dict]:
+        """Report each real call: the provider, its token count or a failure category, and the time."""
+        started, usage, failure = perf_counter(), None, None
+        try:
+            answer, usage = getattr(client, method)(key, **request)
+            return answer, usage
+        except ProviderError as error:
+            failure = error.failure()
+            raise
+        finally:
+            if usage or failure:
+                self._on_call(client.name, usage, failure, round((perf_counter() - started) * 1000))
 
     def forget(self, key: str) -> None:
         """Remove every answer that this key paid for."""
         tag = self._tag(key)
-        self._answers.drop(lambda name: name[0] == tag)
+        self.answers.drop(lambda name: name[0] == tag)
 
     def describe(self, key: str | None) -> dict:
         client = self.find(key) if key else None

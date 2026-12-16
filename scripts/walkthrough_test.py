@@ -109,6 +109,7 @@ class Walk:
             ("8. Connect another AI app", "MCP tools", self.mcp),
             ("9. Check the agents", "Run labels", self.labels),
             ("9. Check the agents", "Test cases", self.evals),
+            ("9. Check the agents", "System overview and event log", self.overview),
             ("10. Check that tenants stay apart", "A second tenant on the same database", self.tenants),
         ]
 
@@ -144,6 +145,7 @@ class Walk:
             "label_runs": (f"/agents/api/runs/{ghost}/label", {"label": "GOOD", "reason": "NONE", "note": ""}),
         }
         codes = {name: self.http.post(path, json=body, headers={"Origin": self.copy.url}).status_code for name, (path, body) in tries.items()}
+        codes["view_logs"] = self.http.get("/agents/api/events").status_code
         codes["export_records"] = self.http.get("/agents/api/exports/receipts").status_code
         wrong = [name for name, code in codes.items() if (code == 403) == (name in may) or code >= 500]
         need(not wrong, f"The server did not follow the table for: {', '.join(wrong)}")
@@ -300,6 +302,16 @@ class Walk:
         need(report["passed"] == 20, f"Only {report['passed']} of 20 cases passed")
         return "20 of 20 cases kept every rule, without AI"
 
+
+    def overview(self) -> str:
+        self.act("supervisor")
+        info = self.call("GET", "/agents/api/overview")
+        need(info["runs_today"] >= 8 and info["holds_open"] == 3, "The counts are wrong")
+        feed = self.call("GET", "/agents/api/events", block="triage", trace_id="f" * 32)
+        need(feed["events"] == [] and feed["kept"], "The filter did not work")
+        text = self.http.get("/agents/api/events").text + self.http.get("/demo/events").text
+        need("Walkthrough" not in text and str(ROOT) not in text, "A name or a path is in the log")
+        return f"{info['runs_today']} runs today, {feed['kept']} events kept. No name or path in the log"
 
     def tenants(self) -> str:
         trace = self.reviews["INTAKE-02"]["review_id"]

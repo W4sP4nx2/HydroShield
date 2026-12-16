@@ -59,7 +59,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles", "overview", "events"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/{name}")

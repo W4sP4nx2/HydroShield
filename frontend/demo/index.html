@@ -23,6 +23,7 @@
   <script defer src="action-cards.js"></script>
   <script defer src="records.js"></script>
   <script defer src="run-history.js"></script>
+  <script defer src="system-overview.js"></script>
   <script defer src="hydro-chat.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -67,6 +68,7 @@
         <button class="nav-primary" data-nav="settings" data-group="technical" aria-controls="nav-technical"><span class="nav-icon" aria-hidden="true">⌾</span>Technical settings</button>
         <div class="nav-pages" role="group" aria-label="Technical settings sections" id="nav-technical" data-group-panel="technical" hidden>
           <button data-nav="settings">API key and runtime</button>
+          <button data-nav="system">System overview</button>
           <button data-nav="agent-contract">Agentic actions</button>
           <button data-nav="duplicate-review">Duplicate review</button>
           <button data-nav="playground">API playground</button>
@@ -483,6 +485,30 @@
           <p class="context-inline" id="framework-cost"></p>
         </article>
       </section>
+      <section class="view" id="system" data-group="technical" hidden>
+        <div class="page-intro"><div><h1>System overview</h1><p class="lede">What is running, what the AI is doing and what needs a person.</p></div>
+          <button type="button" class="button subtle" id="system-refresh">Refresh</button></div>
+        <p class="system-status" id="system-status" role="status">Checking</p>
+        <ul class="system-down" id="system-down" hidden></ul>
+        <div class="metrics system-metrics" id="system-tiles"></div>
+        <p class="muted" id="system-note"></p>
+        <article class="panel stacked" aria-labelledby="events-title">
+          <div class="panel-heading"><div><h2 id="events-title">Recent events</h2><p class="muted">Steps, times and results. Keys, names, questions and file paths are never logged.</p></div></div>
+          <p class="muted" id="events-role" hidden></p>
+          <div id="events-view" hidden>
+            <form id="events-form" class="records-form">
+              <label>Level <select name="level"><option value="">All</option><option value="INFO">Info</option><option value="WARNING">Warning</option><option value="ERROR">Error</option></select></label>
+              <label>Block <select name="block"><option value="">All</option></select></label>
+              <label>Trace ID <input name="trace_id" maxlength="32" pattern="[0-9a-f]{32}" autocomplete="off" spellcheck="false" title="32 letters and digits from Run history"></label>
+              <button class="button subtle">Filter</button>
+            </form>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="events-title"><table class="activity-table">
+              <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Level</th><th scope="col">Block</th><th scope="col">Result</th><th scope="col">Time taken</th><th scope="col">Role</th><th scope="col">Run</th></tr></thead>
+              <tbody id="events-list"></tbody></table></div>
+            <p id="events-status" class="muted" role="status"></p>
+          </div>
+        </article>
+      </section>
       <section class="view" id="agent-contract" data-group="technical" hidden>
         <div class="page-intro">
           <div><h1>Agentic actions</h1><p class="lede">See what each agent did, who it handed to, and who decided.</p></div>
@@ -627,6 +653,8 @@
                     <option value="/agents/api/review">POST /agents/api/review</option>
                     <option value="/agents/api/image-check">POST /agents/api/image-check (needs your AI key)</option>
                     <option value="/agents/api/metrics">GET /agents/api/metrics</option>
+                    <option value="/agents/api/overview">GET /agents/api/overview</option>
+                    <option value="/agents/api/events">GET /agents/api/events (Supervisor, Energy and control)</option>
                     <option value="/agents/api/contracts">GET /agents/api/contracts</option>
                     <option value="/agents/api/cards">GET /agents/api/cards</option>
                     <option value="/agents/api/exports/verify">GET /agents/api/exports/verify</option>

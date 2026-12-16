@@ -11,10 +11,10 @@ Select your role at the top right. You start as **Everyone**, who can only look.
 | Role | What it sees first | What it can do |
 | --- | --- | --- |
 | Everyone | All open cards | Look, run a review and ask Hydro |
-| Energy and control | Sensor-feed cards, read-only | The same, plus MCP tools. Controls nothing |
+| Energy and control | Sensor-feed cards, read-only | The same, plus the event log and MCP tools. Controls nothing |
 | Operator | Cards for the intake cases | Acknowledge a case, label runs, use MCP tools |
 | Water-quality analyst | Cards for satellite holds and challenger concerns | Label runs, use MCP tools |
-| Supervisor | Cards that need a decision | Refer, approve, reject, label runs, export records, use MCP tools |
+| Supervisor | Cards that need a decision | Refer, approve, reject, label runs, export records, read the event log, use MCP tools |
 
 Every role can start a review, and INTAKE-02 stays on hold for all of them. The agents get the history tool for every role except Everyone.
 
@@ -60,6 +60,7 @@ On your computer, an app such as Claude Desktop can read cases and run a review 
 
 1. As an operator, analyst or supervisor, under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
 2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 20 cases without AI. Add `--live` to use your own key and an AI judge.
+3. Open **System overview**. The first line says whether all parts are running. The tiles count runs, AI calls, failures by reason, open holds and waiting cards. As a supervisor, or in energy and control, you also see recent events. Select a run's number to open it in **Run history**.
 
 ## 10. Check that tenants stay apart
 
@@ -133,6 +134,7 @@ Each feature has one place on the dashboard.
 | Typed messages | Agentic actions | `/agents/api/contracts` | `backend/agents/contracts.py` |
 | AI key and connection test | API key and runtime | `/agents/api/key`, `/agents/api/live-test` | `backend/agents/providers.py` |
 | Questions about scenarios and policies | Hydro bubble | `/agents/api/hydro/chat` | `backend/agents/hydro_chat.py`, `knowledge.py` |
+| Counts and event log | System overview | `/agents/api/overview`, `/agents/api/events`, `/demo/events` | `backend/agents/overview.py`, `src/hydroshield/events.py` |
 | Camera model | Flood review | `/edge/v1/vision/...` | `backend/app/` |
 | Health and readiness | API playground | `/health`, `/ready` | `src/hydroshield/health.py` |
 

@@ -239,6 +239,7 @@ function navigate(id, moveFocus = true) {
   if (viewId !== 'keys') byId('hide-key').click();
   if (viewId === 'keys' || viewId === 'playground') refreshKeys();
   if (viewId === 'usage') renderUsage();
+  if (viewId === 'system') window.HydroShieldSystem.load();
   if (viewId === 'cyber') renderCyber();
   if (viewId === 'duplicate-review') {
     const worksheet = byId('duplicate-review-worksheet');

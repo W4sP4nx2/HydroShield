@@ -18,6 +18,7 @@ class BoundedCache:
         self._limits, self._seconds, self._clock = (items, max_bytes), seconds, clock
         self._items: OrderedDict[Hashable, tuple[float, int, Any]] = OrderedDict()
         self._bytes, self._lock = 0, Lock()
+        self.hits = self.misses = 0
 
     def _remove(self, key: Hashable) -> None:
         self._bytes -= self._items.pop(key)[1]
@@ -31,7 +32,9 @@ class BoundedCache:
         with self._lock:
             self._expire()
             if key not in self._items:
+                self.misses += 1
                 return None
+            self.hits += 1
             self._items.move_to_end(key)
             return self._items[key][2]
 
@@ -63,19 +66,19 @@ class ToolCache(BaseCache):
 
     def __init__(self, items: int = 64, max_bytes: int = 1_000_000, seconds: int = 600) -> None:
         super().__init__()
-        self._kept = BoundedCache(items, max_bytes, seconds)
+        self.kept = BoundedCache(items, max_bytes, seconds)
 
     def get(self, keys: Sequence[FullKey]) -> dict[FullKey, Any]:
-        found = {key: self._kept.get(key) for key in keys}
+        found = {key: self.kept.get(key) for key in keys}
         return {key: self.serde.loads_typed(value) for key, value in found.items() if value is not None}
 
     def set(self, pairs: Mapping[FullKey, tuple[Any, int | None]]) -> None:
         for key, (value, _) in pairs.items():  # One lifetime for every item.
             kind, data = self.serde.dumps_typed(value)
-            self._kept.put(key, (kind, data), len(data))
+            self.kept.put(key, (kind, data), len(data))
 
     def clear(self, namespaces: Sequence[Namespace] | None = None) -> None:
-        self._kept.drop(lambda key: namespaces is None or key[0] in namespaces)
+        self.kept.drop(lambda key: namespaces is None or key[0] in namespaces)
 
     async def aget(self, keys: Sequence[FullKey]) -> dict[FullKey, Any]:
         return self.get(keys)

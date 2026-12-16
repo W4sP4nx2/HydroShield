@@ -32,4 +32,4 @@ def test_walkthrough():
     if not all((ROOT / name).is_file() for name in (*SCRIPT["NEEDS"], "configs/satellite_model.pin.json")):
         pytest.skip("Build the demo first: bash scripts/run_demo.sh")
     rows = SCRIPT["run"](show=lambda line: None)
-    assert [row for row in rows if row["state"] == "FAIL"] == [] and len(rows) == 20
+    assert [row for row in rows if row["state"] == "FAIL"] == [] and len(rows) == 21

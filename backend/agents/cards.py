@@ -54,7 +54,8 @@ def concern_card(review: dict, at: str, tenant: str) -> dict | None:
 
 
 def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLog, scope: Callable[[], str],
-             tenant: str, count: Callable[[str], None]) -> None:
+             tenant: str, count: Callable[[str], None]) -> Callable[[], list[dict]]:
+    """Add the routes and return the list of cards that wait for the current role."""
     def waiting() -> list[dict]:
         found = alerts.waiting(scenes.status(), scenes.config["hugging_face"], scope())
         shown = [_from_alert(item, tenant) for item in found if item["needs_person"]]
@@ -83,3 +84,5 @@ def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLo
             "card_id": card_id, "case_id": card["case_id"], "hold": card["hold"], "role": role, "tenant": tenant}))
         count("card.acknowledged")
         return show_cards()
+
+    return waiting

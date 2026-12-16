@@ -25,10 +25,10 @@ ORIGIN = "http://127.0.0.1:8765"
 VIEW, LABEL, MCP = Permission.VIEW, Permission.LABEL, Permission.MCP
 EXPECTED = {  # Written out in full, so a changed right must also be changed here.
     "everyone": {VIEW},
-    "energy": {VIEW, MCP},
+    "energy": {VIEW, MCP, Permission.LOGS},
     "operator": {VIEW, LABEL, MCP, Permission.ACKNOWLEDGE},
     "analyst": {VIEW, LABEL, MCP},
-    "supervisor": {VIEW, LABEL, MCP, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT},
+    "supervisor": {VIEW, LABEL, MCP, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS},
 }
 EVERY = pytest.mark.parametrize("role", EXPECTED)
 
@@ -226,4 +226,4 @@ def test_a_decision_never_ends_a_hold(make, case_id, decision):  # noqa: F811
 def test_no_role_controls_equipment():
     """The plant data is read-only context. No right and no address exists that could change it."""
     assert not any(word in right for right in Permission for word in ("control", "pump", "valve", "setpoint", "command", "shed"))
-    assert set(ROLES[RoleId.ENERGY].may) == {VIEW, MCP}
+    assert set(ROLES[RoleId.ENERGY].may) == {VIEW, MCP, Permission.LOGS}

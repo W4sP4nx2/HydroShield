@@ -292,7 +292,8 @@ Before any use beyond one machine, add user accounts, HTTPS at the server and a 
 | What | Where |
 | --- | --- |
 | AI calls, failures, rejected answers, fallbacks, tokens, cost, median and 95th percentile response time | `GET /api/metrics` on port 8790, reset at restart |
-| One line per AI call, without the key or question | `tmp/demo-agents.log` |
+| One JSON line per step, AI call, change or refusal | `tmp/demo-agents.log` and `tmp/demo-server.log` |
+| The last 300 events of each service, with filters | **System overview**, for the supervisor and energy and control |
 | Every decision, handoff, card and alert | `tmp/agents/agents.sqlite3`, or Postgres |
 | Model release state and blockers | `GET /v1/vision/readiness` |
 | Accuracy limits for an approved camera site | `GET /v1/vision/target-metrics` |

@@ -41,5 +41,8 @@ class AgentPaths:
         return self.wsgi(environ, start_response)
 
 
+from hydroshield.events import install  # noqa: E402
+
+install()
 app = create_app()
 app.wsgi_app = ProxyFix(AgentPaths(app.wsgi_app), x_for=1, x_proto=1, x_host=0, x_prefix=0)

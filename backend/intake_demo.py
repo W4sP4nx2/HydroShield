@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from hydroshield.events import install
 from hydroshield.roles import Permission, tenant
 
 from .agents_proxy import agents_router, agents_url
@@ -31,6 +32,7 @@ from .intake_rehearsal import (
 )
 from .public_gauge import PublicGauge
 from .usgs_gauge import UsgsGauge
+from .event_routes import register as register_events
 from .health_routes import register as register_health
 from .role_routes import require, role_router
 from .routing_demo import routing_router
@@ -259,6 +261,7 @@ def create_app(
 
     register_health(app, dashboard_ready)
     app.include_router(role_router(tenant()))
+    register_events(app, tenant())
 
     @app.get("/", include_in_schema=False)
     @app.get("/HydroShield-product-demo.html", include_in_schema=False)
@@ -413,12 +416,14 @@ def main() -> None:
         help="Enable the bound MaSTr1325 worksheet from this local review directory",
     )
     args = parser.parse_args()
+    install()
     uvicorn.run(
         create_app(
             args.state, duplicate_review_dir=args.duplicate_review_dir,
             edge_api=args.edge_api,
         ),
         host="127.0.0.1", port=args.port, proxy_headers=False,
+        log_config=None, access_log=False,  # Our own filter and event list replace both.
     )
 
 

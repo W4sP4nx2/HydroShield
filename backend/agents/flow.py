@@ -24,12 +24,14 @@ from typing import Annotated, Any
 from uuid import uuid4
 
 from langgraph.config import get_config
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
 
+from hydroshield.events import EventLog
 from hydroshield.roles import Permission, RoleId, need
 
 from . import citations
@@ -218,7 +220,9 @@ class RunContext:
 
 
 class Flow:
-    def __init__(self, crew: Crew, store: RecordLog, knowledge: Knowledge, *, token_cap: int = TOKEN_CAP) -> None:
+    def __init__(self, crew: Crew, store: RecordLog, knowledge: Knowledge, *, token_cap: int = TOKEN_CAP,
+                 log: EventLog | None = None) -> None:
+        self.log = log or EventLog("agents", "demo")
         self.crew, self.store, self.knowledge, self.token_cap = crew, store, knowledge, token_cap
         self._saver = CheckpointStore(store)
         graph = StateGraph(RunState, context_schema=RunContext)
@@ -228,7 +232,7 @@ class Flow:
             graph.add_node(name, self._node(name, getattr(self, f"_{name}")), input_schema=reads,
                            destinations=tuple(WRITES))
         graph.add_edge(START, "plan")
-        self._cache = ToolCache()
+        self.cache = ToolCache()
         self._graph = graph.compile(checkpointer=self._saver)
 
     # ---- running ----------------------------------------------------------------------------------------------
@@ -261,7 +265,7 @@ class Flow:
             raise AlreadyDecided
         choice = checked(HumanChoice, choice)
         need(choice["role"], Permission(choice["decision"].lower()))  # LangGraph keeps a sent answer, so refuse it before sending.
-        self._run(Command(resume=choice), trace_id, RunContext(scope))
+        self._run(Command(resume=choice), trace_id, RunContext(scope, role=RoleId(choice["role"])))
         return self._saved(trace_id, scope).values["receipt"]
 
     def _saved(self, trace_id: str, scope: str) -> Any:
@@ -292,7 +296,18 @@ class Flow:
         """Time a step, check what it writes and add it to the trace."""
         def run(state: BaseModel, runtime: Runtime[RunContext]) -> Command:
             started = perf_counter()
-            update, goto, *more = work(state, runtime.context)
+            try:
+                update, goto, *more = work(state, runtime.context)
+            except GraphInterrupt:
+                self._record(name, "WAITING", started, runtime.context)
+                raise
+            except Exception as error:
+                self._record(name, "TIMED_OUT" if isinstance(error, StepTimeout) else "FAILED", started, runtime.context, level="ERROR")
+                raise
+            failure = more[0].get("failure") if more else None
+            outcome = more[0].get("outcome", "DONE") if more else "DONE"
+            self._record(name, outcome, started, runtime.context, level="INFO" if outcome == "DONE" else "WARNING",
+                         reason=failure and failure["category"], status=failure and failure["provider_status"])
             if not update.keys() <= WRITES[name]:
                 raise PermissionError(f"The {name} step may not write that field.")
             update = {field: _FIELDS[field].validate_python(value) for field, value in update.items()}
@@ -302,6 +317,10 @@ class Flow:
                     "received": list(type(state).model_fields), "hands_to": goto, **(more[0] if more else {})}
             return Command(update={**update, "steps": [checked(RunStep, step)]}, goto=goto)
         return run
+
+    def _record(self, name: str, outcome: str, started: float, context: RunContext, **fields: Any) -> None:
+        self.log.add(name, outcome, latency_ms=round((perf_counter() - started) * 1000), role=context.role, scope=context.scope,
+                     trace_id=get_config()["configurable"]["trace_id"], **fields)
 
     # ---- steps ------------------------------------------------------------------------------------------------
 
@@ -376,7 +395,7 @@ class Flow:
         return {**update, "core": core[0], "memory_use": [core[1]]}, ["triage"]
 
     def _memory(self, context: RunContext) -> CaseMemory:
-        return CaseMemory(self.store, self.knowledge, context.scope, self._cache)
+        return CaseMemory(self.store, self.knowledge, context.scope, self.cache)
 
     def _desk(self, packet: dict, context: RunContext, spent: int, effort: str) -> Desk:
         """What the tools may see: this case, and the tenant and role of the person who started the run."""

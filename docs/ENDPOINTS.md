@@ -27,6 +27,8 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Camera images (from Railway) | `POST /edge/v1/vision/analyze` | Nothing | Needs a registered image |
 | Agents | `GET /agents/api/state` | Nothing | 200 |
 | Agents | `GET /agents/api/metrics` | Nothing | 200 |
+| System overview | `GET /agents/api/overview` | Nothing | 200. Counts since the last restart, and agent runs today |
+| Event log | `GET /agents/api/events` and `GET /demo/events`, with `level`, `block` and `trace_id` filters | Supervisor, or Energy and control | 403 for other roles |
 | Action cards | `GET /agents/api/cards` | Nothing | 200 |
 | Action cards | `POST /agents/api/cards/ack` with `card_id` | Same site | Closes the card. The hold stays |
 | Record log | `GET /agents/api/exports/verify`, optionally with `rows` and `sha256` from an earlier check | Nothing | 200 |

@@ -136,5 +136,5 @@ window.HydroShieldRuns = (() => {
   }
 
   window.HydroShieldRoles.watch(() => { if (detail) render(detail); });
-  return {load};
+  return {load, open};
 })();

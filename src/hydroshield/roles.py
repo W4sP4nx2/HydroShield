@@ -38,6 +38,7 @@ class Permission(StrEnum):
     LABEL = "label_runs"
     EXPORT = "export_records"
     MCP = "use_mcp"
+    LOGS = "view_logs"
     RELEASE = "release_hold"
 
 
@@ -50,6 +51,7 @@ NAMES = {
     Permission.LABEL: "Label a run good or bad",
     Permission.EXPORT: "Download receipts and handoffs",
     Permission.MCP: "Use HydroShield from another AI app (MCP)",
+    Permission.LOGS: "See the event log",
     Permission.RELEASE: "Release a hold",
 }
 
@@ -98,12 +100,12 @@ _WORK = [Permission.VIEW, Permission.LABEL, Permission.MCP]
 ROLES: dict[RoleId, RoleCard] = {card.id: card for card in (
     RoleCard(id=RoleId.EVERYONE, name="Everyone", does="Looks around. Cannot change anything.", may=[Permission.VIEW]),
     RoleCard(id=RoleId.ENERGY, name="Energy and control", does="Reads the sensor-feed status and plant alarms. Controls nothing and cannot decide a water case.",
-             may=[Permission.VIEW, Permission.MCP]),
+             may=[Permission.VIEW, Permission.MCP, Permission.LOGS]),
     RoleCard(id=RoleId.OPERATOR, name="Operator", does="Acknowledges a case that meets the intake rule.",
              may=[*_WORK, Permission.ACKNOWLEDGE]),
     RoleCard(id=RoleId.ANALYST, name="Water-quality analyst", does="Compares the readings, the lab result and the satellite maps.", may=_WORK),
     RoleCard(id=RoleId.SUPERVISOR, name="Supervisor", does="Approves or rejects each step and each referral.",
-             may=[*_WORK, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT]),
+             may=[*_WORK, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS]),
 )}
 
 

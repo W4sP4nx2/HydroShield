@@ -239,6 +239,10 @@ def _plain(message: BaseMessage) -> dict:
     return {"role": message.type, "text": str(message.content)}
 
 
+class AgentStopped(ProviderError):
+    """Our own limits stopped an agent. No provider failed."""
+
+
 class ToolAgents:
     def __init__(self, router: Providers, observe: Callable[[dict], None]) -> None:
         self.router, self.observe = router, observe
@@ -272,7 +276,8 @@ class ToolAgents:
             # and are never saved.
             Context().run(work)
         except ProviderError as error:
-            self.observe({"agent": agent, "outcome": "provider_error", "code": error.code})
+            self.observe({"agent": agent, "outcome": "stopped" if isinstance(error, AgentStopped) else "provider_error",
+                          "code": error.code, "category": error.failure()["category"]})
             raise
         if desk.final is None:
             self.observe({"agent": agent, "outcome": "rejected_by_rules"})
@@ -284,7 +289,7 @@ class ToolAgents:
         """One AI call. Reading comes first, and the last call may only finish."""
         done = len(desk.replies)
         if done >= MODEL_CALLS[agent]:
-            raise ProviderError("The model used all its calls without an answer.", "BAD_ANSWER")
+            raise AgentStopped("The model used all its calls without an answer.", "BAD_ANSWER")
         if not desk.facts:
             tools = [tool for tool in tools if tool["name"] != final]
         elif done == MODEL_CALLS[agent] - 1:
@@ -292,11 +297,11 @@ class ToolAgents:
         system, *talk = [_plain(message) for message in messages]
         used = desk.budget.used + sum(item["tokens"] or 0 for item in desk.replies)
         if used and used + len(json.dumps([system, talk, tools])) // 4 + CALL_ROOM > desk.budget.cap:
-            raise ProviderError("The run reached its token limit.", "TOKEN_LIMIT")
+            raise AgentStopped("The run reached its token limit.", "TOKEN_LIMIT")
         if monotonic() > desk.budget.deadline:
-            raise ProviderError("The run took too long.", "TIMEOUT")
+            raise AgentStopped("The run took too long.", "TIMEOUT")
         reply, usage = self.router.turn(key, system=system["text"], messages=talk, tools=tools, max_tokens=600)
         desk.replies.append(clean_usage(usage))
         if not 1 <= len(reply["calls"]) <= TOOLS_AT_ONCE:
-            raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER")
+            raise AgentStopped("The model returned an incomplete answer.", "BAD_ANSWER")
         return AIMessage("", tool_calls=reply["calls"], additional_kwargs={"raw": reply["raw"]})

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import os
 import secrets
@@ -19,29 +18,32 @@ import httpx
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 
 from hydroshield.byok import OpenRouterByok
+from hydroshield.events import EventLog, install
 from hydroshield.roles import tenant
 
-from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, records, runs
-from .contracts import AGENTS, ContractError, SatelliteScene, checked
+from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, overview, records, runs
 from .access import current_role
+from .contracts import AGENTS, ContractError, SatelliteScene, checked
 from .crew import AgentInputError, Crew, evidence_agent
 from .flow import Flow, RunContext
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge
 from .openrouter import ProviderError
+from .overview import AiUse
 from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
 from .store import Item, open_store, owner
 
-LOG = logging.getLogger("hydroshield.agents")
+INTAKE = ("INTAKE-01", "INTAKE-02")
 COOKIE = "hydroshield_agents"
 KEY_HEADERS = ("X-AI-Key", "X-OpenRouter-Key")  # The second is the older name and still works.
 SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
 # Other sites may read and run reviews here, but never record a decision.
 CORS_PATHS = {f"/api/{name}" for name in (
     "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
-    "contracts", "hydro/status", "hydro/search", "hydro/chat")}
-POLLED = ("/api/alerts", "/api/cards", "/api/roles", "/api/role")  # Asked for often or before any work, so they never start a session.
+    "contracts", "overview", "hydro/status", "hydro/search", "hydro/chat")}
+# Asked for often or before any work, so they never start a session.
+POLLED = ("/api/alerts", "/api/cards", "/api/overview", "/api/events", "/api/roles", "/api/role")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -109,7 +111,7 @@ class Metrics:
         self._lock = Lock()
         self.counts: Counter[str] = Counter()
         self.latency: deque[int] = deque(maxlen=500)
-        self.tokens, self.cost = 0, 0.0
+        self.tokens, self.cost, self.ai = 0, 0.0, None
 
     def observe(self, event: dict) -> None:
         with self._lock:
@@ -118,7 +120,8 @@ class Metrics:
                 self.latency.append(event["latency_ms"])
             self.tokens += event.get("tokens") or 0
             self.cost += event.get("cost_usd") or 0
-        LOG.info(json.dumps({"event": "agent_call", **event}))
+        if event["outcome"] in ("rejected_by_rules", "stopped"):  # The provider answered, but the answer was not used.
+            self.ai.failed(event.get("category", "BAD_ANSWER"))
 
     def count(self, name: str) -> None:
         with self._lock:
@@ -146,7 +149,11 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     folder = Path(__file__).with_name("static")
     state_dir = Path(state_dir or os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents"))
     state_dir.mkdir(parents=True, exist_ok=True)
-    store, metrics, router = open_store(state_dir), Metrics(), Providers(transport)
+    owned_by = tenant()
+    log = app.config["HYDROSHIELD_EVENTS"] = EventLog("agents", owned_by)
+    store, metrics = open_store(state_dir), Metrics()
+    metrics.ai = AiUse(log)
+    router = Providers(transport, metrics.ai.called)
     sessions = Sessions(router.forget)
     byok = OpenRouterByok(transport)
     extra_hosts = tuple(
@@ -156,10 +163,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     scenes = satellite or SatelliteModel()
     # Exact addresses only. Empty, the default, keeps the service same-origin.
     cors_origins = {name.strip() for name in os.getenv("HYDROSHIELD_CORS_ORIGINS", "").split(",") if name.strip()}
-    owned_by = tenant()
     library = Knowledge(tenant=owned_by)
     crew = Crew(router, vision=vision, satellite=scenes, observe=metrics.observe)
-    flow = app.config["HYDROSHIELD_RUNS"] = Flow(crew, store, library)
+    flow = app.config["HYDROSHIELD_RUNS"] = Flow(crew, store, library, log=log)
 
     def cross_origin() -> str | None:
         origin = request.headers.get("Origin")
@@ -214,7 +220,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     @app.errorhandler(ContractError)
     def contract_error(error: ContractError) -> tuple[Response, int]:
         metrics.count("handoff.rejected")
-        LOG.error(json.dumps({"event": "handoff_rejected", "contract": error.contract}))
+        log.add("handoff", "REJECTED", level="ERROR", reason=error.contract)
         return jsonify(error=str(error), contract=error.contract), 500
 
     @app.errorhandler(ProviderError)
@@ -285,7 +291,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             **router.describe(key()), providers=router.options(),
             agents=[{"id": name, "name": title, "role": role, "uses_ai": ai}
                     for name, (title, role, ai) in AGENTS.items()],
-            cases=[evidence_agent(case_id) for case_id in ("INTAKE-01", "INTAKE-02")],
+            cases=[evidence_agent(case_id) for case_id in INTAKE],
             satellite=scenes.status(), camera_model_host=crew.camera_host, exports=not header_mode,
         )
 
@@ -341,7 +347,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     watch = alerts.Alerts(state_dir, store)
     alerts.register(app, crew, scenes, watch, scope)
     access.register(app, owned_by, metrics.count)
-    cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
+    waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
+    overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope,
+                      lambda: sum(evidence_agent(name)["state"] == "HELD" for name in INTAKE) + len(scenes.config["scenes"]), waiting)
     records.register(app, store, flow, scope, owned_by, header_mode, metrics.count)
     runs.register(app, store, scope, run_review, metrics.count)
     a2a.register(app, crew, key, spend, run_review)
@@ -351,14 +359,21 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    install()
     from gunicorn.app.base import BaseApplication
+    from gunicorn.glogging import Logger
+
+    class OneLog(Logger):
+        """Gunicorn writes through our filter too, instead of its own output."""
+
+        def setup(self, cfg) -> None:
+            self.error_log.propagate = True
+            self.error_log.setLevel(logging.INFO)
 
     class Server(BaseApplication):
         def load_config(self) -> None:
             # One worker keeps session keys in a single process.
-            options = {"bind": os.getenv("HYDROSHIELD_AGENT_BIND", "127.0.0.1:8790"), "workers": 1,
+            options = {"bind": os.getenv("HYDROSHIELD_AGENT_BIND", "127.0.0.1:8790"), "workers": 1, "logger_class": OneLog,
                        "threads": 8, "timeout": 90, "control_socket_disable": True,
                        "worker_tmp_dir": os.getenv("HYDROSHIELD_WORKER_TMP")}
             for name, value in options.items():

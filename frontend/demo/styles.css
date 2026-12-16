@@ -1962,3 +1962,35 @@ summary:focus-visible {
 .headline-metrics {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
+
+.system-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+}
+
+.system-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 16px;
+}
+
+.system-status b::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.system-status.down b::before {
+  border-radius: 1px;
+  background: #ffb454;
+}
+
+.system-down {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}

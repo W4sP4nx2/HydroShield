@@ -175,11 +175,11 @@ def test_scenario_search_is_cached_and_bounded(tmp_path, monkeypatch):
     cache = ToolCache(items=2, seconds=60)
     for number in range(5):
         assert cache.remember("n", str(number), lambda number=number: {"value": number}) == {"value": number}
-    assert len(cache._kept) == 2
+    assert len(cache.kept) == 2
     cache.remember("n", "odd", lambda: "x", keep=lambda value: False)
     assert cache.get([(("n",), "odd")]) == {}
     cache.clear([("n",)])
-    assert len(cache._kept) == 0
+    assert len(cache.kept) == 0
 
 
 def test_a_second_tenant_sees_nothing_from_the_first(tmp_path):
