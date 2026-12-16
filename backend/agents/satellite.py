@@ -15,8 +15,11 @@ from time import perf_counter
 
 import numpy as np
 
+from .earth_engine import EarthEngine, EarthEngineError
+
 CONFIG = Path(__file__).resolve().parents[2] / "configs/satellite_model.json"
 SCENE_DATE = "22 May 2019"
+SAVED_COPY = "Saved copy from Sen1Floods11"
 WATER = np.array([64, 196, 255], dtype="uint8")
 
 
@@ -47,7 +50,7 @@ def _overlap(first: np.ndarray, second: np.ndarray, valid: np.ndarray) -> float:
 class SatelliteModel:
     """Load one pinned model from Hugging Face or the local folder, and check its SHA-256."""
 
-    def __init__(self, folder: Path | None = None, config: Path = CONFIG) -> None:
+    def __init__(self, folder: Path | None = None, config: Path = CONFIG, earth: EarthEngine | None = None) -> None:
         self.config = json.loads(config.read_text(encoding="utf-8"))
         # The pin names a personal account, so it lives in a local file that Git ignores.
         pin = config.with_name(f"{config.stem}.pin.json")
@@ -56,9 +59,10 @@ class SatelliteModel:
         default = Path(os.getenv("HYDROSHIELD_DATA_DIR") or Path.home() / "Desktop/HydroShield-data")
         self.folder = folder or Path(
             os.getenv("HYDROSHIELD_SATELLITE_MODEL_DIR") or default / "models/segformer-b0-sen1-optical-onnx-v1")
+        self.earth = earth or EarthEngine(Path(os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents")) / "earth-engine")
         self.source: str | None = None
         self._session = None
-        self._results: dict[str, dict] = {}
+        self._results: dict[tuple[str, str], dict] = {}
         self._lock = Lock()
 
     def scenes(self) -> list[str]:
@@ -112,29 +116,44 @@ class SatelliteModel:
             status, reason = "UNAVAILABLE", str(error)
         return {"name": self.config["name"], "status": status, "reason": reason, "source": self.source,
                 "sha256": self.config["sha256"], "held_out_water_iou": self.config["held_out_water_iou"],
-                "index_water_iou": self.config["index_water_iou"], "scenes": self.scenes()}
+                "index_water_iou": self.config["index_water_iou"], "scenes": self.scenes(),
+                "image_source": "Google Earth Engine" if self.earth.enabled else SAVED_COPY}
 
     def analyze(self, scene_id: str) -> dict:
         """Run the model on one approved example scene and compare it with the water index."""
         if scene_id not in self.config["scenes"]:
             raise ValueError("Unknown scene.")
+        live, notice = None, ""
+        if self.earth.enabled:
+            try:
+                live = self.earth.fetch(scene_id)
+            except EarthEngineError as error:
+                notice = f"{error} This is the saved copy instead."
+        version = live["provenance"]["pixel_sha256"] if live else SAVED_COPY
         with self._lock:
-            if scene_id not in self._results:
-                self._results[scene_id] = self._run(scene_id)
-            return self._results[scene_id]
+            if (scene_id, version) not in self._results:
+                self._results[scene_id, version] = self._run(scene_id, live)
+            return {**self._results[scene_id, version], "source_notice": notice}
 
-    def _run(self, scene_id: str) -> dict:
+    def _run(self, scene_id: str, live: dict | None) -> dict:
         path = self.folder / "scenes" / f"{scene_id}.npz"
         self._read(path, self.config["scenes"][scene_id])
         session = self._load()
         with np.load(path, allow_pickle=False) as data:
             scene = {name: data[name] for name in data.files}
+        evidence, provenance = self.config["scenes"][scene_id], {"source": SAVED_COPY}
+        clear = np.ones(scene["label"].shape, bool)
+        if live:
+            scene.update({name: live[name] for name in ("rgb", "green", "swir")})
+            clear, provenance = live["clear"], live["provenance"]
+            evidence = sha256(json.dumps(
+                {name: value for name, value in provenance.items() if name != "fetched_at_utc"}, sort_keys=True).encode()).hexdigest()
         rgb = scene["rgb"].astype("float32") / 3000
         started = perf_counter()
         logits = session.run(None, {"rgb": rgb[None]})[0][0]
         elapsed = round((perf_counter() - started) * 1000)
         model, index = logits[1] >= logits[0], scene["green"] > scene["swir"]
-        valid, expert = scene["label"] != 255, scene["label"] == 1
+        valid, expert = (scene["label"] != 255) & clear, scene["label"] == 1
         base = (np.clip(rgb * 1.6, 0, 1).transpose(1, 2, 0) * 255).astype("uint8")
 
         def view(mask: np.ndarray | None) -> str:
@@ -146,7 +165,8 @@ class SatelliteModel:
         return {
             "scene_id": scene_id, "title": str(scene["title"]), "observed": SCENE_DATE, "latency_ms": elapsed,
             "model_water": _share(model, valid), "index_water": _share(index, valid),
-            "agreement": _overlap(model, index, valid), "evidence_sha256": self.config["scenes"][scene_id],
+            "agreement": _overlap(model, index, valid), "evidence_sha256": evidence,
+            "provenance": provenance,
             # Expert labels are for the viewer. They are never given to the AI as evidence.
             "reference": {"model_iou": _overlap(model, expert, valid), "index_iou": _overlap(index, expert, valid)},
             "images": [
@@ -169,6 +189,12 @@ class SatelliteModel:
                    f"and the index scored {percent(self.config['index_water_iou'])}. The model is research only."),
             "C1": "No approved satellite model exists, so this scene stays on hold for an analyst.",
         }
+        source = result["provenance"]
+        if images := source.get("images"):
+            facts["S1"] = (f"Image from {source['source']}, {source['level']}, taken {images[0]['taken_at_utc'][:10]}. "
+                           f"{percent(source['clear_share'])} of it is free of cloud.")
+        else:
+            facts["S1"] = f"{source['source']}, taken {SCENE_DATE}. {result['source_notice']}".strip()
         return {
             "case_id": scene_id, "state": "HELD", "facts": facts, "default_action": "SEND_TO_SATELLITE_ANALYST",
             "allowed_actions": ["SEND_TO_SATELLITE_ANALYST", "REQUEST_MORE_EVIDENCE"],

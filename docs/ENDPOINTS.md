@@ -35,7 +35,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Hydro RAG | `GET /agents/api/hydro/status` | Nothing | 200 |
 | Hydro RAG | `POST /agents/api/hydro/search` | Nothing | 200 |
 | Hydro RAG | `POST /agents/api/hydro/chat` | Key for AI, scenario text without | 200 |
-| Satellite | `POST /agents/api/satellite` | Nothing | 200 |
+| Satellite | `POST /agents/api/satellite` (`provenance` names the image source) | Nothing | 200 |
 | Alerts | `GET /agents/api/alerts` | Nothing | 200 |
 | Webhook | `POST /agents/api/hooks/huggingface` | `X-Webhook-Secret` | 503, off until `HF_WEBHOOK_SECRET` is set |
 

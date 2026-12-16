@@ -17,7 +17,7 @@ Open **Overview**. It lists two intake cases. The **Alerts** panel below them sh
 
 1. Open **Technical settings**.
 2. Choose INTAKE-01 or INTAKE-02 and select **Run agents**.
-3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label.
+3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
 4. Enter a name and select **Approve step** or **Reject**.
 
 ## 4. Turn on the AI

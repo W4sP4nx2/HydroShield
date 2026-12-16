@@ -1,0 +1,11 @@
+{
+  "collection": "COPERNICUS/S2_HARMONIZED",
+  "cloud_collection": "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED",
+  "clear_threshold": 0.6,
+  "scenes": {
+    "SAT-01": {"date": "2019-05-22", "west": -95.02307210193568, "north": 38.49676251177162},
+    "SAT-02": {"date": "2019-05-22", "west": -94.88509087429493, "north": 39.278656135069255}
+  },
+  "pixel_degrees": 8.983152841195857e-05,
+  "pixels": 512
+}

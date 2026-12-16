@@ -1480,6 +1480,10 @@ figure.map-panel {
   padding-top: 16px;
 }
 
+.source-line {
+  overflow-wrap: anywhere;
+}
+
 .satellite-maps {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(150px,1fr));

@@ -20,7 +20,7 @@ find backend src/hydroshield \( -name '*.py' -o -path 'backend/agents/static/*' 
   | while IFS= read -r -d '' file; do mkdir -p "$OUT/$(dirname "$file")"; cp "$file" "$OUT/$file"; done
 cp "$PAGE" frontend/demo/intake-rehearsal.html frontend/demo/intake-rehearsal.js frontend/demo/styles.css "$OUT/frontend/demo/"
 cp outputs/HydroShield-public-study-v5.json "$OUT/outputs/"
-cp configs/water_workflow_pilot.synthetic*.json configs/satellite_model.json "$OUT/configs/"
+cp configs/water_workflow_pilot.synthetic*.json configs/satellite_model.json configs/earth_engine.json "$OUT/configs/"
 
 # The satellite model goes in the agents function only. No route returns these files.
 MODEL="${HYDROSHIELD_DATA_DIR:-$HOME/Desktop/HydroShield-data}/models/segformer-b0-sen1-optical-onnx-v1"

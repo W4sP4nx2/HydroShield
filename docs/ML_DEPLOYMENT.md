@@ -139,6 +139,25 @@ On the dashboard, open **Technical settings**, choose SAT-01 or SAT-02 and selec
 
 To publish the model, sign in once with `.venv/bin/hf auth login`, then run `.venv/bin/python scripts/publish_model.py --upload`. The repository is private by default. With `--public`, anyone can read the page, but the owner approves each download. The script then pins the uploaded version in `configs/satellite_model.pin.json`. Git ignores that file because it names a personal account. NVIDIA's license limits the model to noncommercial use. [Decision record](ADR-020-RESEARCH-MODEL-REGISTRY.md)
 
+### Satellite images from Google Earth Engine
+
+This is optional and off by default. When it is on, SAT-01 and SAT-02 are fetched from Earth Engine on the same pixel grid as the saved copies. The model, the water index and the hold stay the same.
+
+1. Register a Google Cloud project on the [Earth Engine registration page](https://console.cloud.google.com/earth-engine). Choose noncommercial use only if your work qualifies under Google's questions. Commercial work needs a paid plan. The free Community tier has 150 compute hours a month and needs no billing account.
+2. Install the client: `uv pip install --python .venv/bin/python 'earthengine-api>=1.7.57,<2'`.
+3. Run `bash scripts/earth_engine.sh`. It asks for the project ID, opens Google's sign-in in your browser and tests both scenes. It requests read-only Earth Engine access, not Google Drive.
+4. Restart the demo. `bash scripts/earth_engine.sh --off` goes back to the saved images.
+
+| Choice | Reason |
+| --- | --- |
+| Level-1C (`COPERNICUS/S2_HARMONIZED`) feeds the model | The model was trained on Level-1C. Surface reflectance has different values, so the check script reports it only for comparison |
+| Cloud Score+ at 0.6 removes cloudy pixels from the figures | Images with less than half of their area clear are refused |
+| Each result records the collection, image IDs, times, tile cloud, clear share and pixel hash | The image can be traced and fetched again |
+| Images are kept in `tmp/agents/earth-engine` | Repeated views spend no quota. A failed request waits five minutes before the next try |
+| If Earth Engine fails, the saved copy is shown with the reason | A saved image is never labelled as live |
+
+The project ID stays in `configs/earth_engine.pin.json`, which Git ignores. Google's client keeps the sign-in outside the project folder. The Vercel site does not use Earth Engine.
+
 ### Hydro, the chat assistant
 
 The **Hydro** bubble on the dashboard answers only from the [water scenarios](SCENARIOS.md): the demo policies, the water-quality readings and the cases. They are stored in Qdrant, and each answer shows the scenario it came from. Questions about the model, the deployment or anything else get "That isn't in HydroShield's scenarios." The water data is synthetic, and these are not approved utility procedures. Model facts are in [model results](MODEL_RESULTS.md).

@@ -282,7 +282,7 @@ class Crew:
         ai = result["mode"] == "AI_ASSISTED"
         if result["case_id"].startswith("SAT-"):
             steps = [("satellite", "DONE", "SegFormer + LoRA and the MNDWI water index. Research only",
-                      "One public satellite image", facts["C1"])]
+                      facts["S1"], facts["C1"])]
         else:
             steps = [("evidence", "DONE", "Fixed intake rule, no AI", "Readings, sensor health and lab result", facts["C1"]),
                      ("vision", "DONE", "Status of the camera model on the FastAPI service. No image is read",

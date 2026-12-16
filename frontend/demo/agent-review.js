@@ -76,9 +76,18 @@ window.HydroShieldAgentReview = (() => {
     }
   }
 
+  function describeSource(scene) {
+    const source = scene.provenance;
+    if (!source.images) return [`Image source: ${source.source}.`, scene.source_notice].filter(Boolean).join(' ');
+    const images = source.images.map((image) =>
+      `${image.id}, taken ${image.taken_at_utc.slice(0, 16).replace('T', ' ')} UTC, ${image.tile_cloud_percent}% cloud across the full tile`);
+    return `Image source: ${source.source}, ${source.level}. ${images.join('; ')}. ${(100 * source.clear_share).toFixed(1)}% of this view is free of cloud, and only that part is compared.`;
+  }
+
   function showMaps(scene, testResult) {
     const percent = (value) => `${(100 * value).toFixed(1)}%`;
-    byId('satellite-summary').textContent = `Public Sentinel-2 image, USA, ${scene.observed}. This scene shows ${scene.title}. Blue marks water. Compared with the expert label, the trained model overlaps ${percent(scene.reference.model_iou)} and the water index ${percent(scene.reference.index_iou)}. ${testResult} Model loaded from ${scene.model_source}, ${scene.latency_ms} ms. Contains modified Copernicus Sentinel data 2019, from Sen1Floods11.`;
+    byId('satellite-summary').textContent = `Public Sentinel-2 image, USA, ${scene.observed}. This scene shows ${scene.title}. Blue marks water. Compared with the expert label, the trained model overlaps ${percent(scene.reference.model_iou)} and the water index ${percent(scene.reference.index_iou)}. ${testResult} Model loaded from ${scene.model_source}, ${scene.latency_ms} ms. Contains modified Copernicus Sentinel data 2019. Expert label from Sen1Floods11.`;
+    byId('satellite-source').textContent = describeSource(scene);
     byId('satellite-maps').replaceChildren(...scene.images.map((image) => {
       const figure = document.createElement('figure');
       const caption = Object.assign(document.createElement('figcaption'), {textContent: image.label});
