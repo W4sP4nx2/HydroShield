@@ -31,6 +31,9 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Action cards | `POST /agents/api/cards/ack` with `card_id` | Same site | Closes the card. The hold stays |
 | Record log | `GET /agents/api/exports/verify`, optionally with `rows` and `sha256` from an earlier check | Nothing | 200 |
 | Record log | `GET /agents/api/exports/receipts` and `handoffs`, with `format=csv` or `json`, `from` and `to` dates | Export token on a hosted site | 403 there until a token is set |
+| Run history | `GET /agents/api/runs` and `/agents/api/runs/{trace_id}` (plan, steps, sources, tokens) | Nothing | After the next update |
+| Run history | `POST /agents/api/runs/{trace_id}/resume` with `question` (continue a stopped run, or open one for a decision) | A run from this session | After the next update |
+| Run history | `POST /agents/api/runs/{trace_id}/label` with `label`, `reason` and `note` | A run from this session | After the next update |
 | Typed messages | `GET /agents/api/contracts` and `/agents/api/contracts/{name}` (JSON Schema for each card and handoff) | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |
@@ -78,6 +81,9 @@ Every agent card and handoff is a strict Pydantic model in `backend/agents/contr
 | `alert-feed`, `action-card`, `card-feed` | Alerts, Challenger | A person |
 | `card-seen` | A person | The notification bell |
 | `handoff`, `store-check` | Review coordinator, record log | The named role, a person |
+| `case-plan`, `run-trace` | Review coordinator | The other agents, a person |
+| `lookup-request`, `agent-note` | Triage | Memory |
+| `human-choice`, `run-label` | A person | Review coordinator, run history |
 | `hydro-question`, `hydro-answer` | A person, Hydro | Hydro, a person |
 
 Two incoming messages ignore unknown fields on purpose: the model service's status report and Hugging Face webhooks. Other software writes them and can add fields at any time, so refusing extras would report a working service as down or drop a real alert. Only the named fields are read, and those are checked strictly.
@@ -104,6 +110,10 @@ Base address: `https://hydroshield-production.up.railway.app`. It runs the FastA
 | A2A | `GET /.well-known/agent-card.json` | Same machine only | 404 from outside |
 
 The Railway search index is empty. The Hydro chat uses its own index on Vercel, with the [water scenarios](SCENARIOS.md).
+
+## MCP server, on your computer only
+
+`bash scripts/run_mcp.sh` serves an AI app over stdio. Add `--http` for `http://127.0.0.1:8791/mcp`. It has nine tools and none can approve, reject or clear a hold. It is not on the public site. See [setup and tools](MCP_AGENTS.md).
 
 ## How the Railway paths line up
 

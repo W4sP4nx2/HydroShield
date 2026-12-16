@@ -11,15 +11,17 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, NamedTuple, Protocol
+from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
 from .contracts import ActionCard, Alert, CardSeen, HandoffRecord, Receipt, checked
+from .run_contracts import AgentNote, CasePlan, RunLabel, RunRecord
 
 LOG = logging.getLogger("hydroshield.agents")
 KINDS: dict[str, type[BaseModel]] = {
-    "receipt": Receipt, "handoff": HandoffRecord, "card": ActionCard, "alert": Alert, "acknowledgement": CardSeen}
+    "receipt": Receipt, "handoff": HandoffRecord, "card": ActionCard, "alert": Alert, "acknowledgement": CardSeen,
+    "plan": CasePlan, "run": RunRecord, "note": AgentNote, "label": RunLabel}
 START = "0" * 64  # The first row has no row before it.
 LOCAL_DATABASES = {"localhost", "127.0.0.1", "::1"}
 COLUMNS = "seq, kind, item_key, recorded_at_utc, scope, body, previous_sha256, row_sha256"
@@ -61,16 +63,7 @@ def row_hash(*values: object) -> str:
     return hashlib.sha256(json.dumps(values, separators=(",", ":")).encode()).hexdigest()
 
 
-class RecordStore(Protocol):
-    name: str
-
-    def append(self, scope: str, *items: Item) -> int: ...
-    def rows(self, kind: str | None = None, scope: str | None = None, start: str | None = None,
-             end: str | None = None) -> list[Row]: ...
-    def count(self) -> int: ...
-
-
-class _Log:
+class RecordLog:
     """The same statements run on both databases. Only connecting and locking differ."""
 
     name, mark, errors = "", "?", ()
@@ -94,6 +87,13 @@ class _Log:
         finally:
             if db is not None:
                 db.close()  # Closing without a commit undoes a half-finished change.
+
+    @contextmanager
+    def change(self) -> Iterator[Any]:
+        """Run statements on other tables in the same database, in one change."""
+        with self._connection() as db:
+            self._lock(db)
+            yield lambda statement, values=(): self._run(db, statement, values)
 
     def _run(self, db: Any, statement: str, values: tuple = ()) -> Any:
         return db.execute(statement.replace("?", self.mark), values)
@@ -133,7 +133,7 @@ class _Log:
             return self._run(db, "SELECT COUNT(*) FROM agent_records").fetchone()[0]
 
 
-class SqliteStore(_Log):
+class SqliteStore(RecordLog):
     name, errors = "SQLite", (sqlite3.Error, OSError)
 
     def __init__(self, path: Path) -> None:
@@ -151,7 +151,7 @@ class SqliteStore(_Log):
         db.execute("BEGIN IMMEDIATE")
 
 
-class PostgresStore(_Log):
+class PostgresStore(RecordLog):
     name, mark = "Postgres", "%s"
 
     def __init__(self, url: str) -> None:
@@ -178,16 +178,16 @@ class PostgresStore(_Log):
         db.execute("SELECT pg_advisory_xact_lock(hashtext('agent_records'))")
 
 
-def open_store(state_dir: Path) -> RecordStore:
+def open_store(state_dir: Path) -> RecordLog:
     """Postgres when DATABASE_URL is set. A failed database stops the start: records never split over two places."""
     url = os.getenv("DATABASE_URL")
-    store: RecordStore = PostgresStore(url) if url else SqliteStore(state_dir / "agents.sqlite3")
+    store: RecordLog = PostgresStore(url) if url else SqliteStore(state_dir / "agents.sqlite3")
     if not url:
         _import_old_receipts(store, state_dir / "decisions.jsonl")
     return store
 
 
-def _import_old_receipts(store: RecordStore, ledger: Path) -> None:
+def _import_old_receipts(store: RecordLog, ledger: Path) -> None:
     """Copy receipts from the earlier text file once. The file itself is left as it is."""
     if not ledger.is_file() or store.count():
         return
@@ -201,7 +201,7 @@ def _import_old_receipts(store: RecordStore, ledger: Path) -> None:
     LOG.info(json.dumps({"event": "old_receipts_imported", "rows": store.append("local", *items), "skipped": skipped}))
 
 
-def verify(store: RecordStore, saved_rows: int | None = None, saved_sha256: str | None = None) -> dict:
+def verify(store: RecordLog, saved_rows: int | None = None, saved_sha256: str | None = None) -> dict:
     """Recompute the chain. Compare with a saved row count and hash to notice rows removed from the end."""
     rows, previous, broken, checkpoint = store.rows(), START, None, None
     for number, row in enumerate(rows, 1):

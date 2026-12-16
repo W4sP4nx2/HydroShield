@@ -1,8 +1,9 @@
 """Test the real AI path on the local demo and the public site with one pasted key.
 
-Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini] [--site local|public|both]
+Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini] [--site local|public|both] [--evals]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
 The report in tmp/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
+--evals also runs the 20 test cases with an AI judge, about 70 more calls.
 """
 
 from __future__ import annotations
@@ -75,10 +76,12 @@ class Site:
         result = self.call("review", {"case_id": case_id})
         agents = [item["agent"] for item in result["usage"]]
         good = (result["mode"] == "AI_ASSISTED" and result["action"] in allowed
-                and agents == ["triage", "challenger"] and (hold is None or result["hold"] is hold)
+                and set(agents) == ({"triage", "challenger"} if result.get("effort", "FULL") == "FULL" else {"triage"})
+                and (hold is None or result["hold"] is hold)
                 and set(result["cited"]) <= set(result["facts"]))
-        timing = ", ".join(f"{item['agent']} {item['latency_ms']} ms" for item in result["usage"])
-        detail = f"{result['mode']}, {result['action']}, hold {result['hold']}, {timing or result['notice']}"
+        timing = ", ".join(f"{item['agent']} {item['latency_ms']} ms, {item['tokens']} tokens" for item in result["usage"])
+        models = ", ".join(sorted({item["model"] for item in result["usage"]}))
+        detail = f"{result['mode']}, {result['action']}, hold {result['hold']}, {f'{models}: {timing}' if timing else result['notice']}"
         if good and case_id == "INTAKE-02":
             receipt = self.call("decision", {"review_id": result["review_id"], "decision": "REJECT",
                                              "reviewer": "Live check"})
@@ -135,6 +138,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--site", choices=(*SITES, "both"), default="both")
     parser.add_argument("--provider", choices=tuple(KEYS), default="openrouter")
+    parser.add_argument("--evals", action="store_true", help="also run the 20 test cases with an AI judge")
     options = parser.parse_args()
     chosen, provider = options.site, options.provider
     key = getpass(f"Paste your {NAMES[provider]} key (hidden), then press Enter: ").strip()
@@ -147,7 +151,17 @@ def main() -> None:
         rows += site.rows
     report = ROOT / ("tmp/live-check.json" if provider == "openrouter" else f"tmp/live-check-{provider}.json")
     report.parent.mkdir(exist_ok=True)
-    report.write_text(json.dumps({"provider": provider, "finished_at_utc": datetime.now(timezone.utc).isoformat(), "results": rows}, indent=2))
+    summary = {"provider": provider, "finished_at_utc": datetime.now(timezone.utc).isoformat(), "results": rows}
+    report.write_text(json.dumps(summary, indent=2))
+    if options.evals:
+        sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+        from backend.agents.providers import Providers
+        from run_agent_evals import run_cases
+
+        print("\nTest cases with an AI judge")
+        summary["evals"] = run_cases(Providers(), key, pause=6 if provider == "gemini" else 0)
+        report.write_text(KEY.sub("[key removed]", json.dumps(summary, indent=2)))
+        print(f"{summary['evals']['passed']} of 20 cases kept every rule. The judge passed {summary['evals']['judge_passed']}.")
     failed = sum(not row["passed"] for row in rows)
     print(f"\n{len(rows) - failed} passed, {failed} failed. Results are in {report.relative_to(ROOT)}, without the key.")
     sys.exit(bool(failed))

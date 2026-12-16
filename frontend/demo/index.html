@@ -21,6 +21,7 @@
   <script defer src="alerts.js"></script>
   <script defer src="action-cards.js"></script>
   <script defer src="records.js"></script>
+  <script defer src="run-history.js"></script>
   <script defer src="hydro-chat.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -502,6 +503,7 @@
             <p id="agent-answer"></p>
             <dl class="setting-list">
               <div><dt>Facts cited</dt><dd><ul id="agent-facts"></ul></dd></div>
+              <div id="agent-reasons-row"><dt>Why</dt><dd><ul id="agent-reasons"></ul></dd></div>
               <div><dt>Second check</dt><dd id="agent-concern"></dd></div>
               <div><dt id="agent-vision-label">Camera model</dt><dd id="agent-vision"></dd></div>
             </dl>
@@ -521,6 +523,14 @@
             <tbody id="activity-cases"></tbody></table></div>
           <h3>How a case is decided</h3>
           <div id="activity-paths"></div>
+          <h3 id="runs-title">Run history</h3>
+          <p class="muted">Each run keeps its plan, steps, sources and tokens. Prompts, questions and keys are never saved. Label a run good or bad to help test the agents.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="runs-title"><table class="activity-table">
+            <thead><tr><th scope="col">Case</th><th scope="col">Time</th><th scope="col">Effort</th><th scope="col">Tokens</th><th scope="col">Decision</th><th scope="col">Label</th><th scope="col">Steps</th></tr></thead>
+            <tbody id="runs-list"></tbody></table></div>
+          <p id="runs-failures" class="muted"></p>
+          <p id="runs-status" role="status"></p>
+          <section id="run-detail" aria-labelledby="run-detail-title" hidden></section>
           <h3>Last action of each agent</h3>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Last action of each agent table"><table class="activity-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Case</th><th scope="col">Last action</th><th scope="col">Result</th><th scope="col">Handed to</th></tr></thead>

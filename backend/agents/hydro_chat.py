@@ -8,6 +8,7 @@ from collections.abc import Callable
 from flask import Flask, Response, jsonify
 from pydantic import ValidationError
 
+from .citations import grounded
 from .contracts import HydroAnswer, HydroDraft, HydroQuestion, HydroUsage, checked, clean_usage, read
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge, KnowledgeUnavailable, words
@@ -38,8 +39,6 @@ ROLE_QUESTIONS = {
     "Buyer": ["What can a buyer evaluate?", "What are the water policies?", "What does each role do?"],
 }
 LABEL = "Demo scenario, not an approved utility procedure"
-VERDICT = re.compile(r"\b(un)?safe(ly)?\b|\b(potable|drinkable|harmless|harmful|toxic)\b|\b(can|may|could) (be )?(drink|drunk|consume)", re.I)
-NUMBER = re.compile(r"\d+(?:[.:,]\d+)*")
 TEXT = {
     "INTRO": ("I'm Hydro. I answer only from HydroShield's water scenarios: the demo policies, the water-quality readings and "
               "the cases INTAKE-01, INTAKE-02, FLD-01, SAT-01 and SAT-02. I also cover alerts, pump energy and what each role does. The water data is synthetic. "
@@ -73,11 +72,7 @@ def _question(data: dict) -> tuple[str, list[dict]]:
 
 def _supported(answer: str, cited: list[dict]) -> bool:
     """Every case name and number must be in the cited scenarios, with no verdict on water safety."""
-    evidence = " ".join(f"{item['heading']} {item['text']}" for item in cited)
-    cases = set(re.findall(r"\b[A-Z]{2,}-\d+\b", answer.upper()))
-    plain = re.sub(r"\b[A-Za-z]{2,}-\d+\b", " ", answer)
-    return (not VERDICT.search(answer) and cases <= set(re.findall(r"\b[A-Z]{2,}-\d+\b", evidence))
-            and set(NUMBER.findall(plain)) <= set(NUMBER.findall(evidence)))
+    return grounded(answer, " ".join(f"{item['heading']} {item['text']}" for item in cited))
 
 
 def _ask(router: Providers, key: str, message: str, history: list[dict], passages: list[dict]) -> dict:

@@ -20,9 +20,10 @@ from flask import Flask, Response, g, jsonify, request, send_from_directory
 
 from hydroshield.byok import OpenRouterByok
 
-from . import a2a, alerts, cards, health, hydro_chat, image_check, live_tests, records
+from . import a2a, alerts, cards, health, hydro_chat, image_check, live_tests, records, runs
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
 from .crew import AgentInputError, Crew, evidence_agent
+from .flow import Flow, RunContext
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge
 from .openrouter import ProviderError
@@ -153,7 +154,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     scenes = satellite or SatelliteModel()
     # Exact addresses only. Empty, the default, keeps the service same-origin.
     cors_origins = {name.strip() for name in os.getenv("HYDROSHIELD_CORS_ORIGINS", "").split(",") if name.strip()}
+    library = Knowledge()
     crew = Crew(router, vision=vision, satellite=scenes, observe=metrics.observe)
+    flow = Flow(crew, store, library)
 
     def cross_origin() -> str | None:
         origin = request.headers.get("Origin")
@@ -243,10 +246,12 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
                 raise RequestError(429, "Limit of 30 AI requests an hour reached.")
             calls.append(now)
 
-    def run_review(case_id: str, question: str) -> dict:
+    def run_review(case_id: str, question: str, trace_id: str | None = None) -> dict:
+        """Start a run, or continue one from its last finished step."""
         if key():
             spend()
-        result = crew.review(case_id, question, key())
+        context = RunContext(scope(), key(), question)
+        result = flow.resume(trace_id, context) if trace_id else flow.start(case_id, context)
         metrics.count(f"review.{result['mode']}")
         reviews = g.session["reviews"]
         with g.session["lock"]:
@@ -333,9 +338,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     watch = alerts.Alerts(state_dir, store)
     alerts.register(app, crew, scenes, watch, scope)
     cards.register(app, watch, scenes, store, scope, metrics.count)
-    records.register(app, store, scope, header_mode, metrics.count)
+    records.register(app, store, flow, scope, header_mode, metrics.count)
+    runs.register(app, store, scope, run_review, metrics.count)
     a2a.register(app, crew, key, spend, run_review)
-    library = Knowledge()
     hydro_chat.register(app, router, key, spend, metrics.count, library)
     health.register(app, crew, scenes, library, store)
     return app

@@ -15,6 +15,7 @@ from fastapi import Path as PathParameter
 
 AGENT_COOKIE = "hydroshield_agents"
 MAX_BODY = 8192
+TraceId = Annotated[str, PathParameter(pattern=r"^[0-9a-f]{32}$")]
 Agent = Literal["evidence", "vision", "satellite", "triage", "challenger", "review"]
 
 
@@ -55,7 +56,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/{name}")
@@ -69,6 +70,14 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
     @router.get("/api/exports/{name}")
     async def export(name: Literal["receipts", "handoffs", "verify"], request: Request) -> Response:
         return await forward(request, f"/api/exports/{name}")
+
+    @router.get("/api/runs/{trace_id}")
+    async def run(trace_id: TraceId, request: Request) -> Response:
+        return await forward(request, f"/api/runs/{trace_id}")
+
+    @router.post("/api/runs/{trace_id}/{name}")
+    async def run_change(trace_id: TraceId, name: Literal["resume", "label"], request: Request) -> Response:
+        return await forward(request, f"/api/runs/{trace_id}/{name}")
 
     @router.post("/api/cards/ack")
     async def card_seen(request: Request) -> Response:

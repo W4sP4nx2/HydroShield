@@ -10,11 +10,11 @@ from .contracts import CONTRACTS, describe
 from .crew import Crew
 from .knowledge import Knowledge
 from .satellite import SatelliteModel
-from .store import RecordStore
+from .store import RecordLog
 
 
 def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge,
-             store: RecordStore) -> None:
+             store: RecordLog) -> None:
     def contracts() -> str:
         return f"{len([describe(name) for name in CONTRACTS])} typed messages loaded."
 

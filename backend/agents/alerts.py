@@ -21,7 +21,7 @@ from .contracts import AlertFeed, ModelPush, Receipt, checked, read
 from .crew import Crew, evidence_agent
 from .http_input import RequestError
 from .satellite import SCENE_DATE, SatelliteModel
-from .store import Item, RecordStore, StoreUnavailable
+from .store import Item, RecordLog, StoreUnavailable
 
 MAX_REVISIONS = 20
 REVISION = re.compile(r"[0-9a-f]{40}")
@@ -39,7 +39,7 @@ def secret_matches(sent: str | None, expected: str) -> bool:
 class Alerts:
     """Pushed model revisions are kept in memory and in the state folder."""
 
-    def __init__(self, state_dir: Path, store: RecordStore) -> None:
+    def __init__(self, state_dir: Path, store: RecordLog) -> None:
         self._path, self._store = state_dir / "model-revisions.json", store
         self._lock = Lock()
         self._since: dict[str, str] = {}

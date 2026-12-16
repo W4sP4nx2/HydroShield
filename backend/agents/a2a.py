@@ -13,6 +13,7 @@ from hydroshield.agent_card import checked_card
 from .contracts import AGENTS, CONTRACTS, REPLIES, AgentRequest, checked, describe, read
 from .crew import Crew, evidence_agent
 from .http_input import RequestError, read_body
+from .scopes import limits, reads_and_returns
 
 
 def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Callable[[], None],
@@ -34,12 +35,12 @@ def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Calla
             raise RequestError(404, "Unknown agent.")
         title, role, _ = AGENTS[agent]
         return jsonify(checked_card({
-            "name": f"HydroShield {title}", "description": role, "version": "1.0.0",
+            "name": f"HydroShield {title}", "description": f"{role} {limits(agent)}", "version": "1.0.0",
             "supportedInterfaces": [{"url": f"{request.host_url}agents/{agent}",
                                      "protocolBinding": "HTTP+JSON", "protocolVersion": "1.0"}],
             "capabilities": {"streaming": False, "pushNotifications": False, "extendedAgentCard": False},
             "defaultInputModes": ["application/json"], "defaultOutputModes": ["application/json"],
-            "skills": [{"id": agent, "name": title, "description": role, "tags": ["synthetic", "advisory"],
+            "skills": [{"id": agent, "name": title, "description": reads_and_returns(agent), "tags": ["synthetic", "advisory"],
                         "examples": ['{"case_id": "INTAKE-01"}']}],
         }))
 

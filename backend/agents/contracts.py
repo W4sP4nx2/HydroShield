@@ -46,9 +46,13 @@ AGENTS = {
     "satellite": ("Satellite agent", "Runs the trained SegFormer + LoRA model and compares it with a water index.", False),
     "triage": ("Triage agent", "Chooses one permitted next step and cites the facts for it.", True),
     "challenger": ("Challenger agent", "Looks for a reason to hold the triage choice.", True),
-    "review": ("Review coordinator", "Runs the other agents and waits for a person.", True),
+    "review": ("Review coordinator", "Plans the review, runs the other agents and waits for a person.", False),
 }
 HOLD_ACTIONS = {"CHECK_SENSOR_FEED", "SEND_TO_SATELLITE_ANALYST"}  # These steps always keep the hold.
+
+
+# What the triage agent may do next. Code decides which of these it is offered.
+NextMove = Literal["FINISH", "SECOND_CHECK", "SEARCH_SCENARIOS", "READ_HISTORY"]
 
 
 def _enum(name: str, values) -> type[StrEnum]:
@@ -65,6 +69,7 @@ Receiver = _enum("Receiver", [*AGENTS, "person"])
 CaseState = _enum("CaseState", ["QUALIFIED", "HELD"])
 DataClass = _enum("DataClass", ["SYNTHETIC", "PUBLIC_RESEARCH"])
 Mode = _enum("Mode", ["RULES_ONLY", "AI_ASSISTED", "RULES_FALLBACK"])
+Effort = _enum("Effort", ["RULES", "TRIAGE", "FULL"])
 Outcome = _enum("Outcome", ["DONE", "RULES", "SKIPPED", "FAILED", "WAITING"])
 Decision = _enum("Decision", ["APPROVE", "REJECT"])
 AlertKind = _enum("AlertKind", ["CASE_HELD", "CASE_WAITING", "SERVICE", "MODEL_REVISION"])
@@ -166,10 +171,26 @@ class VisionHandoff(Contract):
     fact: Text
 
 
+class Reason(Contract):
+    """One claim by the AI and the facts (R1, L1) or scenario sections (K1) it rests on."""
+
+    claim: Text
+    cites: list[FactId] = Field(min_length=1, max_length=6)
+
+
 class TriageHandoff(Contract):
     action: Action
     cited_fact_ids: list[FactId] = Field(min_length=1, max_length=8)
     question_scope: Scope
+    reasons: list[Reason] = Field(default_factory=list, max_length=6)
+    next: NextMove = "FINISH"
+    search_text: str = Field(default="", max_length=200)  # Used only as a scenario search.
+
+    @model_validator(mode="after")
+    def one_request(self):
+        if (self.next == "SEARCH_SCENARIOS") != bool(self.search_text.strip()):
+            raise ValueError("Only a scenario search has search text, and it needs some.")
+        return self
 
 
 class ChallengeHandoff(Contract):
@@ -223,6 +244,9 @@ class ReviewResult(Contract):
     concern: ConcernNote | None
     hold: bool
     vision: VisionSummary
+    effort: Effort
+    reasons: list[Reason] = Field(max_length=3)  # Only claims that passed the citation check.
+    claims_dropped: int = Field(ge=0)
     usage: list[AgentUsage]
     human_decision: Literal["AWAITING"]
     facts: Facts
@@ -238,6 +262,8 @@ class ReviewResult(Contract):
         route = [*(step.agent.value for step in self.trace), "person"]
         if any(step.hands_to != receiver for step, receiver in zip(self.trace, route[1:], strict=True)):
             raise ValueError("Each step must hand to the next one, and the last to a person.")
+        if self.reasons and self.mode != "AI_ASSISTED":
+            raise ValueError("Only an AI answer has claims.")
         if not set(self.cited) <= self.facts.keys() or self.action_text != ACTIONS[self.action]:
             raise ValueError("Cited facts and the step text must match the case.")
         return self

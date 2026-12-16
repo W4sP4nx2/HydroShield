@@ -21,7 +21,7 @@ window.HydroShieldAgentReview = (() => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = typeof data.detail === 'string' ? data.detail : null;
-      throw new Error(data.error || detail || 'The agent service is not available.');
+      throw Object.assign(new Error(data.error || detail || 'The agent service is not available.'), {traceId: data.trace_id});
     }
     return data;
   }
@@ -111,7 +111,10 @@ window.HydroShieldAgentReview = (() => {
     byId('agent-answer').hidden = !result.answer;
     byId('agent-facts').replaceChildren(...result.cited.map((id) =>
       Object.assign(document.createElement('li'), {textContent: `${id}: ${result.facts[id]}`})));
-    byId('agent-concern').textContent = result.concern ? result.concern.text : 'Runs only with a key.';
+    byId('agent-concern').textContent = result.trace.find((step) => step.agent === 'challenger').detail;
+    byId('agent-reasons').replaceChildren(...result.reasons.map((item) =>
+      Object.assign(document.createElement('li'), {textContent: `${item.claim} (${item.cites.join(', ')})`})));
+    byId('agent-reasons-row').hidden = !result.reasons.length;
     byId('agent-vision-label').textContent = result.case_id.startsWith('SAT-') ? 'Flood model (satellite)' : cameraHost;
     byId('agent-vision').textContent = result.facts.V1;
     byId('agent-usage').textContent = result.usage.map((item) =>
@@ -202,12 +205,17 @@ window.HydroShieldAgentReview = (() => {
     const question = byId('agent-question').value;
     void busy(event.currentTarget, 'Agents are reviewing the case…', async () => {
       byId('agent-result').hidden = true;
-      const result = await call('review', 'POST', {case_id: byId('agent-case').value, question});
+      const result = await call('review', 'POST', {case_id: byId('agent-case').value, question}).catch((error) => {
+        if (!error.traceId) throw error;
+        say('One step did not finish. Continuing from the last finished step…');
+        return call(`runs/${error.traceId}/resume`, 'POST', {question});
+      });
       byId('satellite-view').hidden = true;
       if (result.case_id.startsWith('SAT-')) showMaps(await call('satellite', 'POST', {scene_id: result.case_id}), result.facts.M4);
       showReview(result);
       window.HydroShieldAgentActivity.record(result);
       say(`Review of ${result.case_id} is ready for your decision.`);
+      void window.HydroShieldRuns.load();
       window.HydroShieldCards.load();
     });
   });

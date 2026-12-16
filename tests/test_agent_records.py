@@ -17,7 +17,7 @@ from backend.agents.cache import BoundedCache  # noqa: E402
 from backend.agents.contracts import ContractError, receipt_for  # noqa: E402
 from backend.agents.earth_engine import EarthEngine  # noqa: E402
 from backend.agents.store import Item, PostgresStore, SqliteStore, StoreUnavailable, verify  # noqa: E402
-from tests.test_agents import KEY, make, provider, review  # noqa: E402, F401
+from tests.test_agents import CAUTIOUS, KEY, make, provider, review  # noqa: E402, F401
 
 AT = "2026-12-{:02d}T20:00:00+00:00"
 CARD = {"id": "a" * 16, "kind": "ALERT", "title": "t", "detail": "d", "case_id": None, "review_id": None,
@@ -201,7 +201,7 @@ def test_seen_card_closes_but_the_case_stays_on_hold(make):  # noqa: F811
 
 
 def test_challenger_concern_is_a_card_until_a_person_decides(make):  # noqa: F811
-    client = make(provider(challenge={"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["L1"]}))
+    client = make(provider(triage=CAUTIOUS, challenge={"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["L1"]}))
     client.post("/api/key", json={"key": KEY})
     result = review(client).json
     concerns = lambda: [card for card in client.get("/api/cards").json["cards"] if card["kind"] == "CHALLENGER_CONCERN"]  # noqa: E731

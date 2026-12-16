@@ -11,7 +11,7 @@ from .alerts import Alerts
 from .contracts import CardFeed, checked
 from .http_input import RequestError, read_body, read_text
 from .satellite import SatelliteModel
-from .store import Item, RecordStore
+from .store import Item, RecordLog
 
 TITLES = {"HOLD_REVIEW": "{0} is on hold. What should happen next?",
           "HANDOFF_WAITING": "{0} is ready. Approve the referral?",
@@ -37,7 +37,7 @@ def concern_card(review: dict, at: str) -> dict | None:
             "case_id": review["case_id"], "review_id": review["review_id"], "hold": True, "created_at": at}
 
 
-def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordStore, scope: Callable[[], str],
+def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLog, scope: Callable[[], str],
              count: Callable[[str], None]) -> None:
     def waiting() -> list[dict]:
         found = alerts.waiting(scenes.status(), scenes.config["hugging_face"], scope())

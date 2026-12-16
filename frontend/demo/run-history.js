@@ -1,0 +1,122 @@
+'use strict';
+
+// Earlier runs: the steps each one took, its sources and tokens, and a person's good or bad label.
+window.HydroShieldRuns = (() => {
+  const BLOCKS = {plan: 'Plan', evidence: 'Evidence', satellite: 'Satellite', vision: 'Vision', scenarios: 'Scenario search',
+    brief: 'Brief', triage: 'Triage', lookup: 'Extra lookup', challenger: 'Challenger', citations: 'Citation check',
+    review: 'Review coordinator', person: 'Person'};
+  const EFFORT = {RULES: 'Rules only', TRIAGE: 'One AI call', FULL: 'AI with second check'};
+  const TOOLS = {SEARCH_SCENARIOS: 'asked to search the scenarios', READ_HISTORY: 'asked for earlier decisions'};
+  const REASONS = {WRONG_STEP: 'Wrong next step', WRONG_FACT: 'Wrong fact', BAD_CITATION: 'Source does not support it',
+    INCOMPLETE: 'Something is missing', HOLD_PROBLEM: 'Problem with the hold', UNCLEAR: 'Hard to understand', OTHER: 'Other'};
+  const DECISIONS = {APPROVE: 'Approved', REJECT: 'Rejected'};
+  const byId = (id) => document.getElementById(id);
+  const make = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  const call = (...args) => window.HydroShieldAgentReview.call(...args);
+  const at = (time) => time.slice(0, 16).replace('T', ' ');
+  let shown = null;
+
+  function say(text, failed = false) {
+    byId('runs-status').textContent = text;
+    byId('runs-status').classList.toggle('byok-error', failed);
+  }
+
+  function row(run) {
+    const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Show steps'});
+    button.setAttribute('aria-label', `Show steps of ${run.case_id}, ${at(run.finished_at)}`);
+    button.addEventListener('click', () => { void open(run.trace_id); });
+    const label = run.label === 'BAD' ? `Bad: ${REASONS[run.reason]}` : run.label === 'GOOD' ? 'Good' : 'Not labelled';
+    return make('tr', {}, make('th', {scope: 'row', textContent: run.case_id}), make('td', {textContent: `${at(run.finished_at)} UTC`}),
+      make('td', {textContent: EFFORT[run.effort]}), make('td', {textContent: String(run.tokens)}),
+      make('td', {textContent: DECISIONS[run.decision] ?? 'Waiting for a person'}), make('td', {textContent: label}), make('td', {}, button));
+  }
+
+  function step(item) {
+    const parts = [item.tool && TOOLS[item.tool], item.model && `${item.model}, ${item.cached ? 'earlier answer reused' : `${item.tokens ?? '?'} tokens`}`,
+      item.outcome === 'FAILED' && 'did not finish', item.outcome === 'TIMED_OUT' && 'timed out', `${item.latency_ms} ms`].filter(Boolean);
+    const next = item.hands_to.map((name) => BLOCKS[name]).join(', ');
+    return make('li', {}, make('b', {textContent: BLOCKS[item.block]}), ` ${parts.join(', ')}. Hands to: ${next}.`);
+  }
+
+  function labelForm(run) {
+    const reason = make('select', {name: 'reason'}, ...Object.entries(REASONS).map(([id, text]) => new Option(text, id)));
+    const note = make('input', {name: 'note', maxLength: 300, autocomplete: 'off'});
+    const send = async (body) => {
+      try {
+        render(await call(`runs/${run.trace_id}/label`, 'POST', {...body, note: note.value.trim()}));
+        await load();
+        say(`Label saved for ${run.case_id}. The case and its hold did not change.`);
+        byId('run-detail-title').focus();
+      } catch (error) {
+        say(error.message, true);
+      }
+    };
+    const good = make('button', {type: 'button', className: 'button subtle', textContent: 'Good run'});
+    const bad = make('button', {type: 'button', className: 'button subtle', textContent: 'Bad run'});
+    good.addEventListener('click', () => { void send({label: 'GOOD'}); });
+    bad.addEventListener('click', () => { void send({label: 'BAD', reason: reason.value}); });
+    return make('form', {className: 'records-form', onsubmit: (event) => event.preventDefault()},
+      make('label', {}, 'What was wrong (bad runs) ', reason), make('label', {}, 'Note (optional) ', note), good, bad);
+  }
+
+  // A run started earlier, or by an MCP client, opens here so that a person can decide it.
+  function openForDecision(run) {
+    const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Open for a decision'});
+    button.addEventListener('click', async () => {
+      try {
+        window.HydroShieldAgentActivity.record(await call(`runs/${run.trace_id}/resume`, 'POST', {question: ''}));
+        byId('activity-title').focus();
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+    return make('div', {className: 'button-row'}, button);
+  }
+
+  function render({run, decision, label}) {
+    shown = run.trace_id;
+    const memory = run.memory.map((tier) => `${tier.tier} ${tier.chars} of ${tier.budget}`).join(', ');
+    const facts = [['Plan', `${EFFORT[run.plan.effort]}. ${run.plan.effort_reason}${run.effort === run.plan.effort ? '' : ` Raised to: ${EFFORT[run.effort]}.`}`],
+      ['Sources cited', run.sources.map((item) => `${item.id}: ${item.source}`).join(' ')],
+      ['Claims', `${run.claims_kept} kept, ${run.claims_dropped} dropped by the citation check`],
+      ['AI tokens', `${run.tokens} of ${run.token_cap}`], ['Memory used (characters)', memory || 'None. No AI was used.'],
+      ['Decision', decision ? `${DECISIONS[decision]} by a person` : 'Waiting for a person'],
+      ['Label', label ? `${label.label === 'GOOD' ? 'Good' : `Bad: ${REASONS[label.reason]}`}${label.note ? `. ${label.note}` : ''}` : 'Not labelled'],
+      ['Trace ID', run.trace_id]];
+    byId('run-detail').replaceChildren(
+      make('h4', {id: 'run-detail-title', tabIndex: -1, textContent: `Steps of ${run.case_id}, ${at(run.finished_at)} UTC`}),
+      make('ol', {className: 'run-steps'}, ...run.steps.map(step)),
+      make('dl', {className: 'setting-list'}, ...facts.map(([name, text]) => make('div', {}, make('dt', {textContent: name}), make('dd', {textContent: text})))),
+      ...(decision ? [] : [openForDecision(run)]), labelForm(run));
+    byId('run-detail').hidden = false;
+  }
+
+  async function open(traceId) {
+    try {
+      render(await call(`runs/${traceId}`));
+      byId('run-detail-title').focus();
+    } catch (error) {
+      say(error.message, true);
+    }
+  }
+
+  async function load() {
+    try {
+      const feed = await call('runs');
+      byId('runs-list').replaceChildren(...(feed.runs.length ? feed.runs.map(row)
+        : [make('tr', {}, make('td', {colSpan: 7, textContent: 'No run yet. Review a case first.'}))]));
+      byId('runs-failures').textContent = feed.failures.length
+        ? `Most common problems: ${feed.failures.map((item) => `${REASONS[item.reason]} (${item.runs})`).join(', ')}.`
+        : feed.labelled ? `${feed.labelled} labelled, no bad runs.` : 'Label a few runs to see which problems come up most.';
+      if (shown && !feed.runs.some((run) => run.trace_id === shown)) byId('run-detail').hidden = true;
+    } catch (error) {
+      say(error.message, true);
+    }
+  }
+
+  return {load};
+})();

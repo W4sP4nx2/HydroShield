@@ -10,6 +10,8 @@ pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
+# Not the rules' own step, so the second check runs on a simple case too.
+CAUTIOUS = {"action": "REQUEST_MORE_EVIDENCE", "cited_fact_ids": ["L1"], "question_scope": "NO_QUESTION"}
 
 
 def provider(triage=None, challenge=None, *, status=200, seen=None):
@@ -55,7 +57,7 @@ def test_rules_work_without_a_key(make):
 
 def test_key_is_used_but_never_returned_or_written(make, tmp_path, caplog):
     seen = []
-    client = make(provider(seen=seen))
+    client = make(provider(triage=CAUTIOUS, seen=seen))
     with caplog.at_level("INFO"):
         saved = client.post("/api/key", json={"key": KEY})
         result = review(client)
@@ -91,7 +93,7 @@ def test_held_case_rejects_answers_outside_the_rules(make, answer):
 
 
 def test_challenger_can_add_a_hold_but_not_remove_one(make):
-    client = make(provider(challenge={"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["L1"]}))
+    client = make(provider(triage=CAUTIOUS, challenge={"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["L1"]}))
     client.post("/api/key", json={"key": KEY})
     assert review(client).json["hold"]
     calm = make(provider(triage={"action": "CHECK_SENSOR_FEED", "cited_fact_ids": ["R2"], "question_scope": "NO_QUESTION"}))
@@ -101,7 +103,7 @@ def test_challenger_can_add_a_hold_but_not_remove_one(make):
 
 
 def test_failed_challenge_holds_the_case(make):
-    client = make(provider(challenge={"concern": "INVENTED", "cited_fact_ids": ["L1"]}))
+    client = make(provider(triage=CAUTIOUS, challenge={"concern": "INVENTED", "cited_fact_ids": ["L1"]}))
     client.post("/api/key", json={"key": KEY})
     result = review(client).json
     assert result["concern"]["code"] == "NOT_CHECKED" and result["hold"]
@@ -205,7 +207,7 @@ def test_public_demo_never_forwards_write_routes():
 
 
 def test_metrics_count_calls(make):
-    client = make()
+    client = make(provider(triage=CAUTIOUS))
     client.post("/api/key", json={"key": KEY})
     review(client)
     metrics = client.get("/api/metrics").json

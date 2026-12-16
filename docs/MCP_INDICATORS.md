@@ -1,5 +1,7 @@
 # Read the Hackberry comparison over MCP
 
+To use the review agents from another AI app, see the [agent MCP server](MCP_AGENTS.md) instead.
+
 A reviewer can ask a local MCP client to compare the 2025 Hackberry Bay study across two forecast horizons. The public server exposes a single read-only tool. It requires the [approved v5 study](../tests/fixtures/public/HydroShield-public-study-v5.json). It reads the configured file with a size limit and verifies its digest again on every call. A changed file, another approved version or a missing file returns `UNAVAILABLE` with no previous result.
 
 ## Local setup

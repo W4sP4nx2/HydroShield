@@ -38,7 +38,7 @@ flowchart TD
     R --> H
 ```
 
-In words: rules read the sensors and list the facts. The triage agent picks one permitted next step and cites facts for it. Local code rejects any other step or an invented citation. The challenger agent can add a hold but cannot remove one. If OpenRouter fails, the fixed rule decides. A person always has the last word.
+In words: rules read the sensors and list the facts. The triage agent picks one permitted next step and cites facts for it. Local code rejects any other step or an invented citation. The challenger agent can add a hold but cannot remove one. It runs when a case is on hold, when its sources disagree, or when triage asks. If the AI provider fails, the fixed rule decides. A person always has the last word.
 
 | Agent | Uses AI | Can it change the outcome? |
 | --- | --- | --- |
@@ -47,9 +47,11 @@ In words: rules read the sensors and list the facts. The triage agent picks one 
 | Satellite | No | Runs the trained SegFormer model on an example scene. The scene always stays on hold |
 | Triage | Yes | Chooses between the permitted steps |
 | Challenger | Yes | Can add a hold only |
-| Review coordinator | Through the others | Collects the result and waits for a person |
+| Review coordinator | No | Plans the review, collects the result and waits for a person |
 
 Each agent has an A2A card at `/agents/<name>/.well-known/agent-card.json` and accepts messages at `/agents/<name>/message:send`. The vision agent makes a network A2A call to FastAPI. The coordinator calls the other agents inside the Flask process.
+
+The review runs as a [LangGraph flow](WALKTHROUGH.md#the-review-as-a-langgraph-flow) in `backend/agents/flow.py`.
 
 OpenRouter replaces the optional local Ollama step in this review. The older Ollama code for procedure search is still in FastAPI and is off by default.
 
@@ -182,8 +184,10 @@ The search uses keyword (BM25) vectors, so it needs no embedding model. It can m
 
 - **SQLite** is the default, in `tmp/agents/agents.sqlite3`. Receipts from the older `decisions.jsonl` are copied in once, and that file stays as it is.
 - **Postgres** is used when `DATABASE_URL` is set. `backend/compose.postgres.yaml` starts a local one. A remote database must use encryption. If the database does not answer, a decision is refused and nothing is written elsewhere.
-- **Vercel** has no permanent disk. Its records disappear when an instance is recycled. To keep them, create a Postgres database, add `psycopg[binary]>=3.2,<4` to `deploy/vercel/requirements.txt` and enter `DATABASE_URL` in the Vercel project settings.
+- **Vercel** has no permanent disk. Its records disappear when an instance is recycled. To keep them, create a Postgres database, add `psycopg[binary]>=3.2,<4` to `deploy/vercel/pyproject.toml` and enter `DATABASE_URL` in the Vercel project settings.
 - **Downloads** are turned off on a hosted site, because receipts hold typed names. Setting `HYDROSHIELD_EXPORT_TOKEN` turns them on for callers who send it as a bearer token.
+
+**Saved steps.** LangGraph saves each finished step in two more tables of the same database, so a stopped run can continue. They are deleted after seven days. Unlike the record log they can change, and they never hold a key. The question you typed is not saved either.
 
 **Caches.** Each one has a limit on items, bytes and age.
 
@@ -214,7 +218,10 @@ A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.
 | Trained satellite model | Runs on SAT-01 and SAT-02 | Same. The file stays on the server and no address returns it |
 | Decisions | Saved in `tmp/` | Temporary, lost when Vercel restarts the service |
 
-`bash scripts/build_vercel.sh` collects the files into `tmp/vercel-demo`. It checks the satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy. 
+`bash scripts/build_vercel.sh` collects the files into `tmp/vercel-demo`. It checks the satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy.
+
+LangGraph adds about 44 MB of packages, and 24 MB of that is one library (`zstandard`) used only to upload traces to LangSmith. HydroShield never does that, so `deploy/vercel/pyproject.toml` leaves it out. That leaves about 20 MB. With the extra library, Vercel passes its size limit and downloads most packages again each time a function starts. Without it, every package fits in the bundle, at about 230 MB for each function. There is little room left, so measure again before adding a package: run `npx vercel build --prod` on a copy of `tmp/vercel-demo` and look for `exceeds the standard size`. The evals and the MCP server are not copied to Vercel.
+
 
 ### Camera model service on Railway
 
@@ -293,5 +300,7 @@ Docker checks the health of both services every 30 seconds. **There is no automa
 
 - Automated tests cover the agent rules, key handling and failure cases: `tests/test_agents.py`.
 - The browser flow, both containers and the A2A link were run on the Mac with synthetic cases.
+- `scripts/walkthrough_test.py` follows the [product walkthrough](WALKTHROUGH.md) on a private copy. `pytest -m walkthrough` runs the same steps. The repository has no CI service yet, so run the tests before each push.
+- The saved steps and record log were also tested on Postgres 18.
 - AI answers were simulated in the tests. On 16 December 2026 OpenRouter accepted a real key but had no credit, and Gemini accepted a real key but its model was overloaded (HTTP 503). No real AI answer has been recorded yet.
 - **Still to do:** test a real key under Technical settings on the dashboard, or with `bash scripts/test_openrouter.sh`.

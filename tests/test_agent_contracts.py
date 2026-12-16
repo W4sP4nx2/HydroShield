@@ -12,11 +12,12 @@ pytest.importorskip("flask")
 from backend.agents import contracts as typed  # noqa: E402
 from backend.agents.contracts import (  # noqa: E402
     CONTRACTS, Contract, ContractError, External, Receipt, ReviewResult, checked, read, receipt_for)
+from backend.agents import run_contracts  # noqa: E402, F401
 from backend.agents.crew import Crew, evidence_agent  # noqa: E402
 from backend.app import a2a as edge  # noqa: E402
 from backend.intake_rehearsal import Acknowledgement, HandoffApproval  # noqa: E402
 from hydroshield import agent_card  # noqa: E402
-from tests.test_agents import KEY, make, provider, review  # noqa: E402, F401
+from tests.test_agents import CAUTIOUS, KEY, make, provider, review  # noqa: E402, F401
 
 AT = "2026-12-16T20:00:00+00:00"
 USAGE = {"provider": "P", "model": "m", "latency_ms": 5, "tokens": 10, "cost_usd": 0.1}
@@ -41,7 +42,12 @@ def samples(make):  # noqa: F811
     triage = {"action": "REFER_WATER_QUALITY", "cited_fact_ids": ["R1"], "question_scope": "NO_QUESTION"}
     challenge = {"concern": "NONE", "cited_fact_ids": ["C1"]}
     source = {"source": "Saved copy from Sen1Floods11"}
+    run = client.get(f"/api/runs/{result['review_id']}").json["run"]
     return {
+        "case-plan": run["plan"], "run-trace": run, "human-choice": {"decision": "REJECT", "reviewer": "T", "at": AT},
+        "lookup-request": {"tool": "READ_HISTORY", "text": ""},
+        "agent-note": {"agent": "challenger", "case_id": "INTAKE-01", "trace_id": "b" * 32, "text": "n"},
+        "run-label": {"trace_id": "b" * 32, "case_id": "INTAKE-01", "label": "BAD", "reason": "UNCLEAR", "note": ""},
         "agent-card": client.get("/agents/triage/.well-known/agent-card.json").json,
         "agent-request": TASK, "review-request": {"case_id": "INTAKE-01", "question": ""},
         "evidence": evidence_agent("INTAKE-02"),
@@ -154,7 +160,7 @@ def test_every_hold_sequence_is_allowed_only_when_it_never_drops(make):  # noqa:
 
 
 def test_challenger_hold_is_carried_to_the_receipt(make):  # noqa: F811
-    client = make(provider(challenge={"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["C1"]}))
+    client = make(provider(triage=CAUTIOUS, challenge={"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["C1"]}))
     client.post("/api/key", json={"key": KEY})
     result = review(client).json
     assert [step["hold"] for step in result["trace"]] == [False, False, False, True, True]
@@ -196,7 +202,7 @@ def test_a_satellite_scene_can_never_be_sent_as_qualified():
 
 def test_broken_handoff_stops_the_request_without_detail(make, monkeypatch):  # noqa: F811
     client = make()
-    monkeypatch.setattr("backend.agents.crew.Crew._trace", lambda self, result: [])
+    monkeypatch.setattr("backend.agents.flow.chain", lambda result: [])
     reply = review(client, "INTAKE-02")
     assert reply.status_code == 500 and reply.json == {
         "error": "An agent handoff broke its contract and was stopped.", "contract": "ReviewResult"}

@@ -68,6 +68,25 @@ def test_scene_review_always_stays_on_hold_and_hides_the_expert_label(package):
     result = browser.post("/api/review", json={"case_id": "SAT-01"}).json
     assert (result["mode"], result["hold"], result["action"]) == ("AI_ASSISTED", True, "SEND_TO_SATELLITE_ANALYST")
     assert "expert" not in "".join(seen).lower()
+    assert all(not json.loads(item).get("scenarios") for item in seen)
+
+
+def test_a_scene_review_cannot_look_up_its_own_score(package):
+    seen = []
+
+    def provider(request):
+        if request.url.path.endswith("/key"):
+            return httpx.Response(200, json={})
+        seen.append(request.content.decode())
+        answer = {"action": "SEND_TO_SATELLITE_ANALYST", "cited_fact_ids": ["M4"], "question_scope": "NO_QUESTION", "reasons": [],
+                  "next": "SEARCH_SCENARIOS", "search_text": "SAT-01 expert label score"}
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+
+    browser = client(package, httpx.MockTransport(provider))
+    browser.post("/api/key", json={"key": "sk-or-v1-" + "b" * 32})
+    result = browser.post("/api/review", json={"case_id": "SAT-01"}).json
+    assert (result["mode"], result["hold"]) == ("RULES_FALLBACK", True) and "SEARCH_SCENARIOS" not in "".join(seen)
+    assert "expert" not in "".join(seen).lower()
 
 
 def test_a2a_satellite_agent(package):

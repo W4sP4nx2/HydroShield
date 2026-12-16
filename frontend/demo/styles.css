@@ -1842,3 +1842,14 @@ summary:focus-visible {
 .exports-off .records-off {
   display: block;
 }
+
+.run-steps {
+  display: grid;
+  gap: 6px;
+  padding-left: 24px;
+}
+
+#runs-status:empty,
+#runs-failures:empty {
+  display: none;
+}

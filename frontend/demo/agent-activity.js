@@ -114,6 +114,7 @@ window.HydroShieldAgentActivity = (() => {
         {review_id: review.review_id, decision, reviewer});
       decided(receipt);
       say(`Decision recorded for ${receipt.case_id}. Simulation only: nothing was sent.`);
+      void window.HydroShieldRuns.load();
       window.HydroShieldCards.load();
       byId('activity-title').focus();
     } catch (error) {
@@ -137,6 +138,7 @@ window.HydroShieldAgentActivity = (() => {
     running = false;
     byId('activity-run').disabled = false;
     render();
+    void window.HydroShieldRuns.load();
     window.HydroShieldCards.load();
     say(failed.length ? failed.join(' ') : 'All four cases are reviewed. Each one waits for your decision.', failed.length > 0);
   }
@@ -179,6 +181,7 @@ window.HydroShieldAgentActivity = (() => {
   function load() {
     render();
     void contracts();
+    void window.HydroShieldRuns.load();
     window.HydroShieldCards.load();
     void window.HydroShieldAgentReview.load();
     void intake();

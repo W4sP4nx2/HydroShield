@@ -14,9 +14,10 @@ from flask import Flask, Response, g, jsonify, request
 from pydantic import ValidationError
 
 from .alerts import secret_matches
-from .contracts import DecisionRequest, StoreCheck, checked, read, receipt_for
+from .contracts import DecisionRequest, StoreCheck, checked, read
+from .flow import AlreadyDecided, Flow
 from .http_input import RequestError, read_body, read_text
-from .store import KINDS, Item, RecordStore, StoreUnavailable, verify
+from .store import KINDS, RecordLog, StoreUnavailable, verify
 
 EXPORTS = {"receipts": "receipt", "handoffs": "handoff"}
 FORMULA = ("=", "+", "-", "@", "\t", "\r")
@@ -57,7 +58,7 @@ def _allow_export(hosted: bool) -> None:
         raise RequestError(401, "Exports need the export token.")
 
 
-def register(app: Flask, store: RecordStore, scope: Callable[[], str], hosted: bool, count: Callable[[str], None]) -> None:
+def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str], hosted: bool, count: Callable[[str], None]) -> None:
     @app.errorhandler(StoreUnavailable)
     def unavailable(error: StoreUnavailable) -> tuple[Response, int]:
         return jsonify(error=str(error)), 503
@@ -73,17 +74,14 @@ def register(app: Flask, store: RecordStore, scope: Callable[[], str], hosted: b
                 raise RequestError(400, "Choose APPROVE or REJECT.") from None
             raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.") from None
         with g.session["lock"]:
-            result = g.session["reviews"].get(review_id)
-            if result is None:
+            if review_id not in g.session["reviews"]:
                 raise RequestError(404, "This review has expired. Run it again.")
-            record = receipt_for(result, data["decision"], reviewer, datetime.now(timezone.utc).isoformat())
-            items = [Item("receipt", review_id, record, record["recorded_at_utc"])]
-            if record["handoff_to"]:
-                items.append(Item("handoff", review_id, {
-                    **{name: record[name] for name in ("review_id", "case_id", "action", "handoff_to", "hold", "execution_mode")},
-                    "approved_by": reviewer, "receipt_sha256": record["record_sha256"]}, record["recorded_at_utc"]))
-            if review_id in g.session["decided"] or not store.append(scope(), *items):
-                raise RequestError(409, "A decision is already recorded for this review.")
+            try:
+                # The run has waited at its person step. This is the only way past it.
+                record = flow.decide(review_id, {"decision": data["decision"], "reviewer": reviewer,
+                                                 "at": datetime.now(timezone.utc).isoformat()}, scope())
+            except AlreadyDecided:
+                raise RequestError(409, "A decision is already recorded for this review.") from None
             g.session["decided"].add(review_id)
         count(f"human.{data['decision']}")
         return jsonify(record)
