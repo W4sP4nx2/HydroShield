@@ -1,0 +1,73 @@
+# HydroShield endpoints
+
+Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter key in the `X-OpenRouter-Key` header.
+
+## Public demo on Vercel
+
+Base address: `https://hydroshield-demo.vercel.app`. On your computer the same paths work at `http://127.0.0.1:8765`.
+
+| Building block | Method and path | Needs | Live status |
+| --- | --- | --- | --- |
+| Dashboard | `GET /` | Nothing | 200 |
+| Dashboard | `GET /intake-rehearsal` | Nothing | 200 |
+| Dashboard health | `GET /api/health` (Vercel only) | Nothing | 200 |
+| Intake cases | `GET /demo/intake/state` | Session cookie from opening the page | 200 in the page, 401 without |
+| River gauges | `GET /demo/research/hackberry-bay` and `savages-crossing` | Session cookie from opening the page | 401 without, not called with it |
+| Intake cases | `POST /demo/intake/cases/{case_id}/acknowledge` | Same site and session | Works in the page |
+| Intake cases | `POST /demo/intake/cases/{case_id}/handoff` | Same site and session | Works in the page |
+| Camera model status | `GET /edge/v1/vision/readiness` (from Railway) | Nothing | 200 |
+| Camera model scores | `GET /edge/v1/vision/metrics` and `target-metrics` | Nothing | 404, no scores in this release |
+| Agents | `GET /agents/api/state` | Nothing | 200 |
+| Agents | `GET /agents/api/metrics` | Nothing | 200 |
+| Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
+| Agents | `POST /agents/api/decision` | A review from this session | 200 |
+| Agents | `POST /agents/api/live-test` and `review-focus` | Key | 400 without a key |
+| Agents | `POST` and `DELETE /agents/api/key` | Key to check | 200 |
+| A2A | `GET /agents/{agent}/.well-known/agent-card.json` | Nothing | 200 |
+| A2A | `POST /agents/{agent}/message:send` | `A2A-Version: 1.0`, key for AI agents | 200, or 503 without a key |
+| Hydro RAG | `GET /agents/api/hydro/status` | Nothing | 200 |
+| Hydro RAG | `POST /agents/api/hydro/search` | Nothing | 200 |
+| Hydro RAG | `POST /agents/api/hydro/chat` | Key for AI, scenario text without | 200 |
+| Satellite | `POST /agents/api/satellite` | Nothing | 200 |
+| Alerts | `GET /agents/api/alerts` | Nothing | 200 |
+| Webhook | `POST /agents/api/hooks/huggingface` | `X-Webhook-Secret` | 503, off until `HF_WEBHOOK_SECRET` is set |
+
+The agents are `evidence`, `vision`, `satellite`, `triage`, `challenger` and `review`.
+
+## Model service on Railway
+
+Base address: `https://hydroshield-production.up.railway.app`. It runs the FastAPI edge API only. No token is set, so reads are open and writes are refused.
+
+| Building block | Method and path | Needs | Live status |
+| --- | --- | --- | --- |
+| Health | `GET /health` and `GET /ready` | Nothing | 200 |
+| System | `GET /v1/system/status` | Token, once set | 200 |
+| Camera model | `GET /v1/vision/readiness` | Nothing | 200 |
+| Camera model | `GET /v1/vision/metrics` and `target-metrics` | Token, once set | 404, no scores |
+| Camera model | `POST /v1/vision/analyze` | Token, once set | 422 for an empty request |
+| Policy RAG | `POST /v1/evidence/search` and `brief` | Token, once set | 403, the synthetic station is not in the release |
+| Policy RAG | `POST /v1/evidence/sops` and `incidents` | Token | Closed until a token is set (from the code) |
+| Cases | `POST /v1/cases/evaluate` | Token, once set | 422 for an empty request |
+| Pilot metrics | `POST /v1/metrics/pilot/evaluate` | Token, once set | 422 for an empty request |
+| Reviews | `POST /v1/reviews`, `/{review_id}/approve` and `/{review_id}/commit` | Token | Not called, because they write |
+| Reviews | `GET /v1/reviews/{review_id}` | Token, once set | 404 for an unknown review |
+| Research | `GET /v1/research/runs` | Token, once set | 200, empty |
+| Research | `GET /v1/research/satellite-context` | Token, once set | 503, not set up |
+| A2A | `GET /.well-known/agent-card.json` | Same machine only | 404 from outside |
+
+The Railway search index is empty. The Hydro chat uses its own index on Vercel, with the [water scenarios](SCENARIOS.md).
+
+## How the Railway paths line up
+
+Railway's API description matches the one built from the `dev/kazuo` branch. Branch `d` has every Railway route except `POST /v1/evidence/brief`. The local dashboard mounts the same API under `/edge`.
+
+| Building block | Railway path | Our path | What the Vercel demo calls |
+| --- | --- | --- | --- |
+| Camera model status | `/v1/vision/readiness` | `/edge/v1/vision/readiness` | Railway, through `vercel.json` |
+| Camera model scores | `/v1/vision/metrics`, `/v1/vision/target-metrics` | Same, under `/edge` | Railway, through `vercel.json` |
+| Vision agent | `/v1/vision/readiness` | `/edge/a2a/v1/message:send` | Railway, through `HYDROSHIELD_VISION_STATUS_URL` |
+| Policy RAG | `/v1/evidence/search`, `/v1/evidence/brief` | `/agents/api/hydro/search`, `/agents/api/hydro/chat` | Hydro on Vercel. The Railway index is empty |
+| Intake cases | `/v1/cases/evaluate` | `/demo/intake/...` | The dashboard on Vercel |
+| Review agents, satellite, alerts and webhook | None | `/agents/...` | The agents on Vercel |
+
+Railway's `/v1/evidence/brief` can write text only with a local Ollama model, which is off there. The `dev/kazuo` page also has `/demo/rag/agent-brief`, which can use a server-side `OPENROUTER_API_KEY`. Railway does not run that page. Do not host it publicly with a server key, because any visitor could spend the credit.

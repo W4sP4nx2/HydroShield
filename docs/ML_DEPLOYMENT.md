@@ -184,6 +184,8 @@ Before deploying to Vercel, delete any `.env.local` that Vercel's `link` command
 
 ## 4. API integration
 
+Every route, with its live status, is in the [endpoint map](ENDPOINTS.md).
+
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /v1/vision/readiness` | Is a checked model available, and what kind? |
