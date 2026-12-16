@@ -15,6 +15,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | River gauges | `GET /demo/research/hackberry-bay` and `savages-crossing` | Session cookie from opening the page | 401 without, not called with it |
 | Intake cases | `POST /demo/intake/cases/{case_id}/acknowledge` | Same site and session | Works in the page |
 | Intake cases | `POST /demo/intake/cases/{case_id}/handoff` | Same site and session | Works in the page |
+| Model service health | `GET /edge/health` and `GET /edge/ready` (from Railway) | Nothing | 200 |
 | Camera model status | `GET /edge/v1/vision/readiness` (from Railway) | Nothing | 200 |
 | Camera model scores | `GET /edge/v1/vision/metrics` and `target-metrics` | Nothing | 404, no scores in this release |
 | Agents | `GET /agents/api/state` | Nothing | 200 |
@@ -63,6 +64,7 @@ Railway's API description matches the one built from the `dev/kazuo` branch. Bra
 
 | Building block | Railway path | Our path | What the Vercel demo calls |
 | --- | --- | --- | --- |
+| Service health | `/health`, `/ready` | `/edge/health`, `/edge/ready` | Railway, through `vercel.json` |
 | Camera model status | `/v1/vision/readiness` | `/edge/v1/vision/readiness` | Railway, through `vercel.json` |
 | Camera model scores | `/v1/vision/metrics`, `/v1/vision/target-metrics` | Same, under `/edge` | Railway, through `vercel.json` |
 | Vision agent | `/v1/vision/readiness` | `/edge/a2a/v1/message:send` | Railway, through `HYDROSHIELD_VISION_STATUS_URL` |

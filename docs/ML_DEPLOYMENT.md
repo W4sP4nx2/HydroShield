@@ -176,7 +176,7 @@ A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.
 
 ### Camera model service on Railway
 
-[hydroshield-production.up.railway.app/health](https://hydroshield-production.up.railway.app/health) runs the FastAPI model service from `backend/Dockerfile`. It has no agents, no Hydro chat and no OpenRouter key. The public demo reads three status paths from it: `/edge/v1/vision/readiness`, `metrics` and `target-metrics`. The vision agent reads the first one through `HYDROSHIELD_VISION_STATUS_URL`. If Railway does not answer within 5 seconds, the status is `UNREACHABLE` and the cases work as before.
+[hydroshield-production.up.railway.app/health](https://hydroshield-production.up.railway.app/health) runs the FastAPI model service from `backend/Dockerfile`. It has no agents, no Hydro chat and no OpenRouter key. The public demo reads five status paths from it: `/edge/health`, `/edge/ready`, `/edge/v1/vision/readiness`, `metrics` and `target-metrics`. The vision agent reads the readiness path through `HYDROSHIELD_VISION_STATUS_URL`. If Railway does not answer within 5 seconds, the status is `UNREACHABLE` and the cases work as before.
 
 Without `HYDROSHIELD_API_TOKEN`, anyone can use Railway's read and evaluation routes. Routes that add evidence or approve reviews stay closed. Set the token in Railway to close the rest. The readiness path stays open.
 

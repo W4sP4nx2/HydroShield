@@ -199,7 +199,7 @@ def test_unexpected_model_status_never_becomes_a_fact(make, monkeypatch, status)
 def test_public_demo_forwards_only_read_only_status_paths():
     config = json.loads((Path(__file__).parents[1] / "deploy/vercel/vercel.json").read_text(encoding="utf-8"))
     outside = [item["destination"].split(".app", 1)[1] for item in config["rewrites"] if item["destination"].startswith("http")]
-    assert outside == ["/v1/vision/readiness", "/v1/vision/metrics", "/v1/vision/target-metrics"]
+    assert outside == ["/health", "/ready", "/v1/vision/readiness", "/v1/vision/metrics", "/v1/vision/target-metrics"]
 
 
 def test_metrics_count_calls(make):

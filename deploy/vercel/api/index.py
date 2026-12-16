@@ -1,7 +1,7 @@
 """Vercel function: the HydroShield dashboard and operator walkthrough (synthetic data only).
 
 State lives in /tmp and resets when an instance is recycled. There is no key here.
-vercel.json routes /agents/* to the agents function and three read-only status paths to the model service on Railway.
+vercel.json routes /agents/* to the agents function and five read-only status paths to the model service on Railway.
 """
 
 from __future__ import annotations
