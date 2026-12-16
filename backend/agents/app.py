@@ -18,22 +18,22 @@ from urllib.parse import urlsplit
 import httpx
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 
-from hydroshield.byok import ByokFailure, OpenRouterByok
-from hydroshield.public_indicator_receipt import read_public_indicators
+from hydroshield.byok import OpenRouterByok
 
-from . import a2a, alerts, hydro_chat
-from .crew import AGENTS, AgentInputError, Crew, evidence_agent
+from . import a2a, alerts, hydro_chat, image_check, live_tests
+from .crew import AGENTS, HANDOFFS, AgentInputError, Crew, evidence_agent
 from .http_input import RequestError, read_body, read_text
-from .openrouter import KEY_FORMAT, OpenRouter, OpenRouterError
+from .openrouter import ProviderError
+from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
 
 LOG = logging.getLogger("hydroshield.agents")
 COOKIE = "hydroshield_agents"
-KEY_HEADER = "X-OpenRouter-Key"
+KEY_HEADERS = ("X-AI-Key", "X-OpenRouter-Key")  # The second is the older name and still works.
 SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
 # Other sites may read and run reviews here, but never record a decision.
 CORS_PATHS = {f"/api/{name}" for name in (
-    "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus",
+    "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
     "hydro/status", "hydro/search", "hydro/chat")}
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
@@ -107,7 +107,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     ledger.parent.mkdir(parents=True, exist_ok=True)
     ledger_lock = Lock()
     sessions, metrics = Sessions(), Metrics()
-    router = OpenRouter(transport)
+    router = Providers(transport)
     byok = OpenRouterByok(transport)
     extra_hosts = tuple(
         name.strip().lower() for name in os.getenv("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "").split(",") if name.strip())
@@ -151,7 +151,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             # No Allow-Credentials: another site can never use a visitor's cookie here.
             response.headers.update({
                 "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-                "Access-Control-Allow-Headers": f"Content-Type, {KEY_HEADER}, A2A-Version",
+                "Access-Control-Allow-Headers": f"Content-Type, {', '.join(KEY_HEADERS)}, A2A-Version",
                 "Access-Control-Max-Age": "600"})
         if "session_id" in g and request.cookies.get(COOKIE) != g.session_id:
             response.set_cookie(COOKIE, g.session_id, httponly=True, samesite="Strict",
@@ -166,15 +166,18 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def agent_error(error: AgentInputError) -> tuple[Response, int]:
         return jsonify(error=str(error)), 400
 
-    @app.errorhandler(OpenRouterError)
-    def provider_error(error: OpenRouterError) -> tuple[Response, int]:
+    @app.errorhandler(ProviderError)
+    def provider_error(error: ProviderError) -> tuple[Response, int]:
         return jsonify(error=str(error)), 502
 
+    def sent_key() -> str | None:
+        return next((request.headers[name] for name in KEY_HEADERS if name in request.headers), None)
+
     def key() -> str | None:
-        sent = request.headers.get(KEY_HEADER)
+        sent = sent_key()
         if sent is not None:
-            if not KEY_FORMAT.fullmatch(sent):
-                raise RequestError(400, "That does not look like an OpenRouter key. It starts with sk-or-.")
+            if router.find(sent) is None:
+                raise RequestError(400, KEY_HELP)
             return sent
         return g.session["key"] or os.getenv("OPENROUTER_API_KEY") or None
 
@@ -214,9 +217,10 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
 
     @app.get("/api/state")
     def state() -> Response:
-        source = "browser" if request.headers.get(KEY_HEADER) else "session" if g.session["key"] else "server" if os.getenv("OPENROUTER_API_KEY") else None
+        source = "browser" if sent_key() else "session" if g.session["key"] else "server" if os.getenv("OPENROUTER_API_KEY") else None
         return jsonify(
-            key_source=source, key_mode="header" if header_mode else "session", model=router.model, provider=router.provider,
+            key_source=source, key_mode="header" if header_mode else "session",
+            **router.describe(key()), providers=router.options(),
             agents=[{"id": name, "name": title, "role": role, "uses_ai": ai}
                     for name, (title, role, ai) in AGENTS.items()],
             cases=[evidence_agent(case_id) for case_id in ("INTAKE-01", "INTAKE-02")],
@@ -239,13 +243,13 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     @app.post("/api/key")
     def save_key() -> Response:
         value = read_text(read_body({"key"}), "key", 220)
-        if not KEY_FORMAT.fullmatch(value):
-            raise RequestError(400, "That does not look like an OpenRouter key. It starts with sk-or-.")
+        if router.find(value) is None:
+            raise RequestError(400, KEY_HELP)
         router.check_key(value)
         if header_mode:
-            return jsonify(key_source="browser")
+            return jsonify(key_source="browser", **router.describe(value))
         g.session["key"] = value
-        return jsonify(key_source="session")
+        return jsonify(key_source="session", **router.describe(value))
 
     @app.delete("/api/key")
     def forget_key() -> Response:
@@ -260,37 +264,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def paid_key() -> str:
         value = key()
         if not value:
-            raise RequestError(400, "Add your OpenRouter key first.")
+            raise RequestError(400, "Add your OpenRouter or Gemini key first.")
         spend()
         return value
-
-    @app.post("/api/live-test")
-    def live_test() -> Response:
-        """Order two fixed synthetic facts, to prove the key and the model route work."""
-        route = read_body({"route"}).get("route", "strict")
-        if route not in ("strict", "free"):
-            raise RequestError(400, "Choose the strict or free route.")
-        try:
-            result = {"status": "PASS", **byok.smoke(paid_key(), route)}
-        except ByokFailure as failure:
-            result = {"status": "FAIL", "reason": failure.reason, "hint": failure.hint}
-        metrics.count(f"live_test.{result['status']}")
-        return jsonify(result)
-
-    @app.post("/api/review-focus")
-    def review_focus() -> Response:
-        """Pick one fixed gap in the public study. No readings are sent."""
-        read_body(set())
-        path = Path(os.getenv("HYDROSHIELD_PUBLIC_INDICATOR_RECEIPT", "outputs/HydroShield-public-study-v5.json"))
-        try:
-            packet = read_public_indicators(path)
-        except (OSError, ValueError):
-            raise RequestError(409, "The public study is not available on this server.") from None
-        actions = {card["id"]: card["next_action"] for card in packet["indicators"]}
-        actions["buoy_transfer"] = "Validate the Queensland forecast on an independent series of turbidity rises."
-        result = byok.review_focus(paid_key(), packet["evidence_sha256"])
-        metrics.count(f"review_focus.{result['status']}")
-        return jsonify({**result, "next_action": actions.get(result["focus"])})
 
     @app.post("/api/decision")
     def decide() -> Response:
@@ -309,6 +285,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             record = {
                 "recorded_at_utc": datetime.now(timezone.utc).isoformat(), "reviewer": reviewer,
                 "decision": data["decision"], "execution_mode": "LOCAL_SIMULATION",
+                "handoff_to": HANDOFFS[result["action"]] if data["decision"] == "APPROVE" else None,
                 **{name: result[name] for name in (
                     "review_id", "case_id", "evidence_sha256", "mode", "action", "hold", "cited")},
             }
@@ -323,6 +300,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def show_metrics() -> Response:
         return jsonify(metrics.snapshot())
 
+    live_tests.register(app, router, byok, paid_key, metrics.count)
+    image_check.register(app, router, scenes, paid_key, metrics.count)
     alerts.register(app, crew, scenes, ledger)
     a2a.register(app, crew, key, spend, run_review)
     hydro_chat.register(app, router, key, spend, metrics.count)

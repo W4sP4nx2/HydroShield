@@ -39,7 +39,7 @@ for name, expected in files.items():
 shutil.copyfile(source / "LICENSE", target / "LICENSE")
 PY
 
-if grep -rIlE --exclude-dir=.vercel 'sk-or-v1-[0-9a-f]{20,}|OPENROUTER_API_KEY=[^"'"'"' ]|VERCEL_TOKEN|/Users/[a-z]' "$OUT"; then
+if grep -rIlE --exclude-dir=.vercel 'sk-or-v1-[0-9a-f]{20,}|AQ\.[A-Za-z0-9_-]{30,}|AIza[A-Za-z0-9_-]{30,}|OPENROUTER_API_KEY=[^"'"'"' ]|VERCEL_TOKEN|/Users/[a-z]' "$OUT"; then
   echo "ERROR: the files above contain a key or a personal path" >&2; exit 1
 fi
 du -sh "$OUT" | cut -f1 | sed "s|^|Built $OUT, |"

@@ -9,7 +9,7 @@ One command starts the prototype: `bash scripts/run_demo.sh`.
 | Part | What it does | Address |
 | --- | --- | --- |
 | Dashboard and model API (FastAPI) | Shows cases, serves the ONNX model, forwards agent requests | `127.0.0.1:8765` |
-| Review agents (Flask) | Runs the agents and calls OpenRouter | `127.0.0.1:8790` |
+| Review agents (Flask) | Runs the agents and calls OpenRouter or Gemini | `127.0.0.1:8790` |
 
 The steps from training to use are:
 
@@ -26,13 +26,13 @@ The satellite model stopped at step 2. The camera model is waiting for a person 
 ```mermaid
 flowchart TD
     accTitle: HydroShield agent review
-    accDescr: Fixed rules and the model status feed a triage agent and a challenger agent that use OpenRouter. Local checks validate their answers. A person approves or rejects.
+    accDescr: Fixed rules and the model status feed a triage agent and a challenger agent that use OpenRouter or Gemini. Local checks validate their answers. A person approves or rejects.
     S["Intake sensors and lab result"] --> E["Evidence agent<br/>fixed rules"]
     F["FastAPI model service"] -->|A2A| V["Vision agent<br/>model status"]
-    E --> T["Triage agent<br/>OpenRouter"]
+    E --> T["Triage agent<br/>OpenRouter or Gemini"]
     V --> T
     T --> K["Local check<br/>allowed step, real citations"]
-    K -->|valid| C["Challenger agent<br/>OpenRouter"]
+    K -->|valid| C["Challenger agent<br/>OpenRouter or Gemini"]
     K -->|invalid or offline| R["Fixed rule decides"]
     C --> H["Person approves or rejects"]
     R --> H
@@ -163,7 +163,7 @@ The service accepts calls only from its own site unless `HYDROSHIELD_CORS_ORIGIN
 
 ### Public demo on Vercel
 
-A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.vercel.app). Anyone with the link can open it. It has no utility data and no API key. Visitors add their own OpenRouter key.
+A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.vercel.app). Anyone with the link can open it. It has no utility data and no API key. Visitors add their own OpenRouter or Gemini key.
 
 | | On your computer | On Vercel |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ Every route, with its live status, is in the [endpoint map](ENDPOINTS.md).
 | `POST /api/hooks/huggingface` (port 8790) | Receive a signed Hugging Face webhook |
 | `POST /api/satellite` (port 8790) | Run the trained satellite model on an example scene |
 | `POST /api/decision` (port 8790) | Record a person's decision |
-| `POST /api/key` (port 8790) | Check the user's OpenRouter key and keep it for the session |
+| `POST /api/key` (port 8790) | Check the user's OpenRouter or Gemini key and keep it for the session |
 | `POST /api/live-test`, `POST /api/review-focus` (port 8790) | Test the model route and the public-study pipeline with fixed inputs |
 
 In the local demo, put `/edge` before the first three paths. The dashboard also offers the port 8790 paths under `/agents`, for example `/agents/api/review` on port 8765.
@@ -226,8 +226,8 @@ The response gives the suggested step, the facts cited, any hold, the model used
 
 ## 5. Security considerations
 
-- **API key.** The user pastes their own OpenRouter key (BYOK) under **Technical settings** on the dashboard. The dashboard forwards it once to the agent service and does not keep it. The agent service keeps it in memory for that browser session. It is never saved, logged or sent back to the browser. It stops working after an hour without use. On Vercel the key stays in the browser tab, passes through the server with each request and is not stored. `OPENROUTER_API_KEY` is an alternative for servers.
-- **What leaves the machine.** Only the synthetic case facts and the user's question go to OpenRouter, over HTTPS. Requests ask for providers with zero data retention and no data collection. Do not send real utility records without a separate review.
+- **API key.** The user pastes their own OpenRouter or Gemini key (BYOK) under **Technical settings** on the dashboard. The dashboard forwards it once to the agent service and does not keep it. The agent service keeps it in memory for that browser session. It is never saved, logged or sent back to the browser. It stops working after an hour without use. On Vercel the key stays in the browser tab, passes through the server with each request and is not stored. `OPENROUTER_API_KEY` is an alternative for servers.
+- **What leaves the machine.** Only the synthetic case facts, the user's question and, for the image check, one public satellite image go to the provider that issued the key, over HTTPS. Gemini requests ask Google not to store them, but with a free key Google may still use them to improve its products. OpenRouter requests ask for providers with zero data retention and no data collection. Do not send real utility records without a separate review.
 - **Prompt injection.** A question can contain hostile instructions. The model has no tools, can only return listed options, and every answer is checked again locally. Displayed explanations are fixed text, not model text.
 - **Access.** Both services answer on localhost. Cross-site requests are blocked, and session cookies are `HttpOnly` and `SameSite=Strict`. The FastAPI service supports hashed bearer tokens with roles. The Flask service has no user accounts.
 - **Containers.** They run as a non-root user with a read-only filesystem and no extra privileges. Python packages are pinned by hash.
@@ -251,5 +251,5 @@ Docker checks the health of both services every 30 seconds. **There is no automa
 
 - Automated tests cover the agent rules, key handling and failure cases: `tests/test_agents.py`.
 - The browser flow, both containers and the A2A link were run on the Mac with synthetic cases.
-- AI answers were simulated. OpenRouter was contacted only with an invalid key, which it rejected as expected.
+- AI answers were simulated in the tests. On 16 December 2026 OpenRouter accepted a real key but had no credit, and Gemini accepted a real key but its model was overloaded (HTTP 503). No real AI answer has been recorded yet.
 - **Still to do:** test a real key under Technical settings on the dashboard, or with `bash scripts/test_openrouter.sh`.

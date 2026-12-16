@@ -226,7 +226,7 @@ def test_compact_workspace_keeps_sections_and_readiness_in_sync(intake_url, widt
             sync.expect(settings.get_by_role("button", name="Runtime")).to_have_attribute(
                 "aria-current", "page"
             )
-            settings.get_by_role("button", name="Agent contracts").click()
+            settings.get_by_role("button", name="Agentic actions").click()
             sync.expect(page.locator("#agent-contract-state")).to_have_text("Published")
             sync.expect(page.get_by_role("link", name="Open agent card JSON")).to_be_visible()
             assert page.locator("#agent-contract-skills li").count() >= 1

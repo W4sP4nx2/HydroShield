@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -22,11 +23,27 @@ ADVICE = {
 }
 
 
-class OpenRouterError(RuntimeError):
+class ProviderError(RuntimeError):
     """A provider failure with text that is safe to show to the user."""
+
+    def __init__(self, message: str, code: str = "PROVIDER_ERROR") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def parse_object(reply: httpx.Response, name: str) -> dict[str, Any]:
+    try:
+        payload = reply.json()
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        raise ProviderError(f"{name} returned an unreadable response.")
+    return payload
 
 
 class OpenRouter:
+    name = "OpenRouter"
+
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self.model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4.1-mini")
         self.provider = os.getenv("OPENROUTER_PROVIDER", "azure")
@@ -38,28 +55,27 @@ class OpenRouter:
                 method, path, json=body, headers={"Authorization": f"Bearer {key}"}
             )
         except httpx.TimeoutException:
-            raise OpenRouterError("OpenRouter took longer than 30 seconds.") from None
+            raise ProviderError("OpenRouter took longer than 30 seconds.") from None
         except httpx.HTTPError:
-            raise OpenRouterError("Could not reach OpenRouter.") from None
+            raise ProviderError("Could not reach OpenRouter.") from None
         if reply.status_code != 200:
-            raise OpenRouterError(
+            raise ProviderError(
                 ADVICE.get(reply.status_code, f"OpenRouter returned HTTP {reply.status_code}.")
             )
-        try:
-            payload = reply.json()
-        except ValueError:
-            payload = None
-        if not isinstance(payload, dict):
-            raise OpenRouterError("OpenRouter returned an unreadable response.")
-        return payload
+        return parse_object(reply, self.name)
 
     def check_key(self, key: str) -> None:
         """Validate the key without spending credit."""
         self._send("GET", "/key", key)
 
     def choose(self, key: str, *, system: str, packet: dict, schema: dict,
-               max_tokens: int = 300) -> tuple[dict, dict]:
+               max_tokens: int = 300, images: tuple[bytes, ...] = ()) -> tuple[dict, dict]:
         """Return one schema-bound choice and its usage. No tools are offered."""
+        content: str | list[dict] = json.dumps(packet)
+        if images:
+            content = [{"type": "text", "text": content}, *(
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{base64.b64encode(image).decode()}"}}
+                for image in images)]
         started = perf_counter()
         payload = self._send("POST", "/chat/completions", key, {
             "model": self.model,
@@ -67,7 +83,7 @@ class OpenRouter:
             "max_tokens": max_tokens,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": json.dumps(packet)},
+                {"role": "user", "content": content},
             ],
             "response_format": {
                 "type": "json_schema",
@@ -86,11 +102,11 @@ class OpenRouter:
             if not isinstance(answer, dict):
                 raise ValueError
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-            raise OpenRouterError("The model returned an incomplete answer.") from None
+            raise ProviderError("The model returned an incomplete answer.") from None
         usage = payload.get("usage")
         usage = usage if isinstance(usage, dict) else {}
         return answer, {
-            "model": str(payload.get("model") or self.model),
+            "provider": self.name, "model": str(payload.get("model") or self.model),
             "tokens": usage.get("total_tokens"),
             "cost_usd": usage.get("cost"),
             "latency_ms": round((perf_counter() - started) * 1000),

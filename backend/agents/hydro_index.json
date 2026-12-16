@@ -1,6 +1,6 @@
 {
  "label": "HydroShield water scenarios",
- "revision": "66f190fdb6e57680",
+ "revision": "d2880a191b63d3f5",
  "passages": [
   {
    "source": "docs/SCENARIOS.md",
@@ -85,6 +85,60 @@
    "heading": "HydroShield water scenarios > Wastewater quality at the outfall",
    "text": "The synthetic outfall shows an effluent flow of 118 L/s and an effluent pH of 7.2. The BOD laboratory result is out of date, so the status is evidence hold. The water-quality analyst checks the outfall, the sample time and the licensed reporting period.",
    "sha256": "5d262295b234594dc72f83f9e30071918f918bcf5518c9c783a6de8cf600338e"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Roles: what does each role do in the demo?",
+   "text": "The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst reviews the readings and the lab result. The auditor checks who decided and on which evidence. The buyer judges whether the demo fits the utility's own process. All five roles see the same synthetic cases.",
+   "sha256": "86707b7a817256cb1b525b865c9fc1d8ea5a6d8e3055c654fd95649161e308cd"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Analyst view: what should a water-quality analyst compare?",
+   "text": "In INTAKE-01 the turbidity rises from 34 NTU to 38 NTU in five minutes, and the bench lab result of 35 NTU lies between them. The online and lab values agree that turbidity is above the 30 NTU demo limit. In INTAKE-02 the online value is 36 NTU and the bench lab result is 18 NTU, so they disagree. The analyst should not draw a trend from INTAKE-02, because a scheduled reading is missing.",
+   "sha256": "d7dd761c4637df476d0e246aa9fced974f0574eca1e4edd439dfea76b71d2242"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Auditor view: what does the audit record show?",
+   "text": "Each recorded decision leaves a receipt. It lists the time, the reviewer's name, the case, the chosen step, the hold state, the cited facts and the decision. It also holds a SHA-256 fingerprint of the evidence and one of the receipt itself, so an accidental change can be spotted. The receipt is not signed, so it does not prove who wrote it. Names are typed in and not verified, because the demo has no user accounts. The audit record covers simulated steps only.",
+   "sha256": "aa57f6796c0918542cc88653cf0d425065c57bf6e1a43d93fde69963b20918c1"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Buyer view: what can a buyer evaluate?",
+   "text": "A buyer can try the two intake cases, ask about the demo policies, record a decision and inspect its receipt. The demo has no real utility data, no approved utility procedure and no completed utility pilot. Before a pilot, a utility must supply its own limits, roles and test data. The demo makes no claim about savings or regulatory compliance.",
+   "sha256": "559f9cc89593f3597df2a826d3dadaf59d313f0f6095e58b5fd80aee0ab52834"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > ALERT-01: how does alert escalation work?",
+   "text": "This is an example alert plan for INTAKE-01. The alert opens at 09:05 UTC, when the case qualifies. The duty operator is reminded after 30 minutes. After 45 minutes without an acknowledgement, the alert escalates to the duty supervisor. The 60 minute response limit ends at 10:05 UTC. In the demo the operator acknowledges at 09:17, so nothing escalates. The demo lists alerts on the page and does not send messages or run these timers.",
+   "sha256": "d10faecf3da15ed2c60f4e1aeea2311ae410047b07f295c4de3e32380103c3b1"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Alert fatigue: how are repeated alerts handled?",
+   "text": "In this example, the stale sensor in INTAKE-02 repeats the same fault 12 times in one hour. The plan groups the repeats into one open alert with a count of 12, so the operator sees one task. Grouping never closes an alert and never removes a hold. A new fault type or a higher priority opens a separate alert.",
+   "sha256": "9bcbc35a66d7752ef847ed1fff987dbfcda477404a6727b55a7f5ac952e0a668"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > ENERGY-01: why does pump energy need review?",
+   "text": "The synthetic intake pump draws 118 kW and moves 846 m3 per hour, which is 0.14 kWh for each m3. The example baseline is 0.12 kWh per m3. The higher pump energy needs a maintenance review. It does not show a cause, and it says nothing about water quality. HydroShield reads the values and cannot control the pump.",
+   "sha256": "1671ed3ac504d76f862b2ddf493bfebc0f95c83e3dfc182f346d13b775b801ef"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Energy management alarm: what happens when SCADA and EMS alarms arrive together?",
+   "text": "SCADA is the plant control system and EMS is the energy management system. In this example, SCADA reports the stale turbidity sensor at 10:05 UTC and the EMS reports high pump power at 10:06 UTC. They are two separate alarms. The OT lead checks the sensor feed and the energy manager reviews the pump power. Neither alarm confirms the other, and INTAKE-02 stays on hold.",
+   "sha256": "3d8ccdec653a11cd5877acc4830ab9590852964b0bb46fafacf4d05bbda2b606"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Load shedding: does an energy request override a treatment hold?",
+   "text": "No. In this example, the EMS asks the site to cut 40 kW of load at 17:00 UTC while a water case is on hold. The energy request does not release the hold and does not approve any equipment change. The energy manager passes the request to the duty supervisor, who decides with the utility's own procedure. HydroShield records the conflict and sends no command.",
+   "sha256": "0e31198a992d29a646f96ef74ce394e85908df4851060e95106fd1448d17eb03"
   }
  ]
 }

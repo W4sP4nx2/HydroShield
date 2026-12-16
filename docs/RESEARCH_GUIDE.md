@@ -64,7 +64,7 @@ HYDROSHIELD_SHARED_REVIEW_SUMMARY=outputs/Station-replay/shared/summary.json PYT
   --port 8765 --state tmp/intake-demo.sqlite3 --edge-api
 ```
 
-In **Technical settings → Agent contracts**, check that the research agent shows **Matches dashboard v5** and **Matches shared study**. [Release checks](thesis_ops/INDICATOR_RELEASE_CHECKLIST.md) · v5 results (`outputs/Station-replay/RELEASE_QA_V5.md`) · [Human alpha walkthrough](thesis_ops/DASHBOARD_ALPHA_UAT.md)
+In **Technical settings → Agentic actions**, check that the research agent shows **Matches dashboard v5** and **Matches shared study**. [Release checks](thesis_ops/INDICATOR_RELEASE_CHECKLIST.md) · v5 results (`outputs/Station-replay/RELEASE_QA_V5.md`) · [Human alpha walkthrough](thesis_ops/DASHBOARD_ALPHA_UAT.md)
 
 Open [Turbidity replay](http://127.0.0.1:8765/#turbidity) and choose **Check latest turbidity** for the publisher's latest Hackberry Bay reading. The check runs on demand and shows quality and age. The single-reading replay keeps both models on the 2025 archive. One daily review includes a separate 2026 sample.
 

@@ -46,7 +46,7 @@ def test_agent_cards_revalidate_and_recover_independently(intake_url):
             settings = navigation.get_by_role("group", name="Technical settings sections")
             settings.get_by_role("button", name="Runtime", exact=True).click()
             with page.expect_response(lambda response: response.url == public_card_url) as check:
-                settings.get_by_role("button", name="Agent contracts", exact=True).click()
+                settings.get_by_role("button", name="Agentic actions", exact=True).click()
             assert check.value.status == 503
 
             sync.expect(public_status).to_have_text("Unavailable")

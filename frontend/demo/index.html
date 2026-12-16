@@ -17,6 +17,7 @@
   <script defer src="workload-fit.js"></script>
   <script defer src="agent-contract.js"></script>
   <script defer src="agent-review.js"></script>
+  <script defer src="agent-activity.js"></script>
   <script defer src="alerts.js"></script>
   <script defer src="hydro-chat.js"></script>
   <script defer src="app.js"></script>
@@ -52,7 +53,7 @@
         <button class="nav-primary" data-nav="settings" data-group="technical" aria-controls="nav-technical"><span class="nav-icon" aria-hidden="true">⌾</span>Technical settings</button>
         <div class="nav-pages" role="group" aria-label="Technical settings sections" id="nav-technical" data-group-panel="technical" hidden>
           <button data-nav="settings">API key and runtime</button>
-          <button data-nav="agent-contract">Agent contracts</button>
+          <button data-nav="agent-contract">Agentic actions</button>
           <button data-nav="duplicate-review">Duplicate review</button>
           <button data-nav="playground">API playground</button>
           <button data-nav="keys">Demo credentials</button>
@@ -409,15 +410,16 @@
         </figure>
       </section>
       <section class="view" id="settings" data-group="technical" hidden>
-        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your OpenRouter key, execution policy and the local evaluation receipt.</p></div></div>
+        <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your AI key, execution policy and the local evaluation receipt.</p></div></div>
         <article class="panel" id="byok-panel" aria-labelledby="byok-title">
           <div class="panel-heading">
-            <div><h2 id="byok-title">Your OpenRouter key (BYOK)</h2><p class="muted">Use your own key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
+            <div><h2 id="byok-title">Your AI key (BYOK)</h2><p class="muted">Use your own OpenRouter or Gemini key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
             <span class="pill neutral" id="byok-state">Checking</span>
           </div>
           <form id="byok-form" class="stack-form">
-            <label>API key <input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…" aria-describedby="byok-hint" required></label>
+            <label>API key <input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-… or AQ.…" aria-describedby="byok-hint byok-privacy" required></label>
             <p class="muted" id="byok-hint">Your key stays in this computer's memory. It is never saved to a file and stops working after an hour without use.</p>
+            <p class="muted" id="byok-privacy"><b>Gemini free keys:</b> Google may use what you send to improve its products, and people may read it. Never enter real or personal data. In the European Economic Area, Switzerland and the UK, use a paid Gemini key. Create the key in Google AI Studio. Google rejects older keys that have no restrictions. <a class="external" href="https://aistudio.google.com/docs/terms" target="_blank" rel="noopener">Gemini API terms</a></p>
             <div class="button-row"><button class="button primary">Check and use key</button><button type="button" class="button subtle" id="byok-forget" hidden>Remove key</button></div>
           </form>
           <p id="byok-status" role="status" aria-live="polite"></p>
@@ -430,7 +432,7 @@
           <form id="agent-form" class="stack-form">
             <label>Case <select id="agent-case"></select></label>
             <label>Question (optional) <input id="agent-question" maxlength="300" placeholder="Why is this case on hold?" aria-describedby="agent-hint"></label>
-            <p class="muted" id="agent-hint">With a key, the case facts and your question go to OpenRouter. Do not enter real utility data. Without a key, the fixed rules answer.</p>
+            <p class="muted" id="agent-hint">With a key, the case facts and your question go to the provider that issued it. Do not enter real utility data. Without a key, the fixed rules answer.</p>
             <div class="button-row"><button class="button primary">Run agents</button></div>
           </form>
           <section id="agent-result" aria-labelledby="agent-result-title" hidden>
@@ -440,6 +442,8 @@
             <div id="satellite-view" hidden>
               <p id="satellite-summary" class="muted"></p>
               <div id="satellite-maps" class="satellite-maps"></div>
+              <div class="button-row"><button type="button" class="button subtle" id="image-check">Ask the AI what the image shows</button></div>
+              <p id="image-check-result" class="muted" role="status">Research only. This sends the public satellite image to your AI provider. It never changes the case or its hold.</p>
             </div>
             <p id="agent-answer"></p>
             <dl class="setting-list">
@@ -470,7 +474,7 @@
           <article class="panel">
             <div class="panel-heading"><h2>Provider routing</h2></div>
             <dl class="setting-list">
-              <div><dt>Gemini</dt><dd>Optional evidence critic. May add a hold or request human review.</dd></div>
+              <div><dt>Gemini</dt><dd>Same agents and rules, with your Gemini key. It can choose only permitted steps.</dd></div>
               <div><dt>OpenRouter</dt><dd>Runs the triage and challenger agents with your key. It can choose only permitted steps.</dd></div>
               <div><dt>Fallback</dt><dd>Deterministic decision and cited excerpts</dd></div>
               <div><dt>Provider access</dt><dd id="provider-access">Off until you add a key</dd></div>
@@ -485,7 +489,30 @@
       </section>
       <section class="view" id="agent-contract" data-group="technical" hidden>
         <div class="page-intro">
-          <div><h1>Agent contracts</h1><p class="lede">Check the interfaces and skills advertised by both local services.</p></div>
+          <div><h1>Agentic actions</h1><p class="lede">See what each agent did, who it handed to, and who decided.</p></div>
+        </div>
+        <article class="panel" aria-labelledby="activity-title">
+          <div class="panel-heading">
+            <div><h2 id="activity-title" tabindex="-1">Cases and handoffs</h2><p class="muted">Agents suggest. A person decides. The list stays in this tab, and every handoff is simulated.</p></div>
+            <button type="button" id="activity-run" class="button primary">Run all four cases</button>
+          </div>
+          <label class="activity-name">Your name or alias <input id="activity-reviewer" maxlength="40" autocomplete="off" placeholder="Needed to approve or reject"></label>
+          <p id="activity-status" role="status" aria-live="polite"></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Cases and handoffs table"><table class="activity-table">
+            <thead><tr><th scope="col">Case</th><th scope="col">Next step</th><th scope="col">Handoffs</th><th scope="col">Hold</th><th scope="col">Decision and receipt</th></tr></thead>
+            <tbody id="activity-cases"></tbody></table></div>
+          <h3>How a case is decided</h3>
+          <div id="activity-paths"></div>
+          <h3>Last action of each agent</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Last action of each agent table"><table class="activity-table">
+            <thead><tr><th scope="col">Agent</th><th scope="col">Case</th><th scope="col">Last action</th><th scope="col">Result</th><th scope="col">Handed to</th></tr></thead>
+            <tbody id="activity-agents"></tbody></table></div>
+          <h3>Intake rehearsal handoffs</h3>
+          <ul id="activity-intake"></ul>
+          <p class="muted"><a class="external" href="/intake-rehearsal">Open the intake rehearsal</a> to acknowledge and refer a case as an operator or supervisor.</p>
+        </article>
+        <div class="page-intro activity-contracts">
+          <div><h2>Service contracts</h2><p class="muted">The interfaces and skills published by the two FastAPI services.</p></div>
           <button type="button" id="agent-contract-refresh" class="button subtle">Check agent cards</button>
         </div>
         <div class="secondary-grid">
@@ -526,21 +553,50 @@
             <form id="request-form" class="stack-form">
               <label>Endpoint
                 <select id="endpoint">
-                  <option value="/demo/v1/evidence">GET /demo/v1/evidence (Fixture)</option>
-                  <option value="/demo/v1/provenance">GET /demo/v1/provenance (Fixture)</option>
-                  <option value="/v1/system/status">GET /v1/system/status (Fixture)</option>
-                  <option value="/edge/health">GET /edge/health</option>
-                  <option value="/edge/ready">GET /edge/ready</option>
-                  <option value="/edge/v1/system/status">GET /edge/v1/system/status</option>
-                  <option value="/edge/v1/vision/readiness">GET /edge/v1/vision/readiness</option>
-                  <option value="/edge/v1/vision/metrics">GET /edge/v1/vision/metrics</option>
-                  <option value="/edge/v1/research/runs">GET /edge/v1/research/runs</option>
-                  <option value="/edge/v1/research/satellite-context">GET /edge/v1/research/satellite-context</option>
-                  <option value="/edge/v1/cases/evaluate">POST /edge/v1/cases/evaluate</option>
-                  <option value="/edge/v1/evidence/search">POST /edge/v1/evidence/search</option>
-                  <option value="/edge/v1/evidence/brief">POST /edge/v1/evidence/brief</option>
-                  <option value="/edge/v1/vision/analyze">POST /edge/v1/vision/analyze</option>
-                  <option value="/demo/rag/agent-brief">POST /demo/rag/agent-brief (your computer only)</option>
+                  <optgroup label="Service health">
+                    <option value="/edge/health">GET /edge/health</option>
+                    <option value="/edge/ready">GET /edge/ready</option>
+                    <option value="/edge/v1/system/status">GET /edge/v1/system/status</option>
+                  </optgroup>
+                  <optgroup label="Agents">
+                    <option value="/agents/api/state">GET /agents/api/state</option>
+                    <option value="/agents/api/review">POST /agents/api/review</option>
+                    <option value="/agents/api/image-check">POST /agents/api/image-check (needs your AI key)</option>
+                    <option value="/agents/api/metrics">GET /agents/api/metrics</option>
+                    <option value="/agents/review/.well-known/agent-card.json">GET /agents/review/.well-known/agent-card.json</option>
+                    <option value="/agents/evidence/message:send">POST /agents/evidence/message:send (A2A)</option>
+                  </optgroup>
+                  <optgroup label="Hydro policy chat (RAG)">
+                    <option value="/agents/api/hydro/status">GET /agents/api/hydro/status</option>
+                    <option value="/agents/api/hydro/search">POST /agents/api/hydro/search</option>
+                    <option value="/agents/api/hydro/chat">POST /agents/api/hydro/chat</option>
+                  </optgroup>
+                  <optgroup label="Satellite and camera">
+                    <option value="/agents/api/satellite">POST /agents/api/satellite</option>
+                    <option value="/edge/v1/vision/readiness">GET /edge/v1/vision/readiness</option>
+                    <option value="/edge/v1/vision/metrics">GET /edge/v1/vision/metrics</option>
+                    <option value="/edge/v1/vision/target-metrics">GET /edge/v1/vision/target-metrics</option>
+                    <option value="/edge/v1/vision/analyze">POST /edge/v1/vision/analyze</option>
+                  </optgroup>
+                  <optgroup label="Cases and alerts">
+                    <option value="/demo/intake/state">GET /demo/intake/state</option>
+                    <option value="/agents/api/alerts">GET /agents/api/alerts</option>
+                    <option value="/edge/v1/cases/evaluate">POST /edge/v1/cases/evaluate</option>
+                  </optgroup>
+                  <optgroup label="Model service evidence">
+                    <option value="/edge/v1/evidence/search">POST /edge/v1/evidence/search</option>
+                    <option value="/edge/v1/evidence/brief">POST /edge/v1/evidence/brief</option>
+                    <option value="/edge/v1/research/runs">GET /edge/v1/research/runs</option>
+                    <option value="/edge/v1/research/satellite-context">GET /edge/v1/research/satellite-context</option>
+                  </optgroup>
+                  <optgroup label="Your computer only">
+                    <option value="/demo/rag/agent-brief">POST /demo/rag/agent-brief</option>
+                  </optgroup>
+                  <optgroup label="Saved examples">
+                    <option value="/demo/v1/evidence" selected>GET /demo/v1/evidence (Fixture)</option>
+                    <option value="/demo/v1/provenance">GET /demo/v1/provenance (Fixture)</option>
+                    <option value="/v1/system/status">GET /v1/system/status (Fixture)</option>
+                  </optgroup>
                 </select>
               </label>
               <p id="scope-hint" class="muted"></p>
@@ -585,7 +641,7 @@
       </section>
       <section class="view" id="controls" data-group="review" hidden>
         <div class="page-intro"><div><p class="eyebrow">GOVERNANCE</p><h1>NIST CSF 2.0 controls</h1><p class="lede">The project’s read-only risk profile, with evidence gaps and target outcomes.</p></div><span class="pill neutral">27 Nov 2026 profile</span></div>
-        <article class="panel"><p class="context-inline">Use this profile to plan risk work. It provides no certification or security assurance.</p><div class="table-wrap"><table class="controls-table"><thead><tr><th>Function</th><th>Current</th><th>Evidence and gap</th><th>Target outcome</th></tr></thead><tbody id="nist-rows"></tbody></table></div><a class="external" href="https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20" target="_blank" rel="noopener">NIST CSF 2.0 reference ↗</a></article>
+        <article class="panel"><p class="context-inline">Use this profile to plan risk work. It provides no certification or security assurance.</p><div class="table-wrap" tabindex="0" role="region" aria-label="NIST controls table"><table class="controls-table"><thead><tr><th>Function</th><th>Current</th><th>Evidence and gap</th><th>Target outcome</th></tr></thead><tbody id="nist-rows"></tbody></table></div><a class="external" href="https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20" target="_blank" rel="noopener">NIST CSF 2.0 reference ↗</a></article>
       </section>
       <footer class="workspace-footer"><span>HydroShield research prototype</span><span>Public satellite context · synthetic operational cases</span></footer>
     </main>
@@ -597,11 +653,13 @@
       <span class="pill neutral" id="hydro-mode">Scenarios only</span>
       <button type="button" id="hydro-close" class="button subtle">Close</button>
     </div>
+    <label class="hydro-role">Questions for <select id="hydro-role"></select></label>
     <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
     <form id="hydro-key-form" class="hydro-form" autocomplete="off">
-      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Use your OpenRouter key" placeholder="Use your OpenRouter key">
+      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter or Gemini key" aria-describedby="hydro-key-note" placeholder="OpenRouter or Gemini key">
       <button class="button subtle">Check and use</button>
     </form>
+    <p id="hydro-key-note" class="hydro-note">Optional. Google may use and review what you send with a free Gemini key, so never enter real data.</p>
     <p id="hydro-key-status" class="hydro-note" role="status"></p>
     <form id="hydro-form" class="hydro-form">
       <input id="hydro-input" maxlength="300" autocomplete="off" required aria-label="Your question" placeholder="Ask about a case or policy">

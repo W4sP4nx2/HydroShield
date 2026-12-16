@@ -56,7 +56,7 @@ def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Calla
             answer = run_review(case_id, question)
         else:
             if not key():
-                raise RequestError(503, "This agent needs an OpenRouter key.")
+                raise RequestError(503, "This agent needs an OpenRouter or Gemini key.")
             evidence, _ = crew.gather(case_id)
             action = read_text(data, "action", 40) if agent == "challenger" else ""
             if agent == "challenger" and action not in ACTIONS:

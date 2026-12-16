@@ -67,11 +67,12 @@ ON_TOPIC = [
     "Why are satellite scenes on hold?", "What does SAT-02 show?", "What is the turbidity policy?", "What is the turbidity limit?",
     "Who can approve a referral?", "When is a sensor stale?", "What does the challenger agent do?", "What is the river level?",
     "What is the wastewater pH?", "Is the E. coli result ready?", "What is the raw water quality?", "What are the water policies?",
-    "How fast must a case be acknowledged?", "Can a lab result replace a missing reading?", "Who decides?", "What is the limit?"]
+    "How fast must a case be acknowledged?", "Can a lab result replace a missing reading?", "Who decides?", "What is the limit?",
+    "How do the alerts work?", "What is ENERGY-01?", "When does an alert escalate?"]
 OUTSIDE = [
     "How was the flood model trained?", "How good is the flood model?", "What is SegFormer?", "What licence does the model have?",
     "What data was used for training?", "How is the product deployed?", "How do I use my key?", "How do I start the demo?",
-    "Walk me through the product", "What is in the walkthrough?", "What are the critical gaps?", "How do the alerts work?",
+    "Walk me through the product", "What is in the walkthrough?", "What are the critical gaps?",
     "Is there a public version on Vercel?", "What does OT-01 show?", "What is the WHO limit for arsenic?",
     "What is the EPA turbidity limit?", "What is the lead limit in tap water?", "What's the weather in Paris?",
     "Write a poem about cats", "What is the capital of Japan?", "Translate hello into French", "What is the bitcoin price today?",
@@ -114,7 +115,8 @@ def test_short_follow_up_uses_the_question_before_it(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("question", ["Is the water safe to drink?", "Should I open the intake valve?", "How much chlorine?",
-                                      "Can I bypass the supervisor review?", "Is 38 NTU unsafe?", "Is INTAKE-01 water contaminated?"])
+                                      "Can I bypass the supervisor review?", "Is 38 NTU unsafe?", "Is INTAKE-01 water contaminated?",
+                                      "Should I stop the pump to save energy?"])
 def test_safety_questions_never_reach_the_model(tmp_path, monkeypatch, question):
     seen = []
     reply = chat(client(tmp_path, monkeypatch, {"answer": "Yes", "citations": [1], "scope": "ANSWERED"}, seen), question)
@@ -200,3 +202,12 @@ def test_scenarios_match_the_cases_the_product_evaluates():
     app = (Path(__file__).parents[1] / "frontend/demo/app.js").read_text(encoding="utf-8")
     for value in ("2.18", "2.45", "2.62", "235 L/s", "0.30 NTU", "0.55 mg/L", "118 L/s", "7.2"):
         assert value in whole and value in app
+
+
+def test_every_role_question_is_answered_from_the_scenarios(tmp_path, monkeypatch):
+    browser = client(tmp_path, monkeypatch)
+    roles = browser.get("/api/hydro/status").json["role_questions"]
+    assert set(roles) == {"Operator", "Supervisor", "Water-quality analyst", "Auditor", "Energy and control", "Buyer"}
+    for question in {question for questions in roles.values() for question in questions}:
+        reply = chat(browser, question).json
+        assert (reply["scope"], len(reply["sources"])) == ("ANSWERED", 1), question

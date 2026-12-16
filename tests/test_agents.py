@@ -268,7 +268,7 @@ def test_pipeline_rejects_a_changed_digest(make, monkeypatch):
 def test_hosted_mode_uses_the_key_per_request_and_keeps_nothing(make, monkeypatch, tmp_path, caplog):
     monkeypatch.setenv("HYDROSHIELD_AGENT_KEY_MODE", "header")
     client, sent = make(), {"X-OpenRouter-Key": KEY}
-    assert client.post("/api/key", json={"key": KEY}).json == {"key_source": "browser"}
+    assert client.post("/api/key", json={"key": KEY}).json["key_source"] == "browser"
     assert review(client).json["mode"] == "RULES_ONLY"
     with caplog.at_level("INFO"):
         result = client.post("/api/review", json={"case_id": "INTAKE-01"}, headers=sent)

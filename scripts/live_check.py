@@ -1,8 +1,8 @@
 """Test the real AI path on the local demo and the public site with one pasted key.
 
-Usage: .venv/bin/python scripts/live_check.py [--site local|public|both]
+Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini] [--site local|public|both]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
-The report in tmp/live-check.json holds results only. About 10 small paid AI calls for each site.
+The report in tmp/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
 """
 
 from __future__ import annotations
@@ -15,18 +15,24 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from getpass import getpass
 from pathlib import Path
+from time import sleep
 
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = {"local": "http://127.0.0.1:8765", "public": "https://hydroshield-demo.vercel.app"}
-KEY = re.compile(r"sk-or-[A-Za-z0-9_-]+")
+KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+")}
+NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini"}
+KEY = re.compile("|".join(pattern.pattern for pattern in KEYS.values()))
+ROLES = {"Analyst": "What should an analyst compare?", "Auditor": "What does the audit record show?",
+         "Buyer": "What can a buyer evaluate?"}
 QUESTION = "Why is INTAKE-02 on hold?"
 
 
 class Site:
-    def __init__(self, name: str, url: str, transport: httpx.BaseTransport | None = None) -> None:
-        self.name, self.rows = name, []
+    def __init__(self, name: str, url: str, transport: httpx.BaseTransport | None = None,
+                 pause: float = 0) -> None:
+        self.name, self.rows, self.pause = name, [], pause
         self.http = httpx.Client(base_url=f"{url}/agents/api", timeout=100, transport=transport)
 
     def call(self, path: str, body: dict | None = None, method: str = "POST") -> dict:
@@ -47,13 +53,14 @@ class Site:
         return passed
 
     def use_key(self, key: str) -> tuple[bool, str]:
-        source = self.call("key", {"key": key})["key_source"]
+        reply = self.call("key", {"key": key})
+        source = reply["key_source"]
         if source == "browser":  # The public site keeps nothing, so the key goes with each request.
-            self.http.headers["X-OpenRouter-Key"] = key
-        return source in ("session", "browser"), f"accepted, kept in {source}"
+            self.http.headers["X-AI-Key"] = key
+        return source in ("session", "browser"), f"accepted by {reply['provider']}, kept in {source}"
 
     def forget_key(self) -> tuple[bool, str]:
-        self.http.headers.pop("X-OpenRouter-Key", None)
+        self.http.headers.pop("X-AI-Key", None)
         self.call("key", method="DELETE")
         source = self.call("state", method="GET")["key_source"]
         return source is None, "no key left" if source is None else f"a {source} key is still active"
@@ -78,6 +85,16 @@ class Site:
             good, detail = len(receipt["record_sha256"]) == 64, f"{detail}, receipt written"
         return good, detail
 
+    def image(self) -> tuple[bool, str]:
+        result = self.call("image-check", {"scene_id": "SAT-01"})
+        good = result["status"] == "RESEARCH_ONLY" and result["hold"] is True and result["changes_case"] is False
+        return good, f"{result['text']} {result['usage']['model']}, {result['usage']['latency_ms']} ms"
+
+    def ai(self, title: str, work: Callable[[], tuple[bool, str]]) -> bool:
+        """Run a check that calls the AI. Free keys allow only a few calls a minute."""
+        sleep(self.pause)
+        return self.check(title, work)
+
     def camera_service(self) -> tuple[bool, str]:
         status = self.call("review", {"case_id": "INTAKE-01"})["vision"]["status"]
         return status != "UNREACHABLE", status
@@ -98,13 +115,16 @@ class Site:
         self.check("Camera model service answers", self.camera_service)
         if self.check("Key check", lambda: self.use_key(key)):
             more = "REQUEST_MORE_EVIDENCE"
-            self.check("Model and provider", self.model_route)
-            self.check("INTAKE-01 review", lambda: self.review("INTAKE-01", {"REFER_WATER_QUALITY", more}, None))
-            self.check("INTAKE-02 stays on hold", lambda: self.review("INTAKE-02", {"CHECK_SENSOR_FEED", more}, True))
+            self.ai("Model and provider", self.model_route)
+            self.ai("INTAKE-01 review", lambda: self.review("INTAKE-01", {"REFER_WATER_QUALITY", more}, None))
+            self.ai("INTAKE-02 stays on hold", lambda: self.review("INTAKE-02", {"CHECK_SENSOR_FEED", more}, True))
             for scene in ("SAT-01", "SAT-02"):
-                self.check(f"{scene} stays on hold", lambda scene=scene: self.review(
+                self.ai(f"{scene} stays on hold", lambda scene=scene: self.review(
                     scene, {"SEND_TO_SATELLITE_ANALYST", more}, True))
-            self.check("Hydro AI answer", lambda: self.ask(QUESTION, "ANSWERED", "AI_ASSISTED"))
+            self.ai("Hydro AI answer", lambda: self.ask(QUESTION, "ANSWERED", "AI_ASSISTED"))
+            for role, question in ROLES.items():
+                self.ai(f"{role} question", lambda question=question: self.ask(question, "ANSWERED", "AI_ASSISTED"))
+            self.ai("Satellite image check", self.image)
             self.check("Hydro introduction", lambda: self.ask("who are you", "INTRO"))
             self.check("Hydro safety refusal", lambda: self.ask("Is the water safe to drink?", "SAFETY_OR_CONTROL"))
             self.check("Hydro off-topic question", lambda: self.ask("What's the weather in Paris?", "NOT_IN_SOURCES"))
@@ -114,20 +134,22 @@ class Site:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--site", choices=(*SITES, "both"), default="both")
-    chosen = parser.parse_args().site
-    key = getpass("Paste your OpenRouter key (hidden), then press Enter: ").strip()
-    if not KEY.fullmatch(key):
-        sys.exit("That does not look like an OpenRouter key. It starts with sk-or-.")
+    parser.add_argument("--provider", choices=tuple(KEYS), default="openrouter")
+    options = parser.parse_args()
+    chosen, provider = options.site, options.provider
+    key = getpass(f"Paste your {NAMES[provider]} key (hidden), then press Enter: ").strip()
+    if not KEYS[provider].fullmatch(key):
+        sys.exit(f"That does not look like a key from {NAMES[provider]}.")
     rows = []
     for name in SITES if chosen == "both" else (chosen,):
-        site = Site(name, SITES[name])
+        site = Site(name, SITES[name], pause=6 if provider == "gemini" else 0)
         site.run(key)
         rows += site.rows
-    report = ROOT / "tmp/live-check.json"
+    report = ROOT / ("tmp/live-check.json" if provider == "openrouter" else f"tmp/live-check-{provider}.json")
     report.parent.mkdir(exist_ok=True)
-    report.write_text(json.dumps({"finished_at_utc": datetime.now(timezone.utc).isoformat(), "results": rows}, indent=2))
+    report.write_text(json.dumps({"provider": provider, "finished_at_utc": datetime.now(timezone.utc).isoformat(), "results": rows}, indent=2))
     failed = sum(not row["passed"] for row in rows)
-    print(f"\n{len(rows) - failed} passed, {failed} failed. Results are in tmp/live-check.json, without the key.")
+    print(f"\n{len(rows) - failed} passed, {failed} failed. Results are in {report.relative_to(ROOT)}, without the key.")
     sys.exit(bool(failed))
 
 

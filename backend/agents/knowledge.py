@@ -21,7 +21,7 @@ STOP = frozenset(
     "were what when where which who why will with would you your show explain hydro hydroshield".split())
 
 SAME = {"policies": "policy", "qualities": "quality", "laboratory": "lab", "decides": "decision",
-        "decide": "decision"}
+        "decide": "decision", "escalate": "escalat", "escalates": "escalat", "escalation": "escalat"}
 
 
 class KnowledgeUnavailable(RuntimeError):

@@ -3,14 +3,16 @@
 window.HydroShieldAgentReview = (() => {
   const MODES = {AI_ASSISTED: 'AI-assisted', RULES_ONLY: 'Rules only', RULES_FALLBACK: 'Rules fallback'};
   const byId = (id) => document.getElementById(id);
+  const IMAGE_NOTE = byId('image-check-result').textContent;
   let loaded = false;
   let reviewId = null;
   let browserKey = ''; // Hosted demo only. Never stored, so a reload forgets it.
   let onKeyChange = () => {};
 
+  const keyHeader = () => (browserKey ? {'X-AI-Key': browserKey} : {});
+
   async function call(name, method = 'GET', body) {
-    const options = {method, cache: 'no-store', headers: {}};
-    if (browserKey) options.headers['X-OpenRouter-Key'] = browserKey;
+    const options = {method, cache: 'no-store', headers: keyHeader()};
     if (body) {
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
@@ -41,17 +43,24 @@ window.HydroShieldAgentReview = (() => {
       ? 'On for agent review of synthetic cases' : 'Off until you add a key';
   }
 
+  function showModel(provider, model) {
+    byId('byok-model').textContent = provider ? `${model} from ${provider}` : 'fixed rules until you add a key';
+  }
+
   // The Hydro chat uses these too, so there is only one copy of the key.
   async function useKey(key) {
     browserKey = '';
-    const {key_source: source} = await call('key', 'POST', {key});
+    const {key_source: source, provider, model} = await call('key', 'POST', {key});
     if (source === 'browser') browserKey = key;
     showKey(source);
+    showModel(provider, model);
+    return provider;
   }
 
   async function forgetKey() {
     browserKey = '';
     showKey((await call('key', 'DELETE')).key_source);
+    showModel();
   }
 
   async function busy(form, text, work) {
@@ -76,6 +85,8 @@ window.HydroShieldAgentReview = (() => {
       figure.append(Object.assign(new Image(), {src: image.src, alt: `${image.label} for ${scene.scene_id}`}), caption);
       return figure;
     }));
+    byId('image-check').dataset.scene = scene.scene_id;
+    byId('image-check-result').textContent = IMAGE_NOTE;
     byId('satellite-view').hidden = false;
   }
 
@@ -109,13 +120,13 @@ window.HydroShieldAgentReview = (() => {
       const data = await call('state');
       showKey(data.key_source);
       if (data.key_mode === 'header') {
-        byId('byok-hint').textContent = 'Your key stays in this tab. It passes through this site’s server to OpenRouter with each request and is never saved. Reloading the page forgets it. Use a key with a low credit limit.';
+        byId('byok-hint').textContent = 'Your key stays in this tab. It passes through this site’s server to the AI provider with each request and is never saved. Reloading the page forgets it. Use a key with a low credit limit.';
       }
       byId('agent-case').replaceChildren(...data.cases.map((item) =>
         new Option(`${item.case_id}: ${item.facts.C1}`, item.case_id)),
         ...data.satellite.scenes.filter(() => data.satellite.status !== 'UNAVAILABLE').map((id) =>
           new Option(`${id}: Satellite water map from the trained model (research only)`, id)));
-      byId('byok-model').textContent = `${data.model} through ${data.provider}`;
+      showModel(data.provider, data.model);
       byId('byok-panel').querySelectorAll('button').forEach((button) => { button.disabled = false; });
       say('');
       loaded = true;
@@ -130,9 +141,8 @@ window.HydroShieldAgentReview = (() => {
     event.preventDefault();
     const key = byId('byok-key').value.trim();
     byId('byok-key').value = '';
-    void busy(event.currentTarget, 'Checking the key with OpenRouter…', async () => {
-      await useKey(key);
-      say('Key accepted. Run the agents on a case.');
+    void busy(event.currentTarget, 'Checking the key…', async () => {
+      say(`${await useKey(key)} key accepted. Run the agents on a case.`);
     });
   });
 
@@ -156,6 +166,22 @@ window.HydroShieldAgentReview = (() => {
     });
   });
 
+  byId('image-check').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const result = byId('image-check-result');
+    button.disabled = true;
+    result.textContent = 'The AI is looking at the image…';
+    try {
+      const reply = await call('image-check', 'POST', {scene_id: button.dataset.scene});
+      const percent = (value) => `${(100 * value).toFixed(1)}%`;
+      result.textContent = `${reply.text} The water index marks ${percent(reply.index_water)} of the image. Research only: the case stays on hold. ${reply.usage.model}, ${reply.usage.latency_ms} ms.`;
+    } catch (error) {
+      result.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   byId('agent-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const question = byId('agent-question').value;
@@ -165,6 +191,7 @@ window.HydroShieldAgentReview = (() => {
       byId('satellite-view').hidden = true;
       if (result.case_id.startsWith('SAT-')) showMaps(await call('satellite', 'POST', {scene_id: result.case_id}), result.facts.M4);
       showReview(result);
+      window.HydroShieldAgentActivity.record(result);
       say(`Review of ${result.case_id} is ready for your decision.`);
     });
   });
@@ -178,11 +205,12 @@ window.HydroShieldAgentReview = (() => {
       const record = await call('decision', 'POST',
         {review_id: reviewId, decision, reviewer: byId('agent-reviewer').value});
       form.hidden = true;
+      window.HydroShieldAgentActivity.decided(record);
       const verb = record.decision === 'APPROVE' ? 'Approved' : 'Rejected';
-      byId('agent-receipt').textContent = `${verb} by ${record.reviewer}. Receipt ${record.record_sha256.slice(0, 16)}. Simulation only: nothing was sent.`;
+      byId('agent-receipt').textContent = `${verb} by ${record.reviewer}. Receipt ${record.record_sha256.slice(0, 16)}. ${record.handoff_to ? `Handed to: ${record.handoff_to}. ` : ''}Simulation only: nothing was sent.`;
       say('Decision recorded.');
     });
   });
 
-  return {load, call, useKey, forgetKey, watchKey: (listener) => { onKeyChange = listener; }};
+  return {load, call, keyHeader, useKey, forgetKey, watchKey: (listener) => { onKeyChange = listener; }};
 })();

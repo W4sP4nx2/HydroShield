@@ -1,6 +1,8 @@
 # HydroShield endpoints
 
-Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter key in the `X-OpenRouter-Key` header.
+Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter or Gemini key in the `X-AI-Key` header. The older `X-OpenRouter-Key` name still works. The key format picks the provider, and a key is only sent to the company that issued it.
+
+You can try these routes in the [API playground](https://hydroshield-demo.vercel.app/#playground), grouped by building block. It leaves out routes that record a decision or need a case ID in the path.
 
 ## Public demo on Vercel
 
@@ -24,6 +26,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Agents | `GET /agents/api/state` | Nothing | 200 |
 | Agents | `GET /agents/api/metrics` | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
+| Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |
 | Agents | `POST /agents/api/decision` | A review from this session | 200 |
 | Agents | `POST /agents/api/live-test` and `review-focus` | Key | 400 without a key |
 | Agents | `POST` and `DELETE /agents/api/key` | Key to check | 200 |

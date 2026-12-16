@@ -53,3 +53,39 @@ The synthetic plant shows a finished-water turbidity of 0.30 NTU and a free chlo
 ## Wastewater quality at the outfall
 
 The synthetic outfall shows an effluent flow of 118 L/s and an effluent pH of 7.2. The BOD laboratory result is out of date, so the status is evidence hold. The water-quality analyst checks the outfall, the sample time and the licensed reporting period.
+
+## Roles: what does each role do in the demo?
+
+The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst reviews the readings and the lab result. The auditor checks who decided and on which evidence. The buyer judges whether the demo fits the utility's own process. All five roles see the same synthetic cases.
+
+## Analyst view: what should a water-quality analyst compare?
+
+In INTAKE-01 the turbidity rises from 34 NTU to 38 NTU in five minutes, and the bench lab result of 35 NTU lies between them. The online and lab values agree that turbidity is above the 30 NTU demo limit. In INTAKE-02 the online value is 36 NTU and the bench lab result is 18 NTU, so they disagree. The analyst should not draw a trend from INTAKE-02, because a scheduled reading is missing.
+
+## Auditor view: what does the audit record show?
+
+Each recorded decision leaves a receipt. It lists the time, the reviewer's name, the case, the chosen step, the hold state, the cited facts and the decision. It also holds a SHA-256 fingerprint of the evidence and one of the receipt itself, so an accidental change can be spotted. The receipt is not signed, so it does not prove who wrote it. Names are typed in and not verified, because the demo has no user accounts. The audit record covers simulated steps only.
+
+## Buyer view: what can a buyer evaluate?
+
+A buyer can try the two intake cases, ask about the demo policies, record a decision and inspect its receipt. The demo has no real utility data, no approved utility procedure and no completed utility pilot. Before a pilot, a utility must supply its own limits, roles and test data. The demo makes no claim about savings or regulatory compliance.
+
+## ALERT-01: how does alert escalation work?
+
+This is an example alert plan for INTAKE-01. The alert opens at 09:05 UTC, when the case qualifies. The duty operator is reminded after 30 minutes. After 45 minutes without an acknowledgement, the alert escalates to the duty supervisor. The 60 minute response limit ends at 10:05 UTC. In the demo the operator acknowledges at 09:17, so nothing escalates. The demo lists alerts on the page and does not send messages or run these timers.
+
+## Alert fatigue: how are repeated alerts handled?
+
+In this example, the stale sensor in INTAKE-02 repeats the same fault 12 times in one hour. The plan groups the repeats into one open alert with a count of 12, so the operator sees one task. Grouping never closes an alert and never removes a hold. A new fault type or a higher priority opens a separate alert.
+
+## ENERGY-01: why does pump energy need review?
+
+The synthetic intake pump draws 118 kW and moves 846 m3 per hour, which is 0.14 kWh for each m3. The example baseline is 0.12 kWh per m3. The higher pump energy needs a maintenance review. It does not show a cause, and it says nothing about water quality. HydroShield reads the values and cannot control the pump.
+
+## Energy management alarm: what happens when SCADA and EMS alarms arrive together?
+
+SCADA is the plant control system and EMS is the energy management system. In this example, SCADA reports the stale turbidity sensor at 10:05 UTC and the EMS reports high pump power at 10:06 UTC. They are two separate alarms. The OT lead checks the sensor feed and the energy manager reviews the pump power. Neither alarm confirms the other, and INTAKE-02 stays on hold.
+
+## Load shedding: does an energy request override a treatment hold?
+
+No. In this example, the EMS asks the site to cut 40 kW of load at 17:00 UTC while a water case is on hold. The energy request does not release the hold and does not approve any equipment change. The energy manager passes the request to the duty supervisor, who decides with the utility's own procedure. HydroShield records the conflict and sends no command.

@@ -13,7 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.intake_rehearsal import evaluated_cases
 
-from .openrouter import OpenRouter, OpenRouterError
+from .openrouter import ProviderError
+from .providers import Providers
 from .satellite import ModelUnavailable, SatelliteModel
 
 ACTIONS = {
@@ -21,6 +22,12 @@ ACTIONS = {
     "CHECK_SENSOR_FEED": "Keep the case on hold and refer the feed fault to the OT lead.",
     "SEND_TO_SATELLITE_ANALYST": "Keep the scene on hold and send both water maps to a satellite analyst.",
     "REQUEST_MORE_EVIDENCE": "Ask for more evidence before anyone acts on this case.",
+}
+HANDOFFS = {
+    "REFER_WATER_QUALITY": "Water-quality analyst",
+    "CHECK_SENSOR_FEED": "OT lead",
+    "SEND_TO_SATELLITE_ANALYST": "Satellite analyst",
+    "REQUEST_MORE_EVIDENCE": "Duty operator",
 }
 SCOPES = {
     "NO_QUESTION": "",
@@ -109,7 +116,7 @@ def evidence_agent(case_id: str) -> dict:
 
 
 class Crew:
-    def __init__(self, router: OpenRouter, *, vision: httpx.Client | None = None,
+    def __init__(self, router: Providers, *, vision: httpx.Client | None = None,
                  satellite: SatelliteModel | None = None,
                  observe: Callable[[dict], None] = lambda event: None) -> None:
         self.router = router
@@ -155,8 +162,8 @@ class Crew:
     def _ask(self, agent: str, key: str, system: str, packet: dict, schema: dict) -> tuple[dict, dict]:
         try:
             answer, usage = self.router.choose(key, system=GUARD + system, packet=packet, schema=schema)
-        except OpenRouterError:
-            self.observe({"agent": agent, "outcome": "provider_error"})
+        except ProviderError as error:
+            self.observe({"agent": agent, "outcome": "provider_error", "code": error.code})
             raise
         self.observe({"agent": agent, "outcome": "answered", **usage})
         return answer, usage
@@ -172,7 +179,7 @@ class Crew:
                 raise ValueError
         except (ValidationError, ValueError):
             self.observe({"agent": agent, "outcome": "rejected_by_rules"})
-            raise OpenRouterError("The model's answer broke a rule and was discarded.") from None
+            raise ProviderError("The model's answer broke a rule and was discarded.") from None
         return result
 
     @staticmethod
@@ -241,7 +248,7 @@ class Crew:
             "usage": [], "human_decision": "AWAITING",
         }
         if question and not key:
-            result["answer"] = "Add an OpenRouter key to have your question checked against the evidence."
+            result["answer"] = "Add an OpenRouter or Gemini key to have your question checked against the evidence."
         if key:
             try:
                 triage, usage = self.triage_agent(key, evidence, question)
@@ -249,7 +256,7 @@ class Crew:
                               action=triage.action, answer=SCOPES[triage.question_scope],
                               cited=list(dict.fromkeys(triage.cited_fact_ids)))
                 result["usage"].append({"agent": "triage", **usage})
-            except OpenRouterError as error:
+            except ProviderError as error:
                 result.update(mode="RULES_FALLBACK", notice=f"{error} The fixed rules chose this step.")
         if result["mode"] == "AI_ASSISTED":
             try:
@@ -259,9 +266,36 @@ class Crew:
                 # The challenger can add a hold. It can never remove one.
                 result["hold"] = result["hold"] or challenge.concern != "NONE"
                 result["usage"].append({"agent": "challenger", **usage})
-            except OpenRouterError as error:
+            except ProviderError as error:
                 result["concern"] = {"code": "NOT_CHECKED", "text": f"Second check did not run. {error}", "cited": []}
                 result["hold"] = True
         result["action_text"] = ACTIONS[result["action"]]
         result["facts"] = facts
+        result["trace"] = self._trace(result)
         return result
+
+    @staticmethod
+    def _trace(result: dict) -> list[dict]:
+        """List what each agent read, used and suggested, in order. The last step always waits for a person."""
+        concern, facts = result["concern"], result["facts"]
+        models = {item["agent"]: f"{item['model']} ({item['provider']})" for item in result["usage"]}
+        ai = result["mode"] == "AI_ASSISTED"
+        if result["case_id"].startswith("SAT-"):
+            steps = [("satellite", "DONE", "SegFormer + LoRA and the MNDWI water index. Research only",
+                      "One public satellite image", facts["C1"])]
+        else:
+            steps = [("evidence", "DONE", "Fixed intake rule, no AI", "Readings, sensor health and lab result", facts["C1"]),
+                     ("vision", "DONE", "Status of the camera model on the FastAPI service. No image is read",
+                      "Camera model status", facts["V1"])]
+        steps.append(("triage", "DONE" if ai else "RULES", models.get("triage", "Fixed rules, no AI"),
+                      "The checked facts and the permitted steps", result["action_text"]))
+        if not concern:
+            steps.append(("challenger", "SKIPPED", "Not used", "Nothing", "The second check needs an AI answer to check."))
+        else:
+            steps.append(("challenger", "FAILED" if concern["code"] == "NOT_CHECKED" else "DONE",
+                          models.get("challenger", "No answer"), "The checked facts and the suggested step", concern["text"]))
+        steps.append(("review", "WAITING", "Fixed rules, no AI", "Every result above",
+                      "On hold. Waiting for a person." if result["hold"] else "Waiting for a person."))
+        return [{"agent": agent, "outcome": outcome, "engine": engine, "read": read, "detail": detail,
+                 "hands_to": steps[number + 1][0] if number + 1 < len(steps) else "person"}
+                for number, (agent, outcome, engine, read, detail) in enumerate(steps)]

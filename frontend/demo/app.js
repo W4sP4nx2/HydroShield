@@ -96,8 +96,14 @@ function element(tag, text, className) {
   return node;
 }
 
+let tableCount = 0;
+
 function table(headers, rows, className) {
   const wrapper = element('div', undefined, 'table-wrap');
+  wrapper.tabIndex = 0; // Keyboard users can scroll a wide table.
+  wrapper.setAttribute('role', 'region');
+  tableCount += 1;
+  wrapper.setAttribute('aria-label', `Table ${tableCount}: ${headers.slice(0, 3).join(', ')}`);
   const tableNode = element('table', undefined, className);
   const header = tableNode.createTHead().insertRow();
   for (const name of headers) {
@@ -225,7 +231,10 @@ function navigate(id, moveFocus = true) {
     }
   }
   cameraStatus?.show(viewId);
-  if (viewId === 'agent-contract') window.HydroShieldAgentContract.load();
+  if (viewId === 'agent-contract') {
+    window.HydroShieldAgentContract.load();
+    window.HydroShieldAgentActivity.load();
+  }
   if (viewId === 'settings') window.HydroShieldAgentReview.load();
   if (viewId !== 'keys') byId('hide-key').click();
   if (viewId === 'keys' || viewId === 'playground') refreshKeys();
@@ -354,6 +363,14 @@ const syntheticReading = (record_id, observed_at_utc, value) => ({
 });
 
 const EDGE_PAYLOAD_DEFAULTS = {
+  '/agents/api/review': {case_id: 'INTAKE-02', question: 'Why is this case on hold?'},
+  '/agents/api/image-check': {scene_id: 'SAT-01'},
+  '/agents/api/satellite': {scene_id: 'SAT-01'},
+  '/agents/api/hydro/search': {q: 'turbidity policy'},
+  '/agents/api/hydro/chat': {message: 'What is the turbidity policy?'},
+  '/agents/evidence/message:send': {
+    message: {messageId: 'playground-1', role: 'ROLE_USER', parts: [{data: {case_id: 'INTAKE-01'}}]},
+  },
   '/edge/v1/cases/evaluate': {
     ...SYNTHETIC_SCOPE, case_id: 'INTAKE-01', case_kind: 'WATER_QUALITY_INCIDENT', station_id: 'SYN-INTAKE', window_minutes: 5,
     records: [
@@ -405,7 +422,8 @@ const EDGE_GET_SCOPES = {
 };
 
 function isLiveEndpoint(endpoint) {
-  return endpoint.startsWith('/edge/') || endpoint === '/demo/rag/agent-brief';
+  return ['/edge/', '/agents/'].some((path) => endpoint.startsWith(path))
+    || ['/demo/rag/agent-brief', '/demo/intake/state'].includes(endpoint);
 }
 
 function isLivePostEndpoint(endpoint) {
@@ -420,7 +438,11 @@ function updateScopeHint() {
   byId('edge-token-label').hidden = !endpoint.startsWith('/edge/');
   byId('request-body-label').hidden = !hasBody;
   if (isLive) {
-    if (endpoint === '/demo/rag/agent-brief') {
+    if (endpoint.startsWith('/agents/')) {
+      byId('scope-hint').textContent = 'Agent service · uses the AI key from this tab, if you added one';
+    } else if (endpoint === '/demo/intake/state') {
+      byId('scope-hint').textContent = 'Intake cases and handoffs for this browser';
+    } else if (endpoint === '/demo/rag/agent-brief') {
       byId('scope-hint').textContent = 'Local research runner · switch engine ("langchain" | "langgraph") and llm_provider ("none" | "ollama")';
     } else if (endpoint in EDGE_GET_SCOPES) {
       byId('scope-hint').textContent = 'Live mounted edge API (GET) · permission: ' + EDGE_GET_SCOPES[endpoint];
@@ -462,8 +484,10 @@ byId('request-form').addEventListener('submit', async (event) => {
 
     const headers = {};
     if (hasBody) headers['Content-Type'] = 'application/json';
+    if (endpoint.startsWith('/agents/')) Object.assign(headers, window.HydroShieldAgentReview.keyHeader());
+    if (endpoint.endsWith('/message:send')) headers['A2A-Version'] = '1.0';
     const token = byId('edge-token').value.trim();
-    if (token) headers.Authorization = 'Bearer ' + token;
+    if (token && endpoint.startsWith('/edge/')) headers.Authorization = 'Bearer ' + token;
 
     status.textContent = 'Sending…';
     status.className = 'pill neutral';

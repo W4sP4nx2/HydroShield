@@ -39,7 +39,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
                 raise HTTPException(413, "The request is too large.")
         # The original Host lets the service repeat its own same-origin check.
         headers = {name: request.headers[name] for name in (
-            "host", "origin", "content-type", "a2a-version", "x-openrouter-key")
+            "host", "origin", "content-type", "a2a-version", "x-ai-key", "x-openrouter-key")
                    if name in request.headers}
         if session := request.cookies.get(AGENT_COOKIE):
             headers["cookie"] = f"{AGENT_COOKIE}={session}"
@@ -58,7 +58,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
         return await forward(request, f"/api/{name}")
 
     @router.post("/api/{name}")
-    async def write(name: Literal["key", "review", "decision", "live-test", "review-focus", "satellite"], request: Request) -> Response:
+    async def write(name: Literal["key", "review", "decision", "live-test", "review-focus", "satellite", "image-check"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/api/hydro/status")

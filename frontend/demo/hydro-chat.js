@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const STARTERS = ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?'];
+  let roleQuestions = {Everyone: ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?']};
   const MAX_TURNS = 6;
   const MAX_TURN = 600;
   const byId = (id) => document.getElementById(id);
@@ -51,6 +51,7 @@
   function showKeyState({active, own}) {
     byId('hydro-mode').textContent = active ? 'AI with your key' : 'Scenarios only';
     byId('hydro-key-form').hidden = active;
+    byId('hydro-key-note').hidden = active;
     byId('hydro-forget').hidden = !own;
   }
 
@@ -81,8 +82,23 @@
 
   function welcome() {
     bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used.');
-    showQuestions(STARTERS);
+    showQuestions(roleQuestions.Everyone);
     void window.HydroShieldAgentReview.load();
+    void loadRoles();
+  }
+
+  function showRoles() {
+    byId('hydro-role').replaceChildren(...Object.keys(roleQuestions).map((role) => new Option(role, role)));
+  }
+
+  async function loadRoles() {
+    try {
+      const status = await window.HydroShieldAgentReview.call('hydro/status');
+      roleQuestions = {...roleQuestions, ...status.role_questions};
+      showRoles();
+    } catch {
+      // The starter questions stay. Sending a question shows the service error.
+    }
   }
 
   function toggle(open) {
@@ -93,6 +109,11 @@
     byId(open ? 'hydro-input' : 'hydro-bubble').focus();
   }
 
+  showRoles();
+  byId('hydro-role').addEventListener('change', (event) => {
+    showQuestions(roleQuestions[event.target.value]);
+    byId('hydro-starters').scrollIntoView({block: 'nearest'});
+  });
   byId('hydro-bubble').addEventListener('click', () => toggle(true));
   byId('hydro-close').addEventListener('click', () => toggle(false));
   byId('hydro-panel').addEventListener('keydown', (event) => {
@@ -104,11 +125,11 @@
     const key = byId('hydro-key').value.trim();
     const button = event.currentTarget.querySelector('button');
     byId('hydro-key').value = '';
-    byId('hydro-key-status').textContent = 'Checking the key with OpenRouter…';
+    byId('hydro-key-status').textContent = 'Checking the key…';
     button.disabled = true;
     try {
-      await window.HydroShieldAgentReview.useKey(key);
-      byId('hydro-key-status').textContent = 'Key accepted. Ask a question.';
+      const provider = await window.HydroShieldAgentReview.useKey(key);
+      byId('hydro-key-status').textContent = `${provider} key accepted. Ask a question.`;
       byId('hydro-input').focus();
     } catch (error) {
       byId('hydro-key-status').textContent = error.message;
