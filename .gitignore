@@ -27,6 +27,7 @@ __pycache__/
 /models/
 artifacts/
 logs/
+/runs/
 *.log
 *.tmp
 *.trace

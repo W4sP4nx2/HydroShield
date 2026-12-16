@@ -4,7 +4,7 @@ HydroShield helps a municipal water team decide whether to investigate a change 
 
 **Research prototype.** The intake cases are synthetic. Public sensor and satellite studies test individual methods. This repository contains no approved operational release. HydroShield cannot determine drinking-water safety or control plant equipment.
 
-[Product workflow](#how-a-review-works) · [Local demo](#start-with-the-local-demo) · [Terminal](#try-the-two-cases-in-a-terminal) · [Data pipeline](#data-pipeline) · [Decision indicators](#decision-indicators) · [Architecture decisions](#architecture-decision-records) · [MVP architecture](docs/MVP_ARCHITECTURE.md) · [Roadmap](implementation.md) · [Sources](cites/README.md)
+[Product workflow](#how-a-review-works) · [Local demo](#start-with-the-local-demo) · [Terminal](#try-the-two-cases-in-a-terminal) · [Data pipeline](#data-pipeline) · [Decision indicators](#decision-indicators) · [Architecture decisions](#architecture-decision-records) · [Specification](spec.md) · [MVP architecture](docs/MVP_ARCHITECTURE.md) · [Roadmap](implementation.md) · [Sources](cites/README.md)
 
 ## How a review works
 

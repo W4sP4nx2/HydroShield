@@ -2,7 +2,7 @@
 
 Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini|deepseek] [--site local|public|both] [--env] [--evals]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
-The report in tmp/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
+The report in runs/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
 --env uses the key from your environment or .env file instead of the prompt, on the local site only.
 --evals also runs the 20 test cases with an AI judge, about 70 more calls.
 """
@@ -178,7 +178,7 @@ def main() -> None:
         site = Site(name, SITES[name], pause=6 if provider == "gemini" else 0)
         site.run(key)
         rows += site.rows
-    report = ROOT / ("tmp/live-check.json" if provider == "openrouter" else f"tmp/live-check-{provider}.json")
+    report = ROOT / ("runs/live-check.json" if provider == "openrouter" else f"runs/live-check-{provider}.json")
     report.parent.mkdir(exist_ok=True)
     summary = {"provider": provider, "finished_at_utc": datetime.now(timezone.utc).isoformat(), "results": rows}
     report.write_text(json.dumps(summary, indent=2))

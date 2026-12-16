@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -201,6 +202,16 @@ def test_env_files_are_ignored_everywhere():
     assert "{.env*," in (ROOT / "deploy/vercel/vercel.json").read_text()
     lines = [line for line in (ROOT / ".env.example").read_text().splitlines() if line and not line.startswith("#")]
     assert lines and all(line.endswith("=") for line in lines)
+
+
+def test_the_example_file_names_every_setting_the_app_reads():
+    """Names the app sets for itself, or that a host sets, are left out."""
+    own = {"PATH_INFO", "VERCEL", "RAILWAY_ENVIRONMENT", "HYDROSHIELD_COMMIT"}
+    read = re.compile(r'(?:getenv|environ(?:\.get|\.setdefault|\.pop)?)[\[(]\s*"([A-Z][A-Z0-9_]+)"')
+    found = {name for folder in ("backend", "src", "scripts", "deploy") for path in (ROOT / folder).rglob("*.py")
+             if ".venv" not in path.parts for name in read.findall(path.read_text(encoding="utf-8"))}
+    listed = set(re.findall(r"^(?:# )?([A-Z][A-Z0-9_]+)=$", (ROOT / ".env.example").read_text(), re.M))
+    assert found - own <= listed and {name.upper() for name in Settings.model_fields} <= listed
 
 
 def test_the_commit_check_stops_a_planted_key(tmp_path):

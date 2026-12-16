@@ -3,7 +3,7 @@
 # Usage:  bash scripts/test_openrouter.sh
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
-mkdir -p tmp
+mkdir -p runs
 if [ -z "${OPENROUTER_API_KEY:-}" ]; then
   read -rsp "Paste your OpenRouter key (hidden), then press Enter: " OPENROUTER_API_KEY; echo
 fi
@@ -18,7 +18,7 @@ advice() {
   ! printf '%s' "$out" | grep -q "provider unavailable"
 }
 check "1. Synthetic summary" .venv/bin/python -m hydroshield.cli.openrouter_smoke
-receipt="tmp/live-review-$(date +%s).json"
+receipt="runs/live-review-$(date +%s).json"
 check "2. Public study review" .venv/bin/python -m hydroshield.cli.review_public_study \
   --study outputs/HydroShield-public-study-v5.json --output "$receipt" --approved-live-trial
 [ ! -f "$receipt" ] || cat "$receipt"

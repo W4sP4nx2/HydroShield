@@ -11,10 +11,10 @@ REPO="$(dirname "$HERE")"
 DATA="${HYDROSHIELD_DATA_DIR:-$HOME/Desktop/HydroShield-data}"
 PORT="${PORT:-8765}"
 URL="http://127.0.0.1:$PORT"
-LOG="$REPO/tmp/demo-server.log"
+LOG="$REPO/logs/demo-server.log"
 AGENT_PORT="${AGENT_PORT:-8790}"
 AGENT_URL="http://127.0.0.1:$AGENT_PORT"
-AGENT_LOG="$REPO/tmp/demo-agents.log"
+AGENT_LOG="$REPO/logs/demo-agents.log"
 REL="$REPO/tmp/demo-release"
 STATE="$REPO/tmp/intake-demo.sqlite3"
 
@@ -35,7 +35,7 @@ done
 command -v uv >/dev/null || die "uv is not installed. See https://docs.astral.sh/uv/getting-started/installation/"
 [ -f "$REPO/pyproject.toml" ] || die "HydroShield repo not found at $REPO."
 cd "$REPO"
-mkdir -p tmp
+mkdir -p tmp logs
 
 say "1/5 Checking Python packages"
 # Install only when something the demo needs is missing, so a normal start is fast and works offline.

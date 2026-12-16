@@ -5,7 +5,7 @@ Without options: fixed rules only, no key, no network.
 --align  ask for a key, judge the local runs that a person labelled, and compare the two
 
 Usage: PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py [--live | --align]
-The key is kept in memory only. Scores go to tmp/evals/.
+The key is kept in memory only. Scores go to runs/evals/.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def body(flow: Flow, trace_id: str) -> dict:
 
 
 def save(report: dict) -> None:
-    folder = Path("tmp/evals")
+    folder = Path("runs/evals")
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S}.json"
     path.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

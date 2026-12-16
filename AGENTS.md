@@ -1,6 +1,7 @@
 # HydroShield Project Rules
 
 ## Language
+- Read [spec.md](spec.md) first. It says what HydroShield is building and what it must never do.
 - Python 3.12+ with TypeScript support for full-stack development
 - Dependencies managed via `uv` and `pip`
 
@@ -14,18 +15,26 @@ npm --prefix frontend/terminal test
 ```
 
 ## Scope
-- Keep implementation edits inside `src/`, `backend/`, `tests/`, `docs/`, and
-  `configs/`. Root documentation edits are limited to `README.md`, `DIAGRAMS.md`
-  and `AGENTS.md` when the task requires navigation, diagrams, or rules.
+- Keep implementation edits inside `src/`, `backend/`, `frontend/`, `scripts/`,
+  `deploy/`, `tests/`, `docs/`, and `configs/`. Root documentation edits are
+  limited to `README.md`, `DIAGRAMS.md`, `spec.md` and `AGENTS.md` when the task requires navigation, diagrams, or rules.
 - The [review terminal](frontend/terminal/README.md) may send a fixed synthetic case only with explicit `--advise`. Keep the product demo on one API route. Install terminal dependencies with `npm --prefix frontend/terminal ci --ignore-scripts` before testing.
 - Store local credentials in the ignored source-workspace `.env` with mode
   `0600`. Keep credentials out of HydroShield-data and Colab archives. Never
   inspect or print dotenv contents. Load this file into the calling process
-  and read the optional review keys from `GEMINI_API_KEY` and `OPENROUTER_API_KEY`.
+  and read the optional review keys from `GEMINI_API_KEY`, `OPENROUTER_API_KEY`
+  and `DEEPSEEK_API_KEY`. `backend/agents/settings.py` does this and shows names only.
   When tracing is approved, use `LANGSMITH_CODEX_API_KEY`.
   Keep tracing settings and routing metadata in `~/.codex/langsmith.json`.
 - Never hardcode secrets, tokens, or credentials in source code
 - Read service credentials from the environment of the server process. Keep credentials out of browser bundles.
+
+## Safety limits
+- Never add a way for an agent or a role to release a hold.
+- Never state that water is safe, contaminated or compliant. Results are risk signals that people and a laboratory must confirm.
+- Keep AI provider calls in `backend/agents/`, never in `backend/app/` or training.
+- Ask before deleting any file. Move it to a dated folder under `tmp/` if unsure.
+- Don't commit, edit or delete files that another tool left in the folder.
 
 ## Security Requirements (AuraKit)
 1. **No hardcoded secrets** - All credentials must be environmental
@@ -46,6 +55,8 @@ npm --prefix frontend/terminal test
 HydroShield/
 ├── README.md            # Start page and canonical navigation
 ├── AGENTS.md            # Agent rules (this file)
+├── spec.md              # What is being built, with links
+├── .env.example         # Names of keys and settings, without values
 ├── DIAGRAMS.md          # Accessible architecture and lifecycle figures
 ├── backend/app/api/     # Route modules and shared scope checks
 ├── backend/app/rag/     # Local Qdrant, citation checks and optional Ollama
@@ -61,6 +72,7 @@ HydroShield/
 │   ├── strategy/        # North Star, agent strategy and design review
 │   └── thesis_ops/      # Future study protocols and evidence operations
 ├── tests/fixtures/      # Allowlisted public and synthetic test inputs
+├── logs/, runs/         # Local logs and test reports, never committed
 └── artifacts/           # Generated outputs; promotion remains controlled
 ```
 
@@ -91,6 +103,8 @@ HydroShield/
   project owner selects the approved remote and asks for that action. Until
   then, source-control-dependent release gates must remain blocked.
 - Never commit generated or sensitive files
+- Write logs to `logs/` and test reports to `runs/`. Git ignores both. Anything you copy out of them to commit must pass `scripts/check_secrets.sh`.
+- Turn on the commit check once with `git config core.hooksPath .githooks`.
 - Always verify .env is in `.gitignore` before committing
 - Apply AuraKit 6-layer security when running /aura command
 - Use worktree isolation after an approved Git repository exists. Before that,

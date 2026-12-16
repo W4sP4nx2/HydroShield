@@ -40,6 +40,7 @@ if __name__ == "__main__":
                 print(json.dumps(results[-1], indent=2))
     except EarthEngineError as error:
         sys.exit(f"ERROR: {error}")
-    target = ROOT / "tmp/earth-engine-check.json"
+    target = ROOT / "runs/earth-engine-check.json"
+    target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(f"Saved to {target.relative_to(ROOT)}")

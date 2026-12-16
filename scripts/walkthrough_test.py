@@ -3,7 +3,7 @@
 Usage: .venv/bin/python scripts/walkthrough_test.py [--key]
 It starts its own dashboard and agent service on free ports with empty records, so your demo is not touched.
 Without --key no AI is called. --key asks for an OpenRouter, Gemini or DeepSeek key at a hidden prompt and adds about six AI calls.
-The report goes to tmp/walkthrough.json and never holds the key.
+The report goes to runs/walkthrough.json and never holds the key.
 """
 
 from __future__ import annotations
@@ -364,11 +364,11 @@ def main() -> None:
     if missing:
         sys.exit(f"Missing {missing[0]}. Run bash scripts/run_demo.sh once first.")
     rows = run(getpass("Paste your OpenRouter, Gemini or DeepSeek key (hidden): ").strip() or None if options.key else None)
-    report = ROOT / "tmp/walkthrough.json"
+    report = ROOT / "runs/walkthrough.json"
     report.parent.mkdir(exist_ok=True)
     report.write_text(json.dumps({"finished_at_utc": datetime.now(timezone.utc).isoformat(), "steps": rows}, indent=2) + "\n")
     count = {state: sum(row["state"] == state for row in rows) for state in ("PASS", "SKIP", "FAIL")}
-    print(f"\n{count['PASS']} passed, {count['SKIP']} skipped, {count['FAIL']} failed. Results are in tmp/walkthrough.json.")
+    print(f"\n{count['PASS']} passed, {count['SKIP']} skipped, {count['FAIL']} failed. Results are in runs/walkthrough.json.")
     sys.exit(bool(count["FAIL"]))
 
 
