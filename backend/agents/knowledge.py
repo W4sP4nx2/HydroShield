@@ -1,4 +1,4 @@
-"""Search HydroShield's own documents with Qdrant. Keyword (BM25) vectors need no model download."""
+"""Search HydroShield's water scenarios with Qdrant. Keyword (BM25) vectors need no model download."""
 
 from __future__ import annotations
 
@@ -12,18 +12,16 @@ from pathlib import Path
 from threading import Lock
 
 INDEX = Path(__file__).with_name("hydro_index.json")
-COLLECTION, LABEL = "hydro_knowledge", "HydroShield project knowledge"
-K1, B, HEADING_WEIGHT, MIN_COVERAGE, MIN_SCORE = 1.2, 0.75, 4, 0.45, 3.0
+COLLECTION, LABEL = "hydro_scenarios", "HydroShield water scenarios"
+K1, B, HEADING_WEIGHT, MIN_COVERAGE, MIN_SCORE = 1.2, 0.75, 4, 0.45, 1.0
 WORD = re.compile(r"[a-z0-9]+(?:[-.][a-z0-9]+)*")
 STOP = frozenset(
     "a about an and are as at be been but by can could did do does for from give had has have how i if in into is it "
     "its me my of on or our please should so tell than that the their them then there these they this to us was we "
     "were what when where which who why will with would you your show explain hydro hydroshield".split())
 
-
-# Plain-language summaries written for these questions rank ahead of long design documents.
-GUIDES, GUIDE_WEIGHT = ("docs/SCENARIOS.md", "docs/WALKTHROUGH.md"), 1.25
-SAME = {"licence": "license", "licensing": "license", "price": "cost", "weights": "weight", "limitations": "limit"}
+SAME = {"policies": "policy", "qualities": "quality", "laboratory": "lab", "decides": "decision",
+        "decide": "decision"}
 
 
 class KnowledgeUnavailable(RuntimeError):
@@ -77,8 +75,7 @@ class Knowledge:
         points = []
         for number, (item, bag) in enumerate(zip(passages, bags, strict=True)):
             size = K1 * (1 - B + B * sum(bag.values()) / mean)
-            boost = GUIDE_WEIGHT if item["source"] in GUIDES else 1
-            weights = {_token(word): boost * idf[word] * n * (K1 + 1) / (n + size) for word, n in bag.items()}
+            weights = {_token(word): idf[word] * n * (K1 + 1) / (n + size) for word, n in bag.items()}
             points.append(models.PointStruct(id=number, payload=item, vector={
                 "bm25": models.SparseVector(indices=list(weights), values=list(weights.values()))}))
         client = QdrantClient(":memory:")
@@ -91,9 +88,11 @@ class Knowledge:
         with self._lock:
             self._load()
         passages = self.data["passages"]
-        return {"status": "READY", "label": LABEL, "engine": "Qdrant, in memory", "search": "BM25 keyword vectors",
+        sources = sorted({item["source"] for item in passages})
+        return {"status": "READY", "label": LABEL, "scope": "SCENARIOS_ONLY", "engine": "Qdrant, in memory", "search": "BM25 keyword vectors",
                 "revision": self.data["revision"], "passages": len(passages),
-                "sources": sorted({item["source"] for item in passages})}
+                "documents": len(sources), "sources": sources,
+                "scenarios": [item["heading"].split(" > ")[-1] for item in passages]}
 
     def search(self, query: str, limit: int = 5) -> list[dict]:
         """Return the best passages, or none when the sources do not cover the question."""

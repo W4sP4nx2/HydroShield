@@ -89,6 +89,8 @@ class Site:
 
     def run(self, key: str) -> None:
         self.check("Without a key, Hydro answers from sources", lambda: self.ask(QUESTION, "ANSWERED", "SOURCES_ONLY"))
+        self.check("Hydro refuses a question outside the scenarios",
+                   lambda: self.ask("How was the flood model trained?", "NOT_IN_SOURCES"))
         if self.check("Key check", lambda: self.use_key(key)):
             more = "REQUEST_MORE_EVIDENCE"
             self.check("Model and provider", self.model_route)

@@ -1,6 +1,30 @@
-# HydroShield scenarios and model results
+# HydroShield water scenarios
 
-The water cases are synthetic. The satellite scenes are real public images. Nothing here approves a procedure for a utility.
+These are demo scenarios. The water cases, readings and policy rules are synthetic. The two satellite scenes are real public images. Nothing here is an approved utility procedure.
+
+## Water policies: which demo policies are there?
+
+There are five demo water policies. The turbidity policy sets the 30 NTU limit. The sensor policy says when a reading is too old. The approval policy says who acknowledges and refers a case. The response time policy allows 60 minutes. The decision policy keeps a person in charge of every step.
+
+## Turbidity policy: what is the intake rule?
+
+The demo policy limit for raw-water turbidity is 30 NTU. A case needs review when two valid scheduled readings, five minutes apart, are both above 30 NTU. The policy belongs to the synthetic intake station only. A utility must approve its own limit.
+
+## Sensor policy: when is a reading too old?
+
+The latest reading must be at most two minutes old when the decision is made. An older reading makes the sensor stale, and the case goes on hold. A missing scheduled reading also keeps the case on hold. A laboratory result cannot replace a missing online reading.
+
+## Approval policy: who can acknowledge and refer a case?
+
+The duty operator acknowledges a case that meets the intake rule. Only the duty supervisor can approve a referral. A water-quality referral goes to the water-quality analyst and needs the acknowledgement first. A sensor-feed referral goes to the OT lead and needs no acknowledgement. Every referral is simulated.
+
+## Response time policy: how fast must a case be acknowledged?
+
+The demo counts a case as on time when it is acknowledged within 60 minutes. INTAKE-01 is acknowledged 12 minutes after it qualifies. INTAKE-02 cannot be acknowledged, so it counts as a miss. The result is 1 of 2 cases, and the group of cases stays on hold.
+
+## Decision policy: who makes the decision?
+
+Fixed rules decide which steps are allowed. The triage agent can pick only one of those steps. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.
 
 ## INTAKE-01: why does this case need review?
 
@@ -10,38 +34,22 @@ Two scheduled raw-water turbidity readings are above the 30 NTU demo limit: 34 N
 
 INTAKE-02 is on hold because its evidence is incomplete. The 10:00 UTC reading was 36 NTU, but the 10:05 UTC reading is missing. The last value is five minutes old and the limit is two minutes, so the sensor is stale. The historian is repeating the last value. The bench lab result is 18 NTU. One valid reading does not meet the intake rule. The supervisor can refer the feed fault to the OT lead, and the water case stays on hold.
 
+## FLD-01: why does the river level need review?
+
+The synthetic river gauge read 2.18 m at 02:10 UTC, 2.45 m at 02:15 UTC and 2.62 m at 02:20 UTC. The demo flood rule needs two readings in a row, five minutes apart, at or above 2.40 m. The last two readings meet it, so the case needs review by the field verification lead. The limit is an example, and local river conditions decide what a real event means.
+
 ## SAT-01 and SAT-02: why are satellite scenes on hold?
 
-Both are Sentinel-2 images of a flood in the USA on 22 May 2019. SAT-01 is one of the trained model's best matches. The model overlaps the expert label by 57.9% and the MNDWI water index by 73.4%. SAT-02 shows the model's most false water. The model overlaps 38.7% and the index 87.9%. Every satellite scene stays on hold for an analyst, because no approved satellite model exists.
+Both are Sentinel-2 images of a flood in the USA on 22 May 2019. SAT-01 is one of the closest matches: the AI water map overlaps the expert label by 57.9% and the MNDWI water index by 73.4%. SAT-02 shows the most false water: the AI water map overlaps 38.7% and the index 87.9%. Every satellite scene stays on hold for a satellite analyst, because no satellite method is approved.
 
-## How was the flood model trained?
+## Raw water quality at the intake
 
-The flood model is SegFormer-B0 fine-tuned with LoRA. It started from NVIDIA weights trained on the ADE20K dataset. The encoder was frozen. LoRA added 32,768 trainable weights at rank 8 to 16 query and value layers, and a new two-class decoder added 395,266 weights. Training used 85 Sen1Floods11 images from India and Pakistan. 65 images from Paraguay chose the best epoch, and 67 images from the USA were kept for one final test. It ran for 8 epochs with cross-entropy plus Dice loss.
+The synthetic intake shows a river level of 2.62 m, an intake flow of 235 L/s and an intake turbidity of 38 NTU. All three readings are current. The status is operator review. The duty operator confirms the level, the flow and the calibrated turbidity together, then applies the intake rule.
 
-## How good is the flood model?
+## Drinking water quality at the plant
 
-It failed its comparison. On 67 images of an unseen flood it reached 17.14% water IoU. The simple MNDWI water index reached 76.54%. The trained model sees only red, green and blue light, while MNDWI also uses shortwave infrared. The model is shown as research evidence and never decides a case. The next step is to retrain with infrared bands and test on new floods.
+The synthetic plant shows a finished-water turbidity of 0.30 NTU and a free chlorine residual of 0.55 mg/L. The E. coli laboratory result is pending, so the status is verification pending. The water-quality analyst keeps process readings separate from laboratory results. These values say nothing about whether real water can be drunk.
 
-## What license does the flood model have?
+## Wastewater quality at the outfall
 
-The flood model starts from NVIDIA's SegFormer weights. NVIDIA's license allows noncommercial research and evaluation only, and the same limit applies to the trained model. A commercial product needs a base model with a different license. The training images come from the public Sen1Floods11 dataset.
-
-## Who makes the decision?
-
-Fixed rules decide which steps are allowed. With a key, the triage agent picks one of those steps and cites facts for it. The challenger agent can add a hold but can never remove one. A person approves or rejects the step. HydroShield cannot judge drinking-water safety or control equipment. Those decisions belong to the utility and its qualified laboratory.
-
-## How is the product deployed?
-
-On a Mac, one command starts two services: a FastAPI dashboard on port 8765 and a Flask agent service on port 8790. The public demo runs the same two parts as Vercel functions. The agents can also run in Docker. Both versions can run the trained satellite model on two example scenes, as research evidence only.
-
-## How do the alerts work?
-
-The Alerts panel on Overview lists cases waiting for a person, cases on hold, services that cannot be reached and new model versions pushed to Hugging Face. Alerts are read-only. They send no email or text message and never change a case or a model.
-
-## What are the critical gaps?
-
-- The satellite model lost to the water index and needs retraining with infrared bands.
-- NVIDIA's license limits the model weights to noncommercial use.
-- The camera model has 22 groups of possible duplicate images waiting for human review.
-- There are no user accounts, and the demo has no real utility data or approved procedures.
-- No pilot with a water utility has been run.
+The synthetic outfall shows an effluent flow of 118 L/s and an effluent pH of 7.2. The BOD laboratory result is out of date, so the status is evidence hold. The water-quality analyst checks the outfall, the sample time and the licensed reporting period.

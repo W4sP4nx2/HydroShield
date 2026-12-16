@@ -22,11 +22,11 @@ Open **Overview**. It lists two intake cases. The **Alerts** panel below them sh
 
 ## 4. Turn on the AI
 
-Paste your OpenRouter key in the Hydro chat and select **Check and use**, or use **Technical settings**. The agents and the Hydro chat then use it. Without a key, the agents follow fixed rules and Hydro shows the matching source text.
+Paste your OpenRouter key in the Hydro chat and select **Check and use**, or use **Technical settings**. The agents and the Hydro chat then use it. Without a key, the agents follow fixed rules and Hydro shows the matching scenario.
 
 ## 5. Ask Hydro
 
-Select the **Hydro** bubble at the bottom right. Ask "Why is INTAKE-02 on hold?" or "How was the flood model trained?". Each answer lists its sources.
+Select the **Hydro** bubble at the bottom right. Ask "Why is INTAKE-02 on hold?" or "What is the turbidity policy?". Hydro answers only from the [water scenarios](SCENARIOS.md) and shows which one it used.
 
 ## 6. Finish on the results
 

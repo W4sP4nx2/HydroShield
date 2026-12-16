@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const STARTERS = ['Why is INTAKE-02 on hold?', 'How was the flood model trained?', 'What are the critical gaps?'];
+  const STARTERS = ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?'];
   const MAX_TURNS = 6;
   const MAX_TURN = 600;
   const byId = (id) => document.getElementById(id);
@@ -23,7 +23,7 @@
     list.setAttribute('aria-label', 'Sources');
     for (const {source, heading} of sources) {
       list.append(Object.assign(document.createElement('li'), {
-        textContent: `${source.split('/').pop()}: ${heading.split(' > ').pop()}`, title: heading,
+        textContent: heading.split(' > ').pop(), title: source,
       }));
     }
     item.append(list);
@@ -32,9 +32,9 @@
   function madeBy(reply) {
     if (reply.scope === 'INTRO') return 'About Hydro';
     if (reply.scope !== 'ANSWERED') return 'Out of scope';
-    if (reply.mode !== 'AI_ASSISTED') return 'From sources';
+    if (reply.mode !== 'AI_ASSISTED') return `From scenarios · ${reply.label}`;
     const count = reply.sources.length;
-    return `AI answer · ${reply.usage.model.split('/').pop()} · ${(reply.usage.latency_ms / 1000).toFixed(1)} s · ${count} ${count === 1 ? 'source' : 'sources'}`;
+    return `AI answer · ${reply.usage.model.split('/').pop()} · ${(reply.usage.latency_ms / 1000).toFixed(1)} s · ${count} ${count === 1 ? 'scenario' : 'scenarios'} · ${reply.label}`;
   }
 
   function showQuestions(questions) {
@@ -49,7 +49,7 @@
   }
 
   function showKeyState({active, own}) {
-    byId('hydro-mode').textContent = active ? 'AI with your key' : 'Sources only';
+    byId('hydro-mode').textContent = active ? 'AI with your key' : 'Scenarios only';
     byId('hydro-key-form').hidden = active;
     byId('hydro-forget').hidden = !own;
   }
@@ -61,7 +61,7 @@
     send.disabled = true;
     byId('hydro-starters')?.remove();
     bubble('user', message);
-    const item = bubble('hydro', 'Searching the project sources…');
+    const item = bubble('hydro', 'Searching the scenarios…');
     try {
       const reply = await window.HydroShieldAgentReview.call('hydro/chat', 'POST',
         {message, history: turns.slice(-MAX_TURNS)});
@@ -80,7 +80,7 @@
   }
 
   function welcome() {
-    bubble('hydro', 'Ask me about the cases, the agents or the flood model. I list the source of each answer.');
+    bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used.');
     showQuestions(STARTERS);
     void window.HydroShieldAgentReview.load();
   }

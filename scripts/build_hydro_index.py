@@ -1,7 +1,7 @@
-"""Build the search index for the Hydro chat from an explicit list of project documents.
+"""Build the search index for the Hydro chat from the water scenarios only.
 
 Usage: python3 scripts/build_hydro_index.py
-Never add raw data, reviewer records or utility documents to this list.
+Never add model documents, raw data, reviewer records or utility documents to this list.
 """
 
 from __future__ import annotations
@@ -13,13 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "backend/agents/hydro_index.json"
-SOURCES = (
-    "README.md", "docs/SCENARIOS.md", "docs/WALKTHROUGH.md", "docs/ML_DEPLOYMENT.md", "docs/INTAKE_REHEARSAL.md",
-    "docs/HYDROSHIELD_PRODUCT_REQUIREMENTS.md", "docs/SYSTEM_CONSTRUCTION.md", "docs/DATA_MODEL_SERVICE_READINESS.md",
-    "docs/EMERGENCY_COORDINATION_REFERENCE.md", "docs/SATELLITE_EVALUATION.md",
-    "docs/ADR-006-PUBLIC-VISION-DATA-AUDIT.md", "docs/ADR-015-USGS-RISE-STUDY.md",
-    "docs/ADR-019-SEGFORMER-OPTICAL-TRAINING.md", "docs/ADR-020-RESEARCH-MODEL-REGISTRY.md",
-)
+SOURCES = ("docs/SCENARIOS.md",)  # Scenarios only: the single source of truth for Hydro.
 SIZE, OVERLAP = 900, 120
 
 
@@ -70,10 +64,10 @@ def build(root: Path = ROOT) -> dict:
     if any(re.search(r"/Users/|/home/|sk-or-v1-|hf_[A-Za-z0-9]{20}", item["text"]) for item in passages):
         raise SystemExit("A source contains a personal path or a key. Nothing was written.")
     digest = sha256("".join(item["sha256"] for item in passages).encode()).hexdigest()
-    return {"label": "HydroShield project knowledge", "revision": digest[:16], "passages": passages}
+    return {"label": "HydroShield water scenarios", "revision": digest[:16], "passages": passages}
 
 
 if __name__ == "__main__":
     result = build()
     OUT.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(result['passages'])} passages from {len(SOURCES)} documents, revision {result['revision']}")
+    print(f"{len(result['passages'])} passages from {len(SOURCES)} document(s), revision {result['revision']}")

@@ -141,15 +141,15 @@ To publish the model, sign in once with `.venv/bin/hf auth login`, then run `.ve
 
 ### Hydro, the chat assistant
 
-The **Hydro** bubble on the dashboard answers questions about the cases, the agents and the model. It searches 14 project documents in Qdrant and lists the source of each answer. It was not trained on these documents, and they are project knowledge, not approved utility procedures.
+The **Hydro** bubble on the dashboard answers only from the [water scenarios](SCENARIOS.md): the demo policies, the water-quality readings and the cases. They are stored in Qdrant, and each answer shows the scenario it came from. Questions about the model, the deployment or anything else get "That isn't in HydroShield's scenarios." The water data is synthetic, and these are not approved utility procedures. Model facts are in [model results](MODEL_RESULTS.md).
 
-- `GET /agents/api/hydro/status` shows the index version and its sources.
+- `GET /agents/api/hydro/status` shows the index version, the document count and the scenario list.
 - `POST /agents/api/hydro/search` with `{"q": "..."}` returns up to five passages.
 - `POST /agents/api/hydro/chat` with `{"message": "..."}` returns an answer.
 
-Paste the key in the chat panel or in Technical settings. Both use the same key. With a key, the AI writes an answer from those passages. The service discards an answer without a valid source. Without a key, Hydro shows the closest passage. Questions about drinking-water safety, treatment or equipment control always get a fixed reply that refers the person to the utility.
+Paste the key in the chat panel or in Technical settings. Both use the same key. With a key, the AI writes an answer from those passages. The service discards an answer that cites no scenario, uses a number or case name the cited scenarios don't contain, or calls water safe or unsafe. It can't catch every wrong sentence, so check the linked scenario. Without a key, Hydro shows the closest passage. Questions about drinking-water safety, treatment or equipment control always get a fixed reply that refers the person to the utility.
 
-The search uses keyword (BM25) vectors, so it needs no embedding model. It can miss a question that uses different words from the documents. After changing a source document, run `python3 scripts/build_hydro_index.py`.
+The search uses keyword (BM25) vectors, so it needs no embedding model. It can miss a question that uses different words from the documents. After changing the scenarios, run `python3 scripts/build_hydro_index.py`.
 
 ### Alerts and the Hugging Face webhook
 

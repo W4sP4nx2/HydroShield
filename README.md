@@ -59,7 +59,7 @@ bash scripts/run_demo.sh
 
 Add `--keep` to keep earlier acknowledgements. Add `--rebuild-model` to retrain the small water-sensor models from `HydroShield-data` first. Set `HYDROSHIELD_DATA_DIR` if that folder is not on the Desktop. The demo starts without it. Set `PORT` and `AGENT_PORT` to change ports.
 
-Paste your own OpenRouter key under [Technical settings](http://127.0.0.1:8765/#settings), then run the agents there. The key stays in memory and is never saved to a file. Run `bash scripts/test_openrouter.sh` to check a key against the live service. The flood model in this demo is a signed synthetic rehearsal release, not the trained model. [Deployment, agents and SegFormer-B0 with LoRA](docs/ML_DEPLOYMENT.md)
+Paste your own OpenRouter key under [Technical settings](http://127.0.0.1:8765/#settings), then run the agents there. The key stays in memory and is never saved to a file. Run `bash scripts/test_openrouter.sh` to check a key against the live service. The flood model in this demo is a signed synthetic rehearsal release, not the trained model. [Deployment, agents and SegFormer-B0 with LoRA](docs/ML_DEPLOYMENT.md) · [Water scenarios used by the Hydro chat](docs/SCENARIOS.md) · [Model results and open gaps](docs/MODEL_RESULTS.md)
 
 Open `outputs/HydroShield-product-demo.html` for the saved examples. In **Indicators → Overview**, expand **Walk through the data and LangChain pipelines**. The [five steps](src/hydroshield/cli/pipeline_tour.html) cover the intake rule, source matching, model evaluation, procedure lookup and human review.
 
