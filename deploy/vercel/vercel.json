@@ -5,7 +5,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.py": {"maxDuration": 30, "includeFiles": "{backend,src,frontend,outputs,configs}/**", "excludeFiles": "{.env*,.vercel/**,.vercelignore,.gitignore}"},
-    "api/agents.py": {"maxDuration": 60, "includeFiles": "{backend,src,frontend,outputs,configs}/**", "excludeFiles": "{.env*,.vercel/**,.vercelignore,.gitignore}"}
+    "api/agents.py": {"maxDuration": 60, "includeFiles": "{backend,src,frontend,outputs,configs,satellite-model}/**", "excludeFiles": "{.env*,.vercel/**,.vercelignore,.gitignore}"}
   },
   "rewrites": [
     {"source": "/agents/:path*", "destination": "/api/agents"},

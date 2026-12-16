@@ -22,6 +22,23 @@ cp "$PAGE" frontend/demo/intake-rehearsal.html frontend/demo/intake-rehearsal.js
 cp outputs/HydroShield-public-study-v5.json "$OUT/outputs/"
 cp configs/water_workflow_pilot.synthetic*.json configs/satellite_model.json "$OUT/configs/"
 
+# The satellite model goes in the agents function only. No route returns these files.
+MODEL="${HYDROSHIELD_DATA_DIR:-$HOME/Desktop/HydroShield-data}/models/segformer-b0-sen1-optical-onnx-v1"
+python3 - "$MODEL" "$OUT/satellite-model" <<'PY'
+import hashlib, json, pathlib, shutil, sys
+
+source, target = map(pathlib.Path, sys.argv[1:])
+config = json.loads(pathlib.Path("configs/satellite_model.json").read_text())
+files = {"model.onnx": config["sha256"], **{f"scenes/{name}.npz": value for name, value in config["scenes"].items()}}
+for name, expected in files.items():
+    path = source / name
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        sys.exit(f"ERROR: the satellite file {name} is missing or failed its SHA-256 check")
+    (target / name).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, target / name)
+shutil.copyfile(source / "LICENSE", target / "LICENSE")
+PY
+
 if grep -rIlE --exclude-dir=.vercel 'sk-or-v1-[0-9a-f]{20,}|OPENROUTER_API_KEY=[^"'"'"' ]|VERCEL_TOKEN|/Users/[a-z]' "$OUT"; then
   echo "ERROR: the files above contain a key or a personal path" >&2; exit 1
 fi

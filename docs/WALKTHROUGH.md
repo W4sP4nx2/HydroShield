@@ -8,7 +8,7 @@ Open **Overview**. It lists two intake cases. The **Alerts** panel below them sh
 
 ## 2. Handle a water alert
 
-1. Select **Review and acknowledge**.
+1. Select **Review and acknowledge**. You can also open **Intake rehearsal** under **Human controls**.
 2. Under INTAKE-01, enter a name, tick **I reviewed this evidence** and select **Acknowledge intake case**. It records 09:17 UTC.
 3. Choose **Duty supervisor**, tick the approval box and select **Approve simulated handoff**. The case goes to the water-quality analyst.
 4. Under INTAKE-02, approve the handoff the same way. The sensor fault goes to the OT lead. The case stays on hold.
@@ -17,7 +17,7 @@ Open **Overview**. It lists two intake cases. The **Alerts** panel below them sh
 
 1. Open **Technical settings**.
 2. Choose INTAKE-01 or INTAKE-02 and select **Run agents**.
-3. On the local demo, choose SAT-02. Compare the trained model's water map with the water index and the expert label.
+3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label.
 4. Enter a name and select **Approve step** or **Reject**.
 
 ## 4. Turn on the AI

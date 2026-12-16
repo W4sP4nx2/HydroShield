@@ -17,6 +17,7 @@ os.environ.pop("OPENROUTER_API_KEY", None)
 os.environ.setdefault("HYDROSHIELD_AGENT_STATE", str(Path(tempfile.gettempdir()) / "hydroshield-agents"))
 os.environ.setdefault("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "*.vercel.app")
 os.environ["HYDROSHIELD_AGENT_KEY_MODE"] = "header"
+os.environ.setdefault("HYDROSHIELD_SATELLITE_MODEL_DIR", str(ROOT / "satellite-model"))
 os.environ.setdefault("HYDROSHIELD_CORS_ORIGINS", "http://127.0.0.1:8765,http://localhost:8765")
 os.environ.setdefault("HYDROSHIELD_PUBLIC_INDICATOR_RECEIPT", str(ROOT / "outputs/HydroShield-public-study-v5.json"))
 

@@ -163,15 +163,16 @@ The service accepts calls only from its own site unless `HYDROSHIELD_CORS_ORIGIN
 
 ### Public demo on Vercel
 
-A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.vercel.app). Anyone with the link can open it. It has no flood model, no utility data and no API key. Visitors add their own OpenRouter key.
+A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.vercel.app). Anyone with the link can open it. It has no utility data and no API key. Visitors add their own OpenRouter key.
 
 | | On your computer | On Vercel |
 | --- | --- | --- |
 | Where the key is kept | Agent service memory, up to one idle hour | The visitor's browser tab, sent with each request |
-| Flood model | Synthetic test release | Not included, shown as `UNREACHABLE` |
+| Camera flood model | Synthetic test release | Not included, shown as `UNREACHABLE` |
+| Trained satellite model | Runs on SAT-01 and SAT-02 | Same. The file stays on the server and no address returns it |
 | Decisions | Saved in `tmp/` | Temporary, lost when Vercel restarts the service |
 
-`bash scripts/build_vercel.sh` collects the files into `tmp/vercel-demo` and stops if it finds a key or a personal path. It does not deploy. Before deploying, delete any `.env.local` that Vercel's `link` command creates, because it holds an access token. The configuration also excludes it.
+`bash scripts/build_vercel.sh` collects the files into `tmp/vercel-demo`. It checks the satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy. Before deploying, delete any `.env.local` that Vercel's `link` command creates, because it holds an access token. The configuration also excludes it.
 
 ## 4. API integration
 

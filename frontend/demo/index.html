@@ -46,6 +46,7 @@
         <button class="nav-primary" data-nav="operations" data-group="review" aria-controls="nav-review"><span class="nav-icon" aria-hidden="true">◈</span>Human controls</button>
         <div class="nav-pages" role="group" aria-label="Human control sections" id="nav-review" data-group-panel="review" hidden>
           <button data-nav="operations">Case review</button>
+          <a href="/intake-rehearsal">Intake rehearsal</a>
           <button data-nav="controls">NIST controls</button>
         </div>
         <button class="nav-primary" data-nav="settings" data-group="technical" aria-controls="nav-technical"><span class="nav-icon" aria-hidden="true">⌾</span>Technical settings</button>
@@ -120,7 +121,9 @@
       </section>
       <section class="view" id="operations" data-group="review" hidden>
         <div class="page-intro">
-          <div><h1>Human controls</h1><p class="lede">Review evidence and explicitly confirm a simulated handoff to the responsible lead.</p></div>
+          <div><h1>Human controls</h1><p class="lede">Review evidence and explicitly confirm a simulated handoff to the responsible lead.</p>
+            <p><a class="button primary" href="/intake-rehearsal">Open intake rehearsal</a></p>
+            <p class="muted">Acknowledge INTAKE-01, approve the handoff, and see INTAKE-02 stay on hold.</p></div>
           <span class="pill amber">Synthetic scenarios</span>
         </div>
         <div class="metrics operations-metrics" aria-label="Simulation indicators">
@@ -423,6 +426,7 @@
             <div><dt>Live model call</dt><dd id="pipeline-model"></dd></div>
             <div><dt>Public study review</dt><dd id="pipeline-focus"></dd></div>
           </dl>
+          <p class="muted">To review the intake cases as an operator, <a class="external" href="/intake-rehearsal">open the intake rehearsal</a>.</p>
           <form id="agent-form" class="stack-form">
             <label>Case <select id="agent-case"></select></label>
             <label>Question (optional) <input id="agent-question" maxlength="300" placeholder="Why is this case on hold?" aria-describedby="agent-hint"></label>

@@ -4,3 +4,4 @@ httpx>=0.28,<1
 numpy>=2.3,<3
 pydantic>=2.11,<3
 qdrant-client>=1.15,<2
+onnxruntime>=1.23,<2

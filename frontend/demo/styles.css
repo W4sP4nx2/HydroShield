@@ -193,7 +193,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,ca
   padding-left: 6px;
 }
 
-.nav-pages button {
+.nav-pages button,
+.nav-pages a {
   padding: 5px 9px;
   min-height: 34px;
   font-size: 13px;
@@ -992,7 +993,8 @@ td small {
     margin: 2px 0 0;
     padding: 6px 0 0;
   }
-  .nav-pages button {
+  .nav-pages button,
+  .nav-pages a {
     padding: 3px 5px;
     min-height: 36px;
   }
@@ -1666,4 +1668,12 @@ figure.map-panel {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.nav-pages a {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
 }

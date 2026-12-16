@@ -32,7 +32,7 @@ Fixed rules decide which steps are allowed. With a key, the triage agent picks o
 
 ## How is the product deployed?
 
-On a Mac, one command starts two services: a FastAPI dashboard on port 8765 and a Flask agent service on port 8790. The public demo runs the same two parts as Vercel functions. The agents can also run in Docker. The trained satellite model runs only in the local product.
+On a Mac, one command starts two services: a FastAPI dashboard on port 8765 and a Flask agent service on port 8790. The public demo runs the same two parts as Vercel functions. The agents can also run in Docker. Both versions can run the trained satellite model on two example scenes, as research evidence only.
 
 ## How do the alerts work?
 

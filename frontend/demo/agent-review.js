@@ -67,9 +67,9 @@ window.HydroShieldAgentReview = (() => {
     }
   }
 
-  function showMaps(scene) {
+  function showMaps(scene, testResult) {
     const percent = (value) => `${(100 * value).toFixed(1)}%`;
-    byId('satellite-summary').textContent = `Public Sentinel-2 image, USA, ${scene.observed}. This scene shows ${scene.title}. Blue marks water. Compared with the expert label, the trained model overlaps ${percent(scene.reference.model_iou)} and the water index ${percent(scene.reference.index_iou)}. Model loaded from ${scene.model_source}, ${scene.latency_ms} ms.`;
+    byId('satellite-summary').textContent = `Public Sentinel-2 image, USA, ${scene.observed}. This scene shows ${scene.title}. Blue marks water. Compared with the expert label, the trained model overlaps ${percent(scene.reference.model_iou)} and the water index ${percent(scene.reference.index_iou)}. ${testResult} Model loaded from ${scene.model_source}, ${scene.latency_ms} ms. Contains modified Copernicus Sentinel data 2019, from Sen1Floods11.`;
     byId('satellite-maps').replaceChildren(...scene.images.map((image) => {
       const figure = document.createElement('figure');
       const caption = Object.assign(document.createElement('figcaption'), {textContent: image.label});
@@ -163,7 +163,7 @@ window.HydroShieldAgentReview = (() => {
       byId('agent-result').hidden = true;
       const result = await call('review', 'POST', {case_id: byId('agent-case').value, question});
       byId('satellite-view').hidden = true;
-      if (result.case_id.startsWith('SAT-')) showMaps(await call('satellite', 'POST', {scene_id: result.case_id}));
+      if (result.case_id.startsWith('SAT-')) showMaps(await call('satellite', 'POST', {scene_id: result.case_id}), result.facts.M4);
       showReview(result);
       say(`Review of ${result.case_id} is ready for your decision.`);
     });

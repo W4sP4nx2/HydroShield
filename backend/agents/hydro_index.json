@@ -1,6 +1,6 @@
 {
  "label": "HydroShield project knowledge",
- "revision": "ca756cfa7e3e7580",
+ "revision": "d7654de6d6028864",
  "passages": [
   {
    "source": "README.md",
@@ -233,8 +233,8 @@
   {
    "source": "docs/SCENARIOS.md",
    "heading": "HydroShield scenarios and model results > How is the product deployed?",
-   "text": "On a Mac, one command starts two services: a FastAPI dashboard on port 8765 and a Flask agent service on port 8790. The public demo runs the same two parts as Vercel functions. The agents can also run in Docker. The trained satellite model runs only in the local product.",
-   "sha256": "24af7ec17f01322b97f8b43dabbcfa3c8d10763ac49a8244c7782dab5de5942a"
+   "text": "On a Mac, one command starts two services: a FastAPI dashboard on port 8765 and a Flask agent service on port 8790. The public demo runs the same two parts as Vercel functions. The agents can also run in Docker. Both versions can run the trained satellite model on two example scenes, as research evidence only.",
+   "sha256": "ef8485826c82c67f3284a2788a3caf159ecbbd6303ab1f277ad9381b6106554c"
   },
   {
    "source": "docs/SCENARIOS.md",
@@ -263,14 +263,14 @@
   {
    "source": "docs/WALKTHROUGH.md",
    "heading": "Product walkthrough > 2. Handle a water alert",
-   "text": "1. Select Review and acknowledge.\n2. Under INTAKE-01, enter a name, tick I reviewed this evidence and select Acknowledge intake case. It records 09:17 UTC.\n3. Choose Duty supervisor, tick the approval box and select Approve simulated handoff. The case goes to the water-quality analyst.\n4. Under INTAKE-02, approve the handoff the same way. The sensor fault goes to the OT lead. The case stays on hold.",
-   "sha256": "63b0d59445b578beb862c8bef25324a8bd428e96655885447a2c8655bbcb9e82"
+   "text": "1. Select Review and acknowledge. You can also open Intake rehearsal under Human controls.\n2. Under INTAKE-01, enter a name, tick I reviewed this evidence and select Acknowledge intake case. It records 09:17 UTC.\n3. Choose Duty supervisor, tick the approval box and select Approve simulated handoff. The case goes to the water-quality analyst.\n4. Under INTAKE-02, approve the handoff the same way. The sensor fault goes to the OT lead. The case stays on hold.",
+   "sha256": "2cb6678ecc00602a3d49b48fc4330d66cd2bcff579f7593353ab27f64c1c8b58"
   },
   {
    "source": "docs/WALKTHROUGH.md",
    "heading": "Product walkthrough > 3. Run the agents and the satellite model",
-   "text": "1. Open Technical settings.\n2. Choose INTAKE-01 or INTAKE-02 and select Run agents.\n3. On the local demo, choose SAT-02. Compare the trained model's water map with the water index and the expert label.\n4. Enter a name and select Approve step or Reject.",
-   "sha256": "8e9fb5d046e38652d08e3fa0429d9d1ac5f9e8aa16096f48314ca8fa226d4177"
+   "text": "1. Open Technical settings.\n2. Choose INTAKE-01 or INTAKE-02 and select Run agents.\n3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label.\n4. Enter a name and select Approve step or Reject.",
+   "sha256": "e904b545b0d33f8da2f92ddf0a457cebf7a8c5778fe170c623b472ada5f3483f"
   },
   {
    "source": "docs/WALKTHROUGH.md",
@@ -383,8 +383,14 @@
   {
    "source": "docs/ML_DEPLOYMENT.md",
    "heading": "Machine learning project documentation: deployment > 3. Model serving > Public demo on Vercel",
-   "text": "A synthetic copy runs at hydroshield-demo.vercel.app. Anyone with the link can open it. It has no flood model, no utility data and no API key. Visitors add their own OpenRouter key.\n\n- On your computer. On Vercel.\n- Where the key is kept. Agent service memory, up to one idle hour. The visitor's browser tab, sent with each request.\n- Flood model. Synthetic test release. Not included, shown as UNREACHABLE.\n- Decisions. Saved in tmp/. Temporary, lost when Vercel restarts the service.\n\nbash scripts/build_vercel.sh collects the files into tmp/vercel-demo and stops if it finds a key or a personal path. It does not deploy. Before deploying, delete any .env.local that Vercel's link command creates, because it holds an access token. The configuration also excludes it.",
-   "sha256": "20863946212f12b7995b946a906f3478dcdecaddbe9d0185457ef0162acb437d"
+   "text": "A synthetic copy runs at hydroshield-demo.vercel.app. Anyone with the link can open it. It has no utility data and no API key. Visitors add their own OpenRouter key.\n\n- On your computer. On Vercel.\n- Where the key is kept. Agent service memory, up to one idle hour. The visitor's browser tab, sent with each request.\n- Camera flood model. Synthetic test release. Not included, shown as UNREACHABLE.\n- Trained satellite model. Runs on SAT-01 and SAT-02. Same. The file stays on the server and no address returns it.\n- Decisions. Saved in tmp/. Temporary, lost when Vercel restarts the service.\n\nbash scripts/build_vercel.sh collects the files into tmp/vercel-demo. It checks the satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy.",
+   "sha256": "e6aca9d08b5e85e1126c7e8009be739d4cae4f620ba10ee36cafd97ad722ab24"
+  },
+  {
+   "source": "docs/ML_DEPLOYMENT.md",
+   "heading": "Machine learning project documentation: deployment > 3. Model serving > Public demo on Vercel",
+   "text": "satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy. Before deploying, delete any .env.local that Vercel's link command creates, because it holds an access token. The configuration also excludes it.",
+   "sha256": "db5a687b69d3726b5f156c0e0191d7f2fd1cbf037aa76a8004ac15ff74c3b5cf"
   },
   {
    "source": "docs/ML_DEPLOYMENT.md",
