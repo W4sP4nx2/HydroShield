@@ -29,7 +29,7 @@ from langgraph.graph import START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
 from langsmith import tracing_context
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, TypeAdapter
 
 from hydroshield.events import EventLog
 from hydroshield.roles import Permission, RoleId, need
@@ -213,7 +213,7 @@ class RunContext:
     """Lives for one call. LangGraph does not save it."""
 
     scope: str
-    key: str | None = field(default=None, repr=False)
+    key: SecretStr | None = field(default=None, repr=False)
     question: str = field(default="", repr=False)
     role: RoleId = RoleId.EVERYONE
     deadline: float = field(default_factory=lambda: monotonic() + AI_SECONDS)
@@ -466,7 +466,7 @@ class Flow:
             "evidence_sha256": packet["evidence_sha256"], "data_class": packet["data_class"],
             "mode": state.mode, "notice": state.notice, "action": action, "action_text": ACTIONS[action],
             "answer": SCOPES[choice["question_scope"]] if choice else (
-                "Add an OpenRouter or Gemini key to have your question checked against the evidence."
+                "Add an OpenRouter, Gemini or DeepSeek key to have your question checked against the evidence."
                 if state.asked and not context.key else ""),
             "cited": list(dict.fromkeys(choice["cited_fact_ids"])) if choice else ["C1"],
             "concern": state.concern, "hold": state.held, "effort": state.effort,

@@ -1,7 +1,7 @@
 """Vercel function: the HydroShield review agents (Flask) under /agents.
 
-Provider calls run here, outside the FastAPI dashboard. There is no server key: visitors send their own
-with each request.
+Provider calls run here, outside the FastAPI dashboard. By default there is no server key: visitors send their
+own with each request.
 """
 
 from __future__ import annotations
@@ -13,7 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-os.environ.pop("OPENROUTER_API_KEY", None)
+if os.environ.get("HYDROSHIELD_ALLOW_SERVER_KEY", "").lower() not in ("1", "true"):  # backend/agents/settings.py checks this again.
+    for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY"):
+        os.environ.pop(name, None)
 os.environ.setdefault("HYDROSHIELD_AGENT_STATE", str(Path(tempfile.gettempdir()) / "hydroshield-agents"))
 os.environ.setdefault("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "*.vercel.app")
 os.environ["HYDROSHIELD_AGENT_KEY_MODE"] = "header"

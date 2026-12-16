@@ -33,7 +33,7 @@ QUIET = {"/health", "/ready", "/api/alerts", "/api/cards", "/api/roles", "/api/o
 
 
 class ProviderUse(Contract):
-    provider: Literal["OpenRouter", "Gemini"]
+    provider: Literal["OpenRouter", "Gemini", "DeepSeek"]
     calls: int = Field(ge=0)
     tokens: int = Field(ge=0)
 
@@ -48,6 +48,14 @@ class HydroUse(Contract):
     refused: int = Field(ge=0)
 
 
+class KeyUse(Contract):
+    """Whether this request has an AI key and where it came from. Never the key."""
+
+    set: bool
+    source: Literal["request", "session", "environment", "none"]
+    server_key: Literal["OFF", "LOCAL", "ACCESS_TOKEN"]
+
+
 class SystemOverview(Contract):
     """What the agent service has done since it started. Numbers only: no case text, names, keys or questions."""
 
@@ -58,6 +66,7 @@ class SystemOverview(Contract):
     uptime_seconds: int = Field(ge=0)
     runs_today: int = Field(ge=0)
     effort_today: dict[Effort, int]
+    key: KeyUse
     ai: list[ProviderUse]
     failures: dict[FailureCategory, int]
     cache: CacheUse
@@ -98,7 +107,7 @@ def peak_memory_mb() -> int:
 
 
 def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches: list[BoundedCache], store: RecordLog, tenant: str,
-             scope: Callable[[], str], held: Callable[[], int], cards: Callable[[], list[dict]]) -> None:
+             scope: Callable[[], str], key: Callable[[], tuple[str, str]], held: Callable[[], int], cards: Callable[[], list[dict]]) -> None:
     @app.before_request
     def begin() -> None:
         g.started = perf_counter()
@@ -119,11 +128,13 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
     @app.get("/api/overview")
     def overview() -> Response:
         today = [json.loads(row.body) for row in store.rows("run", start=datetime.now(UTC).date().isoformat(), tenant=tenant)]
+        source, mode = key()
         effort = Counter(run["effort"] for run in today)
         return jsonify(checked(SystemOverview, {
             "version": __version__, "commit": commit(), "tenant": tenant, "hosted": bool(os.getenv("VERCEL")), "uptime_seconds": uptime(),
             "runs_today": len(today), "effort_today": dict(effort),
-            "ai": [{"provider": name, "calls": ai.calls[name], "tokens": ai.tokens[name]} for name in ("OpenRouter", "Gemini")],
+            "key": {"set": source != "none", "source": {"browser": "request", "server": "environment"}.get(source, source), "server_key": mode},
+            "ai": [{"provider": name, "calls": ai.calls[name], "tokens": ai.tokens[name]} for name in ("OpenRouter", "Gemini", "DeepSeek")],
             "failures": dict(ai.failures),
             "cache": {"hits": sum(item.hits for item in caches), "misses": sum(item.misses for item in caches)},
             "holds_open": held(), "cards_waiting": len(cards()), "peak_memory_mb": peak_memory_mb(),

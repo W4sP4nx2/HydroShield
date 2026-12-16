@@ -4,6 +4,7 @@ import json
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
@@ -117,7 +118,7 @@ def test_a_key_only_goes_to_the_company_that_issued_it(make):
         client.post("/api/key", json={"key": key})
     assert seen == ["generativelanguage.googleapis.com", "openrouter.ai"]
     assert client.post("/api/key", json={"key": "nope"}).status_code == 400 and len(seen) == 2
-    assert Providers().find("nope") is None
+    assert Providers().find(SecretStr("nope")) is None
 
 
 def test_key_tests_and_chat_work_with_gemini(make, monkeypatch):

@@ -16,8 +16,9 @@ window.HydroShieldSystem = (() => {
     node.append(...children);
     return node;
   };
-  const get = async (address) => {
-    const response = await fetch(address, {cache: 'no-store'});
+  const KEYS = {request: 'Your own key, in this tab', session: 'Your own key, for this session', environment: 'From this server’s environment', none: 'Fixed rules decide'};
+  const get = async (address, headers = {}) => {
+    const response = await fetch(address, {cache: 'no-store', headers});
     const data = await response.json().catch(() => ({}));
     return {ok: response.ok, data};
   };
@@ -54,6 +55,7 @@ window.HydroShieldSystem = (() => {
     byId('system-tiles').replaceChildren(
       tile('Agent runs today', number(info.runs_today), list([['Rules only', effort.RULES ?? 0], ['One AI agent', effort.TRIAGE ?? 0], ['Two AI agents', effort.FULL ?? 0]]) || 'No run yet today'),
       tile('AI calls', number(calls), info.ai.filter((item) => item.calls).map((item) => `${item.provider}: ${number(item.calls)} calls, ${number(item.tokens)} tokens`).join('. ') || 'No AI used yet'),
+      tile('AI key', info.key.set ? 'Yes' : 'No', KEYS[info.key.source]),
       tile('AI failures', number(failed), list(Object.entries(info.failures).map(([name, count]) => [REASONS[name], count])) || 'None'),
       tile('Holds open', number(info.holds_open), 'Intake cases and satellite scenes'),
       tile('Cards waiting', number(info.cards_waiting), 'For your role, not marked as seen'),
@@ -100,7 +102,7 @@ window.HydroShieldSystem = (() => {
 
   async function load() {
     try {
-      const [ready, info] = await Promise.all([get('/ready'), get('/agents/api/overview')]);
+      const [ready, info] = await Promise.all([get('/ready'), get('/agents/api/overview', window.HydroShieldAgentReview.keyHeader())]);
       showStatus(ready.data, info.ok ? info.data : null);
       if (info.ok) showTiles(info.data, ready.data);
       await events();

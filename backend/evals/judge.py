@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import Field, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 
 from backend.agents.contracts import Contract, read
 from backend.agents.openrouter import ProviderError
@@ -31,7 +31,7 @@ class Verdict(Contract):
     critique: str = Field(max_length=600)
 
 
-def judge(router: Providers, key: str, result: dict, blocks: list[str]) -> dict:
+def judge(router: Providers, key: SecretStr, result: dict, blocks: list[str]) -> dict:
     fields = {name: {"type": "number"} for name in SCORES} | {"passed": {"type": "boolean"}, "critique": {"type": "string"}}
     schema = {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
     packet = {"facts": result["facts"], "answer": {name: result[name] for name in (

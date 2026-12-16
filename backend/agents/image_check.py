@@ -6,6 +6,7 @@ import base64
 from collections.abc import Callable
 
 from flask import Flask, Response, jsonify
+from pydantic import SecretStr
 
 from .http_input import RequestError, read_body, read_text
 from .openrouter import ProviderError
@@ -27,7 +28,7 @@ SCHEMA = {
 }
 
 
-def register(app: Flask, router: Providers, scenes: SatelliteModel, paid_key: Callable[[], str],
+def register(app: Flask, router: Providers, scenes: SatelliteModel, paid_key: Callable[[], SecretStr],
              count: Callable[[str], None]) -> None:
     @app.post("/api/image-check")
     def image_check() -> Response:

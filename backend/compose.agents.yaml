@@ -19,6 +19,10 @@ services:
       HYDROSHIELD_SATELLITE_MODEL_DIR: /app/satellite-model
       # Optional. Leave unset to enter a key in the browser instead.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # The ports above are published on this computer only, so the key may be used without an access token.
+      HYDROSHIELD_PRIVATE_NETWORK: "1"
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4.1-mini}
       OPENROUTER_PROVIDER: ${OPENROUTER_PROVIDER:-azure}
     volumes:

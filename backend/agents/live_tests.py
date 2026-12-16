@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from flask import Flask, Response, jsonify
+from pydantic import SecretStr
 
 from hydroshield.byok import ByokFailure, OpenRouterByok
 from hydroshield.cli.openrouter_smoke import EVIDENCE_ID, FIXTURE_FACTS, CoverageOrder
@@ -23,7 +24,7 @@ def _enum(**fields: list[str]) -> dict:
             "properties": {name: {"type": "string", "enum": values} for name, values in fields.items()}}
 
 
-def gemini_smoke(router: Providers, key: str) -> dict:
+def direct_smoke(router: Providers, key: SecretStr) -> dict:
     answer, usage = router.choose(
         key, system="Choose which of the two supplied facts to state first. Return only the JSON fields in the schema.",
         packet={"source_id": EVIDENCE_ID, "facts": FIXTURE_FACTS},
@@ -36,7 +37,7 @@ def gemini_smoke(router: Providers, key: str) -> dict:
             "reported_provider": usage["provider"], "total_tokens": usage["tokens"], "latency_ms": usage["latency_ms"]}
 
 
-def gemini_focus(router: Providers, key: str, digest: str) -> dict:
+def direct_focus(router: Providers, key: SecretStr, digest: str) -> dict:
     gaps = dict(STUDY_GAPS)
     try:
         answer, usage = router.choose(
@@ -50,7 +51,7 @@ def gemini_focus(router: Providers, key: str, digest: str) -> dict:
             "resolved_model": usage["model"], "latency_ms": usage["latency_ms"]}
 
 
-def register(app: Flask, router: Providers, byok: OpenRouterByok, paid_key: Callable[[], str],
+def register(app: Flask, router: Providers, byok: OpenRouterByok, paid_key: Callable[[], SecretStr],
              count: Callable[[str], None]) -> None:
     @app.post("/api/live-test")
     def live_test() -> Response:
@@ -60,7 +61,7 @@ def register(app: Flask, router: Providers, byok: OpenRouterByok, paid_key: Call
             raise RequestError(400, "Choose the strict or free route.")
         value = paid_key()
         try:
-            smoke = gemini_smoke(router, value) if router.find(value) is router.gemini else byok.smoke(value, route)
+            smoke = direct_smoke(router, value) if router.find(value) is not router.openrouter else byok.smoke(value.get_secret_value(), route)
             result = {"status": "PASS", **smoke}
         except ByokFailure as failure:
             result = {"status": "FAIL", "reason": failure.reason, "hint": failure.hint}
@@ -81,7 +82,7 @@ def register(app: Flask, router: Providers, byok: OpenRouterByok, paid_key: Call
         actions = {card["id"]: card["next_action"] for card in packet["indicators"]}
         actions["buoy_transfer"] = "Validate the Queensland forecast on an independent series of turbidity rises."
         value, digest = paid_key(), packet["evidence_sha256"]
-        result = (gemini_focus(router, value, digest) if router.find(value) is router.gemini
-                  else byok.review_focus(value, digest))
+        result = (direct_focus(router, value, digest) if router.find(value) is not router.openrouter
+                  else byok.review_focus(value.get_secret_value(), digest))
         count(f"review_focus.{result['status']}")
         return jsonify({**result, "next_action": actions.get(result["focus"])})

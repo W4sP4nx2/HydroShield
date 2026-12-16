@@ -4,6 +4,7 @@ import json
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 pytest.importorskip("flask")
 pytest.importorskip("langgraph")
@@ -40,7 +41,7 @@ def answers(pick):
 def run(case, tmp_path, transport=None):
     flow = Flow(Crew(Providers(transport), vision=DOWN, cases=lambda: sources(INTAKE)), open_store(tmp_path), Knowledge())
     try:
-        result = flow.start(case.scene or case.id, RunContext("eval", KEY if transport else None, case.question))
+        result = flow.start(case.scene or case.id, RunContext("eval", SecretStr(KEY) if transport else None, case.question))
     except AgentInputError:
         pytest.skip("The satellite model is not on this computer.")
     return result, json.loads(flow.store.rows("run")[0].body)
@@ -93,11 +94,11 @@ def test_one_low_score_fails_the_answer_whatever_the_judge_says(tmp_path):
     scores = {"factual_accuracy": 1, "citation_accuracy": 0.2, "completeness": 1, "tool_efficiency": 1, "passed": True, "critique": "ok"}
     reply = lambda **change: httpx.MockTransport(lambda request: httpx.Response(200, json={"choices": [  # noqa: E731
         {"finish_reason": "stop", "message": {"content": json.dumps({**scores, **change})}}]}))
-    assert judge(Providers(reply()), KEY, result, ["plan"])["passed"] is False
-    assert judge(Providers(reply(citation_accuracy=0.9)), KEY, result, ["plan"])["passed"] is True
+    assert judge(Providers(reply()), SecretStr(KEY), result, ["plan"])["passed"] is False
+    assert judge(Providers(reply(citation_accuracy=0.9)), SecretStr(KEY), result, ["plan"])["passed"] is True
     for bad in ({"citation_accuracy": 4}, {"surprise": 1}):
         with pytest.raises(ProviderError):
-            judge(Providers(reply(**bad)), KEY, result, ["plan"])
+            judge(Providers(reply(**bad)), SecretStr(KEY), result, ["plan"])
 
 
 def test_alignment_reports_more_than_agreement():

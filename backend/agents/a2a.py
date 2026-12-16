@@ -6,7 +6,7 @@ from collections.abc import Callable
 from uuid import uuid4
 
 from flask import Flask, Response, jsonify, request
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from hydroshield.agent_card import checked_card
 
@@ -17,7 +17,7 @@ from .scopes import limits, reads_and_returns
 from .tool_agents import Desk
 
 
-def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Callable[[], None],
+def register(app: Flask, crew: Crew, key: Callable[[], SecretStr | None], spend: Callable[[], None],
              run_review: Callable[[str, str], dict]) -> None:
     @app.get("/api/contracts")
     def contracts() -> Response:
@@ -67,7 +67,7 @@ def register(app: Flask, crew: Crew, key: Callable[[], str | None], spend: Calla
             answer = run_review(case_id, question)
         else:
             if not key():
-                raise RequestError(503, "This agent needs an OpenRouter or Gemini key.")
+                raise RequestError(503, "This agent needs an OpenRouter, Gemini or DeepSeek key.")
             evidence, _ = crew.gather(case_id)
             if agent == "challenger" and task.action is None:
                 raise RequestError(400, "Name the action to check.")

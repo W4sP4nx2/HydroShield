@@ -1,6 +1,6 @@
 # HydroShield endpoints
 
-Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter or Gemini key in the `X-AI-Key` header. The older `X-OpenRouter-Key` name still works. The key format picks the provider, and a key is only sent to the company that issued it.
+Status codes are from live calls on 16 December 2026 at about 18:45 UTC. "Key" means the caller's own OpenRouter, Gemini or DeepSeek key in the `X-AI-Key` header. The older `X-OpenRouter-Key` name still works. The key format picks the provider, and a key is only sent to the company that issued it.
 
 You can try these routes in the [API playground](https://hydroshield-demo.vercel.app/#playground), grouped by building block. It leaves out routes that record a decision or need a case ID in the path.
 

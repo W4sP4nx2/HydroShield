@@ -1,8 +1,9 @@
 """Test the real AI path on the local demo and the public site with one pasted key.
 
-Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini] [--site local|public|both] [--evals]
+Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini|deepseek] [--site local|public|both] [--env] [--evals]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
 The report in tmp/ holds results only. About 15 small AI calls for each site. Gemini runs slowly to respect free limits.
+--env uses the key from your environment or .env file instead of the prompt, on the local site only.
 --evals also runs the 20 test cases with an AI judge, about 70 more calls.
 """
 
@@ -22,8 +23,9 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = {"local": "http://127.0.0.1:8765", "public": "https://hydroshield-demo.vercel.app"}
-KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+")}
-NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini"}
+KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+"),
+        "deepseek": re.compile(r"sk-[0-9a-f]{32}")}
+NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini", "deepseek": "DeepSeek"}
 KEY = re.compile("|".join(pattern.pattern for pattern in KEYS.values()))
 ROLES = {"Analyst": "What should an analyst compare?", "Auditor": "What does the audit record show?",
          "Buyer": "What can a buyer evaluate?"}
@@ -147,14 +149,28 @@ class Site:
         self.check("Key removed", self.forget_key)
 
 
+def env_key(provider: str) -> str:
+    sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+    from backend.agents.settings import NAMES as FIELDS, read_settings
+
+    found = getattr(read_settings(), FIELDS[NAMES[provider]])
+    if found is None:
+        sys.exit(f"{provider.upper()}_API_KEY is not set in the environment or .env.")
+    return found.get_secret_value()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--site", choices=(*SITES, "both"), default="both")
     parser.add_argument("--provider", choices=tuple(KEYS), default="openrouter")
     parser.add_argument("--evals", action="store_true", help="also run the 20 test cases with an AI judge")
+    parser.add_argument("--env", action="store_true", help="use the key from the environment or .env, on the local site only")
     options = parser.parse_args()
     chosen, provider = options.site, options.provider
-    key = getpass(f"Paste your {NAMES[provider]} key (hidden), then press Enter: ").strip()
+    if options.env:
+        chosen, key = "local", env_key(provider)
+    else:
+        key = getpass(f"Paste your {NAMES[provider]} key (hidden), then press Enter: ").strip()
     if not KEYS[provider].fullmatch(key):
         sys.exit(f"That does not look like a key from {NAMES[provider]}.")
     rows = []
@@ -169,10 +185,11 @@ def main() -> None:
     if options.evals:
         sys.path[:0] = [str(ROOT), str(ROOT / "src")]
         from backend.agents.providers import Providers
+        from pydantic import SecretStr
         from run_agent_evals import run_cases
 
         print("\nTest cases with an AI judge")
-        summary["evals"] = run_cases(Providers(), key, pause=6 if provider == "gemini" else 0)
+        summary["evals"] = run_cases(Providers(), SecretStr(key), pause=6 if provider == "gemini" else 0)
         report.write_text(KEY.sub("[key removed]", json.dumps(summary, indent=2)))
         answered = sum(case.get("mode") == "AI_ASSISTED" for case in summary["evals"]["cases"])
         if answered < len(summary["evals"]["cases"]):

@@ -1,0 +1,4 @@
+# The public demo is built by scripts/build_vercel.sh. This file protects against a deploy from this folder.
+.env*
+.venv*
+tmp

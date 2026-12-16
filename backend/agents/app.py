@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from flask import Flask, Response, g, jsonify, request, send_from_directory
+from pydantic import SecretStr
 
 from hydroshield.byok import OpenRouterByok
 from hydroshield.events import EventLog, install
@@ -32,10 +33,12 @@ from .openrouter import ProviderError
 from .overview import AiUse
 from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
+from .settings import ServerKey, env_file, is_public, open_to_others, read_settings
 from .store import Item, open_store, owner
 
 INTAKE = ("INTAKE-01", "INTAKE-02")
 COOKIE = "hydroshield_agents"
+ACCESS_HEADER = "X-Access-Token"
 KEY_HEADERS = ("X-AI-Key", "X-OpenRouter-Key")  # The second is the older name and still works.
 SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
 # Other sites may read and run reviews here, but never record a decision.
@@ -54,7 +57,7 @@ CSP = (
 class Sessions:
     """Keys and pending reviews live in memory only. A restart or one idle hour clears them."""
 
-    def __init__(self, forget: Callable[[str], None]) -> None:
+    def __init__(self, forget: Callable[[SecretStr], None]) -> None:
         self._items: dict[str, dict] = {}
         self._lock, self._forget, self._timer = Lock(), forget, None
 
@@ -67,7 +70,7 @@ class Sessions:
         if key := self._items.pop(name)["key"]:
             self._forget(key)
 
-    def keep_key(self, session: dict, key: str | None) -> None:
+    def keep_key(self, session: dict, key: SecretStr | None) -> None:
         """Store or remove a key. A timer also removes it when nobody comes back."""
         with self._lock:
             if session["key"]:
@@ -160,6 +163,12 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         name.strip().lower() for name in os.getenv("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "").split(",") if name.strip())
     # "header": the browser sends its key with each request and this process keeps nothing.
     header_mode = os.getenv("HYDROSHIELD_AGENT_KEY_MODE", "session") == "header"
+    own_key = ServerKey(read_settings(), is_public(header_mode, extra_hosts), lambda name, key: router.describe(key)["provider"] == name)
+    router.on_spend = own_key.used
+    if own_key.unknown:
+        log.add("settings", "KEY_NOT_RECOGNISED", level="WARNING", reason=own_key.unknown)
+    if open_to_others(env_file()):
+        log.add("settings", "ENV_FILE_OPEN", level="WARNING")
     scenes = satellite or SatelliteModel()
     # Exact addresses only. Empty, the default, keeps the service same-origin.
     cors_origins = {name.strip() for name in os.getenv("HYDROSHIELD_CORS_ORIGINS", "").split(",") if name.strip()}
@@ -234,16 +243,23 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         visitor = g.get("session_id") or request.cookies.get(COOKIE) or ""
         return owner(owned_by, hashlib.sha256(visitor.encode()).hexdigest()[:16])
 
-    def sent_key() -> str | None:
-        return next((request.headers[name] for name in KEY_HEADERS if name in request.headers), None)
+    def sent_key() -> SecretStr | None:
+        return next((SecretStr(request.headers[name]) for name in KEY_HEADERS if name in request.headers), None)
 
-    def key() -> str | None:
+    def found_key() -> tuple[str, SecretStr | None]:
+        """Where the key of this request comes from: the request, the browser session, the environment or nowhere."""
         sent = sent_key()
         if sent is not None:
             if router.find(sent) is None:
                 raise RequestError(400, KEY_HELP)
-            return sent
-        return g.session["key"] or os.getenv("OPENROUTER_API_KEY") or None
+            return "browser", sent
+        if g.session and g.session["key"]:
+            return "session", g.session["key"]
+        value = own_key.key(request.headers.get(ACCESS_HEADER))
+        return ("server" if value else "none"), value
+
+    def key() -> SecretStr | None:
+        return found_key()[1]
 
     def spend() -> None:
         """Limit provider spending per browser session."""
@@ -253,6 +269,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
                 calls.popleft()
             if len(calls) >= MAX_REVIEWS:
                 raise RequestError(429, "Limit of 30 AI requests an hour reached.")
+            own_key.spend(key(), request.remote_addr or "")
             calls.append(now)
 
     def run_review(case_id: str, question: str, trace_id: str | None = None) -> dict:
@@ -285,10 +302,10 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
 
     @app.get("/api/state")
     def state() -> Response:
-        source = "browser" if sent_key() else "session" if g.session["key"] else "server" if os.getenv("OPENROUTER_API_KEY") else None
+        source, value = found_key()
         return jsonify(
-            key_source=source, key_mode="header" if header_mode else "session",
-            **router.describe(key()), providers=router.options(),
+            key_source=None if source == "none" else source, key_mode="header" if header_mode else "session",
+            **router.describe(value), providers=router.options(),
             agents=[{"id": name, "name": title, "role": role, "uses_ai": ai}
                     for name, (title, role, ai) in AGENTS.items()],
             cases=[evidence_agent(case_id) for case_id in INTAKE],
@@ -310,7 +327,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
 
     @app.post("/api/key")
     def save_key() -> Response:
-        value = read_text(read_body({"key"}), "key", 220)
+        value = SecretStr(read_text(read_body({"key"}), "key", 220))
         if router.find(value) is None:
             raise RequestError(400, KEY_HELP)
         router.check_key(value)
@@ -324,17 +341,17 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         if sent := sent_key():
             router.forget(sent)
         sessions.keep_key(g.session, None)
-        return jsonify(key_source="server" if os.getenv("OPENROUTER_API_KEY") else None)
+        return jsonify(key_source="server" if key() else None)
 
     @app.post("/api/review")
     def review() -> Response:
         data = read_body({"case_id", "question"})
         return jsonify(run_review(read_text(data, "case_id", 40), read_text(data, "question", 300, required=False)))
 
-    def paid_key() -> str:
+    def paid_key() -> SecretStr:
         value = key()
         if not value:
-            raise RequestError(400, "Add your OpenRouter or Gemini key first.")
+            raise RequestError(400, "Add your OpenRouter, Gemini or DeepSeek key first.")
         spend()
         return value
 
@@ -348,7 +365,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     alerts.register(app, crew, scenes, watch, scope)
     access.register(app, owned_by, metrics.count)
     waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
-    overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope,
+    overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),
                       lambda: sum(evidence_agent(name)["state"] == "HELD" for name in INTAKE) + len(scenes.config["scenes"]), waiting)
     records.register(app, store, flow, scope, owned_by, header_mode, metrics.count)
     runs.register(app, store, scope, run_review, metrics.count)

@@ -13,7 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-os.environ.pop("OPENROUTER_API_KEY", None)
+for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY"):
+    os.environ.pop(name, None)
 os.environ.pop("HYDROSHIELD_AGENTS_URL", None)
 # A fixed address, so a request can never choose where the readiness check goes.
 os.environ.setdefault("HYDROSHIELD_AGENTS_READY_URL", "https://hydroshield-demo.vercel.app/agents/ready")

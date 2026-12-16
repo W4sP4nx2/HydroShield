@@ -52,6 +52,7 @@ npm-debug.log*
 
 # Keep local experiments, reviewers' records, secrets and reports off GitHub.
 .env.*
+!.env.example
 .aura/
 .vercel/
 .uv-cache/

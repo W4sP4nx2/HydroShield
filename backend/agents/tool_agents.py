@@ -23,7 +23,7 @@ from langchain_core.tools import StructuredTool, ToolException
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.runtime import get_runtime
 from langsmith import tracing_context
-from pydantic import Field, ValidationError, create_model
+from pydantic import Field, SecretStr, ValidationError, create_model
 
 from hydroshield.roles import ROLES, Permission, RoleId
 
@@ -247,20 +247,20 @@ class ToolAgents:
     def __init__(self, router: Providers, observe: Callable[[dict], None]) -> None:
         self.router, self.observe = router, observe
 
-    def triage(self, key: str, desk: Desk, question: str, core: dict | None = None) -> TriageHandoff:
+    def triage(self, key: SecretStr, desk: Desk, question: str, core: dict | None = None) -> TriageHandoff:
         desk.packet = checked(EvidenceHandoff, desk.packet)
         opening = {"case_id": desk.packet["case_id"], "question": question, "memory": core or {},
                    "actions": {name: ACTIONS[name] for name in desk.packet["allowed_actions"]}}
         return self._run("triage", key, desk, TRIAGE, opening, question)
 
-    def challenge(self, key: str, desk: Desk, action: str) -> ChallengeHandoff:
+    def challenge(self, key: SecretStr, desk: Desk, action: str) -> ChallengeHandoff:
         desk.packet = checked(EvidenceHandoff, desk.packet)
         if action not in desk.packet["allowed_actions"]:
             raise ValueError("That action is not permitted for this case.")
         opening = {"case_id": desk.packet["case_id"], "proposed_action": ACTIONS[action], "concerns": CONCERNS}
         return self._run("challenger", key, desk, CHALLENGER, opening)
 
-    def _run(self, agent: str, key: str, desk: Desk, system: str, opening: dict, question: str = "") -> Contract:
+    def _run(self, agent: str, key: SecretStr, desk: Desk, system: str, opening: dict, question: str = "") -> Contract:
         final = final_tool(desk, agent, question)
         graph = create_agent(
             ToolModel(turn=lambda messages, tools: self._turn(agent, key, desk, final.name, messages, tools)),
@@ -285,7 +285,7 @@ class ToolAgents:
         self.observe({"agent": agent, "outcome": "answered", **desk.usage()})
         return desk.final
 
-    def _turn(self, agent: str, key: str, desk: Desk, final: str, messages: list[BaseMessage], tools: list[dict]) -> AIMessage:
+    def _turn(self, agent: str, key: SecretStr, desk: Desk, final: str, messages: list[BaseMessage], tools: list[dict]) -> AIMessage:
         """One AI call. Reading comes first, and the last call may only finish."""
         done = len(desk.replies)
         if done >= MODEL_CALLS[agent]:

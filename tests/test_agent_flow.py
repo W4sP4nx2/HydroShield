@@ -5,6 +5,7 @@ import sqlite3
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 pytest.importorskip("flask")
 pytest.importorskip("langgraph")
@@ -81,7 +82,7 @@ def test_token_cap_skips_the_second_check_and_holds_the_case(flow):
 
     def handle(request):
         return httpx.Response(200, json=openrouter_tools(json.loads(request.content), CAUTIOUS, next(used)))
-    result = flow(httpx.MockTransport(handle), token_cap=4500).start("INTAKE-01", graph.RunContext("local", KEY))
+    result = flow(httpx.MockTransport(handle), token_cap=4500).start("INTAKE-01", graph.RunContext("local", SecretStr(KEY)))
     assert result["concern"]["code"] == "NOT_CHECKED" and "token limit" in result["concern"]["text"] and result["hold"]
 
 
@@ -100,7 +101,7 @@ def scripted(*triage, seen=None):
 
 
 def route(flow, transport, case):
-    result = flow(transport).start(case, graph.RunContext("local", KEY))
+    result = flow(transport).start(case, graph.RunContext("local", SecretStr(KEY)))
     run = json.loads([row for row in open_rows(flow) if row.item_key == result["review_id"]][0].body)
     return result, [step["block"] for step in run["steps"]]
 
@@ -148,14 +149,14 @@ def test_no_step_can_clear_a_hold(flow, monkeypatch):
     # A challenger that tries to write `held: False` on a held case changes nothing.
     monkeypatch.setattr(graph.Flow, "_challenger", lambda self, state, context: (
         {"concern": {"code": "NONE", "text": "ok", "cited": []}, "held": False}, ["citations"]))
-    assert flow(provider(triage=HELD)).start("INTAKE-02", graph.RunContext("local", KEY))["hold"] is True
+    assert flow(provider(triage=HELD)).start("INTAKE-02", graph.RunContext("local", SecretStr(KEY)))["hold"] is True
 
 
 @pytest.mark.parametrize("field", ["held", "receipt", "scope"])
 def test_a_step_cannot_write_outside_its_fields(flow, monkeypatch, field):
     monkeypatch.setattr(graph.Flow, "_citations", lambda self, state, context: ({field: None}, ["review"]))
     with pytest.raises(PermissionError):
-        flow().start("INTAKE-01", graph.RunContext("local", KEY))
+        flow().start("INTAKE-01", graph.RunContext("local", SecretStr(KEY)))
 
 
 def test_only_a_person_ends_a_run_and_only_once(flow):

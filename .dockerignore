@@ -1,0 +1,8 @@
+# The images use their own ignore files in backend/. This file protects any other build from this folder.
+.env
+.env.*
+.venv*
+.git
+tmp
+**/.env
+**/.env.*

@@ -433,13 +433,14 @@
         <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your AI key, execution policy and the local evaluation receipt.</p></div></div>
         <article class="panel" id="byok-panel" aria-labelledby="byok-title">
           <div class="panel-heading">
-            <div><h2 id="byok-title">Your AI key (BYOK)</h2><p class="muted">Use your own OpenRouter or Gemini key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
+            <div><h2 id="byok-title">Your AI key (BYOK)</h2><p class="muted">Use your own OpenRouter, Gemini or DeepSeek key to run the review agents on a synthetic intake case or a public satellite image. Model: <span id="byok-model">not connected</span>.</p></div>
             <span class="pill neutral" id="byok-state">Checking</span>
           </div>
           <form id="byok-form" class="stack-form">
-            <label>API key <input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-… or AQ.…" aria-describedby="byok-hint byok-privacy" required></label>
+            <label>API key <input id="byok-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-…, AQ.… or sk-…" aria-describedby="byok-hint byok-privacy byok-deepseek" required></label>
             <p class="muted" id="byok-hint">Your key stays in this computer's memory. It is never saved to a file and stops working after an hour without use.</p>
             <p class="muted" id="byok-privacy"><b>Gemini free keys:</b> Google may use what you send to improve its products, and people may read it. Never enter real or personal data. In the European Economic Area, Switzerland and the UK, use a paid Gemini key. Create the key in Google AI Studio. Google rejects older keys that have no restrictions. <a class="external" href="https://aistudio.google.com/docs/terms" target="_blank" rel="noopener">Gemini API terms</a></p>
+            <p class="muted" id="byok-deepseek"><b>DeepSeek keys:</b> DeepSeek processes and stores prompts in China and may use them to train its models. Send only the synthetic demo data. <a class="external" href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" target="_blank" rel="noopener">DeepSeek privacy policy</a></p>
             <div class="button-row"><button class="button primary">Check and use key</button><button type="button" class="button subtle" id="byok-forget" hidden>Remove key</button></div>
           </form>
           <p id="byok-status" role="status" aria-live="polite"></p>
@@ -474,6 +475,8 @@
             <dl class="setting-list">
               <div><dt>Gemini</dt><dd>Same agents and rules, with your Gemini key. It can choose only permitted steps.</dd></div>
               <div><dt>OpenRouter</dt><dd>Runs the triage and challenger agents with your key. It can choose only permitted steps.</dd></div>
+              <div><dt>DeepSeek</dt><dd>Same agents and rules, with your DeepSeek key. Prompts are stored in China.</dd></div>
+              <div><dt>Key in use</dt><dd id="key-source">None</dd></div>
               <div><dt>Fallback</dt><dd>Deterministic decision and cited excerpts</dd></div>
               <div><dt>Provider access</dt><dd id="provider-access">Off until you add a key</dd></div>
             </dl>
@@ -750,10 +753,10 @@
     </div>
     <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
     <form id="hydro-key-form" class="hydro-form" autocomplete="off">
-      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter or Gemini key" aria-describedby="hydro-key-note" placeholder="OpenRouter or Gemini key">
+      <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter, Gemini or DeepSeek key" aria-describedby="hydro-key-note" placeholder="Your AI key">
       <button class="button subtle">Check and use</button>
     </form>
-    <p id="hydro-key-note" class="hydro-note">Optional. Google may use and review what you send with a free Gemini key, so never enter real data.</p>
+    <p id="hydro-key-note" class="hydro-note">Optional. Google may use and review what you send with a free Gemini key. DeepSeek stores prompts in China and may train on them. Never enter real data.</p>
     <p id="hydro-key-status" class="hydro-note" role="status"></p>
     <form id="hydro-form" class="hydro-form">
       <input id="hydro-input" maxlength="300" autocomplete="off" required aria-label="Your question" placeholder="Ask about a case or policy">

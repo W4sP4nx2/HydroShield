@@ -37,10 +37,11 @@ window.HydroShieldAgentReview = (() => {
     const own = source === 'session' || source === 'browser';
     const active = own || source === 'server';
     const pill = byId('byok-state');
-    pill.textContent = own ? 'Your key is active' : active ? 'Server key active' : 'No key';
+    pill.textContent = own ? 'Your key is active' : active ? 'Environment key active' : 'No key';
     pill.className = `pill ${active ? 'teal' : 'amber'}`;
     byId('byok-forget').hidden = !own;
     onKeyChange({active, own});
+    byId('key-source').textContent = own ? 'Yes, your own key' : active ? 'Yes, from this server’s environment' : 'None. The fixed rules decide';
     byId('provider-access').textContent = active
       ? 'On for agent review of synthetic cases' : 'Off until you add a key';
   }

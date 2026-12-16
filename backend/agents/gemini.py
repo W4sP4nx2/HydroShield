@@ -12,6 +12,7 @@ from time import monotonic, perf_counter, sleep
 from typing import Any
 
 import httpx
+from pydantic import SecretStr
 
 from .openrouter import ProviderError, parse_object, tool_call
 
@@ -85,16 +86,16 @@ class Gemini:
         self.backup = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.8-flash")  # Used only when the first is overloaded.
         self._client = httpx.Client(base_url=BASE_URL, transport=transport, trust_env=False)
 
-    def _once(self, method: str, path: str, key: str, body: dict | None, timeout: float) -> httpx.Response:
+    def _once(self, method: str, path: str, key: SecretStr, body: dict | None, timeout: float) -> httpx.Response:
         try:
             return self._client.request(method, path, json=body, timeout=timeout,
-                                        headers={"x-goog-api-key": key, "Api-Revision": API_REVISION})
+                                        headers={"x-goog-api-key": key.get_secret_value(), "Api-Revision": API_REVISION})
         except httpx.TimeoutException:
             raise ProviderError(f"Gemini did not answer within {BUDGET_SECONDS} seconds.", "TIMEOUT") from None
         except httpx.HTTPError:
             raise ProviderError("Could not reach Gemini.", "CONNECTION_ERROR") from None
 
-    def _send(self, method: str, path: str, key: str, body: dict | None = None) -> dict[str, Any]:
+    def _send(self, method: str, path: str, key: SecretStr, body: dict | None = None) -> dict[str, Any]:
         """Retry short limits and overload with growing waits, then try the backup model."""
         end = monotonic() + BUDGET_SECONDS
         models = [self.model, self.backup] if body else [self.model]
@@ -119,11 +120,11 @@ class Gemini:
                 break
         raise failure
 
-    def check_key(self, key: str) -> None:
+    def check_key(self, key: SecretStr) -> None:
         """Validate the key without generating anything."""
         self._send("GET", f"/models/{self.model}", key)
 
-    def choose(self, key: str, *, system: str, packet: dict, schema: dict, max_tokens: int = 300,
+    def choose(self, key: SecretStr, *, system: str, packet: dict, schema: dict, max_tokens: int = 300,
                images: tuple[bytes, ...] = ()) -> tuple[dict, dict]:
         """Return one schema-bound choice and its usage. No tools are offered and nothing is stored."""
         started = perf_counter()
@@ -147,7 +148,7 @@ class Gemini:
             raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
         return answer, self._usage(payload, started)
 
-    def turn(self, key: str, *, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> tuple[dict, dict]:
+    def turn(self, key: SecretStr, *, system: str, messages: list[dict], tools: list[dict], max_tokens: int) -> tuple[dict, dict]:
         """One agent step. The model has to call at least one of the offered tools. Nothing is stored at Google."""
         sent = []
         for item in messages:

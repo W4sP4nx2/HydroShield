@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from time import sleep
 
+from pydantic import SecretStr
+
 from backend.agents.crew import AgentInputError, Crew
 from backend.agents.flow import Flow, RunContext, RunNotFound
 from backend.agents.knowledge import Knowledge
@@ -30,7 +32,7 @@ from backend.evals.judge import alignment, judge
 
 
 def ask_key(router: Providers) -> str:
-    key = getpass.getpass("Paste your OpenRouter or Gemini key (hidden): ").strip()
+    key = SecretStr(getpass.getpass("Paste your OpenRouter, Gemini or DeepSeek key (hidden): ").strip())
     if router.find(key) is None:
         raise SystemExit(KEY_HELP)
     try:
@@ -52,7 +54,7 @@ def save(report: dict) -> None:
     print(f"Saved to {path}")
 
 
-def run_cases(router: Providers, key: str | None, pause: float = 0) -> dict:
+def run_cases(router: Providers, key: SecretStr | None, pause: float = 0) -> dict:
     cases = load()
     rows = []
     with tempfile.TemporaryDirectory() as folder:  # Eval runs never mix with your own record log.
@@ -85,7 +87,7 @@ def run_cases(router: Providers, key: str | None, pause: float = 0) -> dict:
             "judge_passed": sum(item["passed"] for item in judged) if judged else None}
 
 
-def align(router: Providers, key: str) -> dict:
+def align(router: Providers, key: SecretStr) -> dict:
     flow = Flow(Crew(router), open_store(Path("tmp/agents")), Knowledge())
     labels = {item["trace_id"]: item for item in (json.loads(row.body) for row in flow.store.rows("label", "local"))}
     pairs, rows = [], []

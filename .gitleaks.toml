@@ -1,0 +1,15 @@
+# Secret scan for commits: gitleaks' own rules, plus the key formats used here.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "ai-provider-key"
+description = "OpenRouter, Gemini or DeepSeek key"
+regex = '''sk-or-v1-[0-9a-f]{40,}|\bsk-[0-9a-f]{32}\b|\bAQ\.[A-Za-z0-9_-]{35,}|\bAIza[A-Za-z0-9_-]{35}'''
+entropy = 3.0  # Made-up test keys repeat one character, so they score far lower.
+
+[[allowlists]]
+description = "SHA-256 digests of public data files"
+commits = ["4e93a0ceed8b8f7e66bd659f05b7e5c99fe8f2d1"]
+paths = ['''src/hydroshield/public_indicator_formatter\.py''']
+condition = "AND"

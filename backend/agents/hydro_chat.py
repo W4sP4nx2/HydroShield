@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable
 
 from flask import Flask, Response, jsonify
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from .citations import grounded
 from .contracts import HydroAnswer, HydroDraft, HydroQuestion, HydroUsage, checked, clean_usage, read
@@ -74,7 +74,7 @@ def _supported(answer: str, cited: list[dict]) -> bool:
     return grounded(answer, " ".join(f"{item['heading']} {item['text']}" for item in cited))
 
 
-def _ask(router: Providers, key: str, message: str, history: list[dict], passages: list[dict]) -> dict:
+def _ask(router: Providers, key: SecretStr, message: str, history: list[dict], passages: list[dict]) -> dict:
     numbers = list(range(1, len(passages) + 1))
     schema = {
         "type": "object", "additionalProperties": False, "required": ["answer", "citations", "scope"],
@@ -104,7 +104,7 @@ def _ask(router: Providers, key: str, message: str, history: list[dict], passage
             "sources": [passages[n - 1] for n in dict.fromkeys(cited)]}
 
 
-def register(app: Flask, router: Providers, key: Callable[[], str | None], spend: Callable[[], None],
+def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None], spend: Callable[[], None],
              count: Callable[[str], None], knowledge: Knowledge | None = None) -> None:
     library = knowledge or Knowledge()
 
