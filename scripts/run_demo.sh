@@ -119,7 +119,10 @@ export HYDROSHIELD_SHARED_REVIEW_SUMMARY="$SUMMARY"
 # Only the agents call OpenRouter. The dashboard forwards a pasted key to them and does not keep it.
 ( set -a; . "$REL/release.env"; set +a; unset OPENROUTER_API_KEY
   export HYDROSHIELD_AGENTS_URL="$AGENT_URL"
-  exec .venv/bin/python -m backend.intake_demo --port "$PORT" --state "$STATE" --edge-api ) >"$LOG" 2>&1 &
+  set -- --port "$PORT" --state "$STATE" --edge-api
+  # The duplicate-image review needs the local data folder. Without it, the rest of the demo still runs.
+  [ ! -f "$DATA/mastr1325/duplicate-review/DUPLICATE_REVIEW.csv" ] || set -- "$@" --duplicate-review-dir "$DATA/mastr1325/duplicate-review"
+  exec .venv/bin/python -m backend.intake_demo "$@" ) >"$LOG" 2>&1 &
 SERVER=$!
 HYDROSHIELD_A2A_URL="$URL/edge/a2a/v1" HYDROSHIELD_AGENT_BIND="127.0.0.1:$AGENT_PORT" \
   .venv/bin/python -m backend.agents.app >"$AGENT_LOG" 2>&1 &
