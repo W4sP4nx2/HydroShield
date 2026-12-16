@@ -423,7 +423,7 @@ const EDGE_GET_SCOPES = {
 
 function isLiveEndpoint(endpoint) {
   return ['/edge/', '/agents/'].some((path) => endpoint.startsWith(path))
-    || ['/demo/rag/agent-brief', '/demo/intake/state'].includes(endpoint);
+    || ['/demo/rag/agent-brief', '/demo/intake/state', '/health', '/ready'].includes(endpoint);
 }
 
 function isLivePostEndpoint(endpoint) {
@@ -438,7 +438,10 @@ function updateScopeHint() {
   byId('edge-token-label').hidden = !endpoint.startsWith('/edge/');
   byId('request-body-label').hidden = !hasBody;
   if (isLive) {
-    if (endpoint.startsWith('/agents/')) {
+    if (['/health', '/ready', '/agents/health', '/agents/ready'].includes(endpoint)) {
+      byId('scope-hint').textContent = endpoint.endsWith('/health')
+        ? 'Says only that the program answers · no key needed' : 'Checks each part, 503 if a required one is down · no key needed';
+    } else if (endpoint.startsWith('/agents/')) {
       byId('scope-hint').textContent = 'Agent service · uses the AI key from this tab, if you added one';
     } else if (endpoint === '/demo/intake/state') {
       byId('scope-hint').textContent = 'Intake cases and handoffs for this browser';

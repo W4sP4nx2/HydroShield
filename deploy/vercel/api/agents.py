@@ -29,14 +29,14 @@ from backend.agents.app import create_app  # noqa: E402
 
 
 class AgentPaths:
-    """Map /agents/api/* to the service's /api/*. Agent cards already live under /agents."""
+    """Map /agents/api/*, /agents/health and /agents/ready to the service's own paths. Agent cards already live under /agents."""
 
     def __init__(self, wsgi):
         self.wsgi = wsgi
 
     def __call__(self, environ, start_response):
         path = environ.get("PATH_INFO", "")
-        if path.startswith("/agents/api/"):
+        if path.startswith("/agents/api/") or path in ("/agents/health", "/agents/ready"):
             environ = dict(environ, PATH_INFO=path.removeprefix("/agents"))
         return self.wsgi(environ, start_response)
 

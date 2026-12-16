@@ -58,6 +58,10 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
     async def read(name: Literal["state", "metrics", "alerts", "contracts"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
+    @router.get("/{name}")
+    async def service(name: Literal["health", "ready"], request: Request) -> Response:
+        return await forward(request, f"/{name}")
+
     @router.get("/api/contracts/{name}")
     async def contract(name: Annotated[str, PathParameter(pattern=r"^[a-z-]{1,40}$")], request: Request) -> Response:
         return await forward(request, f"/api/contracts/{name}")

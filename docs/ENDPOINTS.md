@@ -12,7 +12,9 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | --- | --- | --- | --- |
 | Dashboard | `GET /` | Nothing | 200 |
 | Dashboard | `GET /intake-rehearsal` | Nothing | 200 |
-| Dashboard health | `GET /api/health` (Vercel only) | Nothing | 200 |
+| Health | `GET /health` and `GET /agents/health` | Nothing | 200 |
+| Readiness | `GET /ready` and `GET /agents/ready` | Nothing | 200, or 503 when a required part is down |
+| Dashboard health (older address) | `GET /api/health` (Vercel only) | Nothing | 200 |
 | Intake cases | `GET /demo/intake/state` | Session cookie from opening the page | 200 in the page, 401 without |
 | River gauges | `GET /demo/research/hackberry-bay` and `savages-crossing` | Session cookie from opening the page | 401 without, not called with it |
 | Intake cases | `POST /demo/intake/cases/{case_id}/acknowledge` | Same site and session | Works in the page |
@@ -41,6 +43,21 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Webhook | `POST /agents/api/hooks/huggingface` | `X-Webhook-Secret` | 503, off until `HF_WEBHOOK_SECRET` is set |
 
 The agents are `evidence`, `vision`, `satellite`, `triage`, `challenger` and `review`.
+
+### Health and readiness
+
+`/health` says only that the program answers, with its version and commit. It checks nothing else, so use it to decide whether to restart a service. `/ready` checks each part and returns 503 if a required one is down. Use it to decide whether to send visitors to the site.
+
+| Part in `/ready` | Required | What is checked |
+| --- | --- | --- |
+| `dashboard` | Yes, on `/ready` only | The page and the local records open |
+| `agents` | Yes | The agent service answers |
+| `contracts` | Yes | Every typed message produces its schema |
+| `hydro_search` | Yes | The Qdrant index is loaded, with its passage count |
+| `flood_model` | Yes | The research model is loaded and its fingerprint matches |
+| `model_service` | No | The camera model service answers. Cases still run without it |
+
+Neither address calls an AI provider or returns a key, file path or server address. The models are in `src/hydroshield/health.py`.
 
 ### Typed messages
 

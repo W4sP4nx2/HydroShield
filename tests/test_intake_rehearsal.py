@@ -114,7 +114,9 @@ def test_intake_api_from_evidence_to_durable_ack_and_full_cohort(tmp_path):
             ).status_code
             == 409
         )
-        assert client.get("/ready").status_code == 404
+        ready = client.get("/ready")  # The page works, but no agent service is configured here.
+        assert ready.status_code == 503
+        assert {item["name"]: item["ready"] for item in ready.json()["checks"]} == {"dashboard": True, "agents": False}
         session = dict(client.cookies)
 
     with TestClient(create_app(database), base_url=ORIGIN, cookies=session) as reopened:

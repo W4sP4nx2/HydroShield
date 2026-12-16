@@ -29,6 +29,7 @@ from .intake_rehearsal import (
 )
 from .public_gauge import PublicGauge
 from .usgs_gauge import UsgsGauge
+from .health_routes import register as register_health
 from .routing_demo import routing_router
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -245,6 +246,15 @@ def create_app(
         if not RUN_ID.fullmatch(request.cookies.get(COOKIE, "")):
             result.set_cookie(COOKIE, uuid4().hex, httponly=True, samesite="strict")
         return result
+
+    def dashboard_ready() -> str:
+        with ledger.connection() as db:
+            db.execute("SELECT 1 FROM intake_handoff_receipts LIMIT 1").fetchall()
+        if not (demo_root / "HydroShield-product-demo.html").is_file():
+            raise FileNotFoundError
+        return f"Page and local records available, {len(cases)} intake cases loaded."
+
+    register_health(app, dashboard_ready)
 
     @app.get("/", include_in_schema=False)
     @app.get("/HydroShield-product-demo.html", include_in_schema=False)

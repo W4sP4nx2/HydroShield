@@ -116,6 +116,9 @@ fi
 say "4/5 Starting dashboard, model API and agents"
 export HYDROSHIELD_PUBLIC_INDICATOR_RECEIPT="$RECEIPT"
 export HYDROSHIELD_SHARED_REVIEW_SUMMARY="$SUMMARY"
+HYDROSHIELD_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)"
+[ -z "$(git status --porcelain 2>/dev/null)" ] || HYDROSHIELD_COMMIT="$HYDROSHIELD_COMMIT-changed"
+export HYDROSHIELD_COMMIT
 # Only the agents call OpenRouter. The dashboard forwards a pasted key to them and does not keep it.
 ( set -a; . "$REL/release.env"; set +a; unset OPENROUTER_API_KEY
   export HYDROSHIELD_AGENTS_URL="$AGENT_URL"

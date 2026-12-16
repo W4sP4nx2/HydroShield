@@ -19,10 +19,11 @@ from pydantic import ValidationError
 
 from hydroshield.byok import OpenRouterByok
 
-from . import a2a, alerts, hydro_chat, image_check, live_tests
+from . import a2a, alerts, health, hydro_chat, image_check, live_tests
 from .contracts import AGENTS, ContractError, DecisionRequest, SatelliteScene, checked, read, receipt_for
 from .crew import AgentInputError, Crew, evidence_agent
 from .http_input import RequestError, read_body, read_text
+from .knowledge import Knowledge
 from .openrouter import ProviderError
 from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
@@ -135,7 +136,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             raise RequestError(403, "Cross-site requests are blocked.")
         if request.method == "OPTIONS":
             return Response(status=204)
-        if request.path not in ("/health", "/api/alerts", "/api/hooks/huggingface"):
+        if request.path not in ("/health", "/ready", "/api/alerts", "/api/hooks/huggingface"):
             g.session_id, g.session = sessions.get(request.cookies.get(COOKIE))
         return None
 
@@ -218,10 +219,6 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     @app.get("/static/<name>")
     def asset(name: str) -> Response:
         return send_from_directory(folder, name)
-
-    @app.get("/health")
-    def health() -> Response:
-        return jsonify(status="ok")
 
     @app.get("/api/state")
     def state() -> Response:
@@ -307,7 +304,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     image_check.register(app, router, scenes, paid_key, metrics.count)
     alerts.register(app, crew, scenes, ledger)
     a2a.register(app, crew, key, spend, run_review)
-    hydro_chat.register(app, router, key, spend, metrics.count)
+    library = Knowledge()
+    hydro_chat.register(app, router, key, spend, metrics.count, library)
+    health.register(app, crew, scenes, library)
     return app
 
 
