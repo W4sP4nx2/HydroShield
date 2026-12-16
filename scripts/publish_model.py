@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/satellite_model.json"
+PIN = ROOT / "configs/satellite_model.pin.json"  # Git ignores this file.
 FILES = ("model.onnx", "README.md", "LICENSE")
 
 
@@ -55,8 +56,7 @@ def main() -> None:
     stored = Path(hf_hub_download(repo, "model.onnx", revision=commit.oid, force_download=True))
     if sha256(stored.read_bytes()).hexdigest() != config["sha256"]:
         sys.exit("The uploaded model does not match the local model. Nothing was pinned.")
-    config["hugging_face"] = {"repo_id": repo, "revision": commit.oid}
-    CONFIG.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    PIN.write_text(json.dumps({"repo_id": repo, "revision": commit.oid}, indent=2) + "\n", encoding="utf-8")
     print(f"Uploaded {visibility} model {repo} at {commit.oid[:12]}.")
     print("The product now loads this exact version. Restart the demo to use it.")
 

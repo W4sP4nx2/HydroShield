@@ -3,6 +3,8 @@
 .env.local
 .env.*.local
 configs/token_registry.json
+# Names a private Hugging Face repository.
+configs/*.pin.json
 *.sqlite3
 
 # Python environment

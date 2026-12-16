@@ -1,6 +1,6 @@
 {
  "label": "HydroShield project knowledge",
- "revision": "d7654de6d6028864",
+ "revision": "608840e9a39b16d1",
  "passages": [
   {
    "source": "README.md",
@@ -347,14 +347,14 @@
   {
    "source": "docs/ML_DEPLOYMENT.md",
    "heading": "Machine learning project documentation: deployment > 3. Model serving > The trained satellite model, through Flask",
-   "text": "In words: training output becomes one ONNX file. The satellite agent loads it from Hugging Face at an exact version, or from the local folder, and refuses a file whose hash differs. It compares the model's water map with the MNDWI index. The result goes to the review agents as facts. The scene stays on hold whatever the AI answers.\n\nOn the dashboard, open Technical settings, choose SAT-01 or SAT-02 and select Run agents. SAT-01 is the model's best match among test images with enough water. SAT-02 has its most false water. The expert label is shown to the viewer but never sent to the AI.\n\nTo publish the model, sign in once with .venv/bin/hf auth login, then run .venv/bin/python scripts/publish_model.py --upload. The repository is private by default. The script then pins the uploaded version in configs/satellite_model.json. NVIDIA's license limits the model to noncommercial use.",
-   "sha256": "a2a40da46a0392b921ede61167026b871082d251f320f0722d37bc2574b40d14"
+   "text": "In words: training output becomes one ONNX file. The satellite agent loads it from Hugging Face at an exact version, or from the local folder, and refuses a file whose hash differs. It compares the model's water map with the MNDWI index. The result goes to the review agents as facts. The scene stays on hold whatever the AI answers.\n\nOn the dashboard, open Technical settings, choose SAT-01 or SAT-02 and select Run agents. SAT-01 is the model's best match among test images with enough water. SAT-02 has its most false water. The expert label is shown to the viewer but never sent to the AI.\n\nTo publish the model, sign in once with .venv/bin/hf auth login, then run .venv/bin/python scripts/publish_model.py --upload. The repository is private by default. The script then pins the uploaded version in configs/satellite_model.pin.json. Git ignores that file because it names a private repository.",
+   "sha256": "6650a0c63a3a33f8e51352cd9ddccfc128faf70b071ddb01831ca79551a01e90"
   },
   {
    "source": "docs/ML_DEPLOYMENT.md",
    "heading": "Machine learning project documentation: deployment > 3. Model serving > The trained satellite model, through Flask",
-   "text": "then pins the uploaded version in configs/satellite_model.json. NVIDIA's license limits the model to noncommercial use. Decision record",
-   "sha256": "1486eb9501bbd96aa9f77aeae676dd92fdc13c5e206aa042f4bbde70db4bed3a"
+   "text": "pins the uploaded version in configs/satellite_model.pin.json. Git ignores that file because it names a private repository. NVIDIA's license limits the model to noncommercial use. Decision record",
+   "sha256": "907f7e2cfa575e7c0572f981f1f1915b5dc7d66647576d24273bf9fe6addb29c"
   },
   {
    "source": "docs/ML_DEPLOYMENT.md",
@@ -1619,8 +1619,8 @@
   {
    "source": "docs/ADR-020-RESEARCH-MODEL-REGISTRY.md",
    "heading": "ADR-020: Show the research satellite model through Flask",
-   "text": "Status: implemented locally on 16 December 2026. The Hugging Face upload is pending.",
-   "sha256": "26ed4d493bc5bcd688a472e267a071042a5bd98db22e624bb5e28cf48ea27a16"
+   "text": "Status: implemented locally on 16 December 2026. The model is in a private Hugging Face repository.",
+   "sha256": "0158674b5a0b2fe398977cc494a046bd76f708b1a8c2e6419d6f6335c57aca18"
   },
   {
    "source": "docs/ADR-020-RESEARCH-MODEL-REGISTRY.md",

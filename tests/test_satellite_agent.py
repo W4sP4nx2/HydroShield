@@ -101,3 +101,16 @@ def test_hub_version_must_be_exact(package):
 
 def test_repository_config_is_research_only():
     assert json.loads(CONFIG.read_text())["status"] == "RESEARCH_ONLY"
+
+
+def test_pinned_hub_version_is_used_and_checked(package, monkeypatch):
+    hub = pytest.importorskip("huggingface_hub")
+    pin = {"repo_id": "someone/model", "revision": "a" * 40}
+    (package / "config.pin.json").write_text(json.dumps(pin))
+    asked = []
+    monkeypatch.setattr(hub, "hf_hub_download", lambda repo, name, **options: (
+        asked.append((repo, name, options["revision"])), package / "model.onnx")[1])
+    assert SatelliteModel(package, package / "config.json").status()["source"] == "Hugging Face"
+    assert asked == [("someone/model", "model.onnx", "a" * 40)]
+    (package / "model.onnx").write_bytes(b"changed")
+    assert SatelliteModel(package, package / "config.json").status()["status"] == "UNAVAILABLE"

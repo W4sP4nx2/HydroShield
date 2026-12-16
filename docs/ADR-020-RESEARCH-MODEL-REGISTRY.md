@@ -1,6 +1,6 @@
 # ADR-020: Show the research satellite model through Flask
 
-**Status:** implemented locally on 16 December 2026. The Hugging Face upload is pending.
+**Status:** implemented locally on 16 December 2026. The model is in a private Hugging Face repository.
 
 ## Context
 
