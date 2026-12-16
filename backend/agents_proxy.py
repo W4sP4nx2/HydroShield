@@ -13,7 +13,10 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi import Path as PathParameter
 
+from hydroshield.roles import COOKIE as ROLE_COOKIE
+
 AGENT_COOKIE = "hydroshield_agents"
+FORWARDED_COOKIES = (AGENT_COOKIE, ROLE_COOKIE)
 MAX_BODY = 8192
 TraceId = Annotated[str, PathParameter(pattern=r"^[0-9a-f]{32}$")]
 Agent = Literal["evidence", "vision", "satellite", "triage", "challenger", "review"]
@@ -43,8 +46,8 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
         headers = {name: request.headers[name] for name in (
             "host", "origin", "content-type", "a2a-version", "x-ai-key", "x-openrouter-key")
                    if name in request.headers}
-        if session := request.cookies.get(AGENT_COOKIE):
-            headers["cookie"] = f"{AGENT_COOKIE}={session}"
+        if sent := [f"{name}={request.cookies[name]}" for name in FORWARDED_COOKIES if name in request.cookies]:
+            headers["cookie"] = "; ".join(sent)
         try:
             async with httpx.AsyncClient(transport=transport, timeout=90, trust_env=False) as client:
                 reply = await client.request(request.method, f"{base_url}{path}", params=request.query_params, content=bytes(body), headers=headers)
@@ -56,7 +59,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/{name}")

@@ -15,6 +15,8 @@ from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ValidationError
 
+from hydroshield.roles import DEMO_TENANT
+
 from .contracts import ActionCard, Alert, CardSeen, HandoffRecord, Receipt, checked
 from .run_contracts import AgentNote, CasePlan, RunLabel, RunRecord
 
@@ -47,6 +49,19 @@ class Row(NamedTuple):
     body: str
     previous_sha256: str
     row_sha256: str
+
+    @property
+    def tenant(self) -> str:
+        return tenant_of(self.scope)
+
+
+def owner(tenant: str, visitor: str) -> str:
+    """The stored scope. The demo tenant keeps its original form, so its earlier rows stay valid in the hash chain."""
+    return visitor if tenant == DEMO_TENANT else f"{tenant}:{visitor}"
+
+
+def tenant_of(scope: str) -> str:
+    return scope.partition(":")[0] if ":" in scope else DEMO_TENANT
 
 
 class Item(NamedTuple):
@@ -118,7 +133,7 @@ class RecordLog:
         return added
 
     def rows(self, kind: str | None = None, scope: str | None = None, start: str | None = None,
-             end: str | None = None) -> list[Row]:
+             end: str | None = None, tenant: str | None = None) -> list[Row]:
         tests = [("kind = ?", kind), ("scope = ?", scope), ("substr(recorded_at_utc, 1, 10) >= ?", start),
                  ("substr(recorded_at_utc, 1, 10) <= ?", end)]
         used = [(text, value) for text, value in tests if value is not None]
@@ -126,7 +141,8 @@ class RecordLog:
         with self._connection() as db:
             found = self._run(db, f"SELECT {COLUMNS} FROM agent_records{where} ORDER BY seq",
                               tuple(value for _, value in used)).fetchall()
-        return [Row(*row) for row in found]
+        rows = [Row(*row) for row in found]
+        return rows if tenant is None else [row for row in rows if tenant_of(row.scope) == tenant]
 
     def count(self) -> int:
         with self._connection() as db:

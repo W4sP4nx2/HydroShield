@@ -17,7 +17,7 @@ from backend.agents.cache import BoundedCache  # noqa: E402
 from backend.agents.contracts import ContractError, receipt_for  # noqa: E402
 from backend.agents.earth_engine import EarthEngine  # noqa: E402
 from backend.agents.store import Item, PostgresStore, SqliteStore, StoreUnavailable, verify  # noqa: E402
-from tests.test_agents import CAUTIOUS, KEY, make, provider, review  # noqa: E402, F401
+from tests.test_agents import CAUTIOUS, KEY, acting, make, provider, review  # noqa: E402, F401
 
 AT = "2026-12-{:02d}T20:00:00+00:00"
 CARD = {"id": "a" * 16, "kind": "ALERT", "title": "t", "detail": "d", "case_id": None, "review_id": None,
@@ -154,7 +154,7 @@ def test_bad_export_requests_are_refused(make, path, code):  # noqa: F811
 def test_hosted_site_needs_a_token_and_keeps_visitors_apart(make, monkeypatch):  # noqa: F811
     monkeypatch.setenv("HYDROSHIELD_AGENT_KEY_MODE", "header")
     client = make()
-    other = client.application.test_client()
+    other = acting(client.application.test_client(), "supervisor")
     assert decide(client).status_code == 200
     assert client.get("/api/exports/receipts").status_code == 403
     monkeypatch.setenv("HYDROSHIELD_EXPORT_TOKEN", "test-token")
@@ -179,7 +179,7 @@ def test_failed_store_records_nothing_and_says_so(make, monkeypatch):  # noqa: F
 
 
 def test_old_text_ledger_is_copied_once(make, tmp_path):  # noqa: F811
-    receipt = receipt_for(review(make()).json, "APPROVE", "Tester", AT.format(1))
+    receipt = receipt_for(review(make()).json, "APPROVE", "Tester", AT.format(1), "supervisor", "demo")
     (tmp_path / "agents.sqlite3").unlink()
     text = json.dumps(receipt) + "\n{bad line}\n"
     (tmp_path / "decisions.jsonl").write_text(text)

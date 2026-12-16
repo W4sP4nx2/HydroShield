@@ -13,6 +13,9 @@ from datetime import date, datetime, timezone
 from flask import Flask, Response, g, jsonify, request
 from pydantic import ValidationError
 
+from hydroshield.roles import Permission
+
+from .access import require
 from .alerts import secret_matches
 from .contracts import DecisionRequest, StoreCheck, checked, read
 from .flow import AlreadyDecided, Flow
@@ -58,7 +61,7 @@ def _allow_export(hosted: bool) -> None:
         raise RequestError(401, "Exports need the export token.")
 
 
-def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str], hosted: bool, count: Callable[[str], None]) -> None:
+def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str], tenant: str, hosted: bool, count: Callable[[str], None]) -> None:
     @app.errorhandler(StoreUnavailable)
     def unavailable(error: StoreUnavailable) -> tuple[Response, int]:
         return jsonify(error=str(error)), 503
@@ -73,12 +76,13 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
             if error.errors()[0]["loc"] == ("decision",):
                 raise RequestError(400, "Choose APPROVE or REJECT.") from None
             raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.") from None
+        role = require(Permission(data["decision"].lower()))
         with g.session["lock"]:
             if review_id not in g.session["reviews"]:
                 raise RequestError(404, "This review has expired. Run it again.")
             try:
                 # The run has waited at its person step. This is the only way past it.
-                record = flow.decide(review_id, {"decision": data["decision"], "reviewer": reviewer,
+                record = flow.decide(review_id, {"decision": data["decision"], "role": role, "reviewer": reviewer,
                                                  "at": datetime.now(timezone.utc).isoformat()}, scope())
             except AlreadyDecided:
                 raise RequestError(409, "A decision is already recorded for this review.") from None
@@ -98,6 +102,7 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
     @app.get("/api/exports/<name>")
     def export(name: str) -> Response:
         _allow_export(hosted)
+        require(Permission.EXPORT)
         kind, style = EXPORTS.get(name), request.args.get("format", "json")
         if kind is None or style not in ("csv", "json"):
             raise RequestError(404 if kind is None else 400, "Export receipts or handoffs, as csv or json.")
@@ -105,7 +110,7 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
         if start and end and start > end:
             raise RequestError(400, "`from` must not be after `to`.")
         rows = [{"row": row.seq, **json.loads(row.body), "previous_row_sha256": row.previous_sha256,
-                 "row_sha256": row.row_sha256} for row in store.rows(kind, start=start, end=end)]
+                 "row_sha256": row.row_sha256} for row in store.rows(kind, start=start, end=end, tenant=tenant)]
         reply = (Response(_csv(kind, rows), mimetype="text/csv") if style == "csv"
                  else jsonify({"export": name, "from": start, "to": end, "rows": rows}))
         reply.headers["Content-Disposition"] = f'attachment; filename="hydroshield-{name}.{style}"'

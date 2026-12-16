@@ -28,6 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "scripts")]
 NEEDS = ("frontend/demo/HydroShield-product-demo.html", "outputs/HydroShield-public-study-v5.json")
 SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
+ROLES = {"everyone": "Everyone", "energy": "Energy and control", "operator": "Operator", "analyst": "Water-quality analyst",
+         "supervisor": "Supervisor"}
 
 
 def need(condition: object, message: str) -> None:
@@ -92,18 +94,20 @@ class Walk:
         """Each entry names the walkthrough section it follows."""
         return [
             ("Start", "Health and readiness", self.health),
-            ("1. See what needs attention", "Overview, bell and cards", self.bell),
-            ("2. Handle a water alert", "Intake acknowledgement and handoffs", self.intake),
-            ("3. Run the agents and the satellite model", "Agent handoffs and the pause for a person", self.review),
-            ("3. Run the agents and the satellite model", "Decision after a restart", self.decision),
-            ("3. Run the agents and the satellite model", "Satellite model", self.satellite),
-            ("3. Run the agents and the satellite model", "Record log, download and check", self.records),
-            ("4. Turn on the AI", "AI key", self.ai),
-            ("5. Ask Hydro", "Hydro for analyst, auditor and buyer", self.hydro),
-            ("6. Finish on the results", "Indicators and pilot results", self.results),
-            ("7. Connect another AI app", "MCP tools", self.mcp),
-            ("8. Check the agents", "Run labels", self.labels),
-            ("8. Check the agents", "Test cases", self.evals),
+            ("1. Choose your role", "The table of roles and permissions", self.roles),
+            *(("1. Choose your role", f"Acting as: {name}", lambda role=role: self.as_role(role)) for role, name in ROLES.items()),
+            ("2. See what needs attention", "Overview, bell and cards", self.bell),
+            ("3. Handle a water alert", "Intake acknowledgement and handoffs", self.intake),
+            ("4. Run the agents and the satellite model", "Agent handoffs and the pause for a person", self.review),
+            ("4. Run the agents and the satellite model", "Decision after a restart", self.decision),
+            ("4. Run the agents and the satellite model", "Satellite model", self.satellite),
+            ("4. Run the agents and the satellite model", "Record log, download and check", self.records),
+            ("5. Turn on the AI", "AI key", self.ai),
+            ("6. Ask Hydro", "Hydro for analyst, auditor and buyer", self.hydro),
+            ("7. Finish on the results", "Indicators and pilot results", self.results),
+            ("8. Connect another AI app", "MCP tools", self.mcp),
+            ("9. Check the agents", "Run labels", self.labels),
+            ("9. Check the agents", "Test cases", self.evals),
         ]
 
     def health(self) -> str:
@@ -113,7 +117,41 @@ class Walk:
         need(all(part["ready"] for part in parts if part["required"]), "A required part is down")
         return f"{sum(part['ready'] for part in parts)} of {len(parts)} parts ready, every required part is up"
 
+    def act(self, role: str) -> None:
+        need(self.call("POST", "/demo/role", {"role": role})["current"] == role, f"The role did not change to {role}")
+
+    def roles(self) -> str:
+        self.http.get("/")  # Opening the page starts the session.
+        table = self.call("GET", "/demo/roles")
+        need({role["id"] for role in table["roles"]} == set(ROLES) and table["current"] == "everyone", "The roles are wrong")
+        need(table == self.call("GET", "/agents/api/roles"), "The two services do not share one table")
+        need(not any("release_hold" in role["may"] for role in table["roles"]), "A role can release a hold")
+        self.call("POST", "/demo/role", {"role": "admin"}, 400)
+        return "Five roles. Both services use the same table. No role can release a hold"
+
+    def as_role(self, role: str) -> str:
+        """Try each guarded action on made-up items. 403 means the role may not. Any other refusal means it got past the role check."""
+        self.act(role)
+        may = next(item["may"] for item in self.call("GET", "/demo/roles")["roles"] if item["id"] == role)
+        ghost, digest = "f" * 32, "0" * 64
+        tries = {
+            "acknowledge": ("/demo/intake/cases/INTAKE-01/acknowledge", {"reviewer": "T", "confirmed": True, "evidence_sha256": digest}),
+            "refer": ("/demo/intake/cases/INTAKE-02/handoff", {"approver_id": "demo-duty-supervisor", "confirmed": True, "evidence_sha256": digest}),
+            "approve": ("/agents/api/decision", {"review_id": ghost, "decision": "APPROVE", "reviewer": "T"}),
+            "reject": ("/agents/api/decision", {"review_id": ghost, "decision": "REJECT", "reviewer": "T"}),
+            "label_runs": (f"/agents/api/runs/{ghost}/label", {"label": "GOOD", "reason": "NONE", "note": ""}),
+        }
+        codes = {name: self.http.post(path, json=body, headers={"Origin": self.copy.url}).status_code for name, (path, body) in tries.items()}
+        codes["export_records"] = self.http.get("/agents/api/exports/receipts").status_code
+        wrong = [name for name, code in codes.items() if (code == 403) == (name in may) or code >= 500]
+        need(not wrong, f"The server did not follow the table for: {', '.join(wrong)}")
+        cards = self.call("GET", "/agents/api/cards")["cards"]
+        need(role == "everyone" or all(role in card["roles"] for card in cards), "A card for another role was shown")
+        allowed = [name.replace("_", " ") for name in codes if name in may]
+        return f"May {', '.join(allowed) or 'only look'}. Refused {len(codes) - len(allowed)} other actions. {len(cards)} cards"
+
     def bell(self) -> str:
+        self.act("supervisor")
         page = self.http.get("/")
         need(page.status_code == 200 and 'id="bell"' in page.text, "The page has no bell")
         before = self.call("GET", "/agents/api/cards")
@@ -131,13 +169,16 @@ class Walk:
         path = "/demo/intake/cases/{}/{}".format
         supervisor = {"approver_id": "demo-duty-supervisor", "confirmed": True, "evidence_sha256": digest["INTAKE-01"]}
         self.call("POST", path("INTAKE-01", "handoff"), supervisor, 409)  # Not before the acknowledgement.
+        self.act("operator")
         ack = self.call("POST", path("INTAKE-01", "acknowledge"),
                         {"reviewer": "Walkthrough", "confirmed": True, "evidence_sha256": digest["INTAKE-01"]})
         need("09:17" in ack["simulated_acknowledged_at_utc"], "The acknowledgement time is wrong")
-        first = self.call("POST", path("INTAKE-01", "handoff"), supervisor)
         held = supervisor | {"evidence_sha256": digest["INTAKE-02"]}
         self.call("POST", path("INTAKE-02", "acknowledge"),
                   {"reviewer": "Walkthrough", "confirmed": True, "evidence_sha256": digest["INTAKE-02"]}, 409)  # Held.
+        self.call("POST", path("INTAKE-01", "handoff"), supervisor, 403)  # The operator cannot approve.
+        self.act("supervisor")
+        first = self.call("POST", path("INTAKE-01", "handoff"), supervisor)
         self.call("POST", path("INTAKE-02", "handoff"), held | {"approver_id": "demo-ot-lead"}, 403)  # The recipient cannot approve.
         second = self.call("POST", path("INTAKE-02", "handoff"), held)
         need(second["recipient_role"] == "OT lead" and first["recipient_role"] != "OT lead", "A handoff went to the wrong role")
@@ -167,7 +208,7 @@ class Walk:
         again = self.call("POST", f"/agents/api/runs/{trace}/resume", {"question": ""})
         need(again["review_id"] == trace and again["hold"], "The saved run changed")
         receipt = self.call("POST", "/agents/api/decision", choice)
-        need(receipt["hold"] and receipt["decision"] == "APPROVE", "The receipt lost the hold")
+        need(receipt["hold"] and receipt["reviewer_role"] == "supervisor", "The receipt lost the hold or the role")
         self.call("POST", "/agents/api/decision", choice, 409)
         return "The saved run survived a restart. One receipt, the hold stayed, a second decision was refused"
 
@@ -226,7 +267,7 @@ class Walk:
             return "Skipped, the MCP library is not installed. Run: uv sync --inexact --extra mcp"
 
         async def talk() -> tuple[int, dict, dict, bool]:
-            server = StdioServerParameters(command=sys.executable, args=["-m", "backend.agents_mcp"], env=self.copy.env, cwd=ROOT)
+            server = StdioServerParameters(command=sys.executable, args=["-m", "backend.agents_mcp"], env={**self.copy.env, "HYDROSHIELD_MCP_ROLE": "analyst"}, cwd=ROOT)
             with (self.copy.folder / "mcp.log").open("w") as log:
                 async with Client(stdio_client(server, errlog=log)) as client:
                     tools = (await client.list_tools()).tools

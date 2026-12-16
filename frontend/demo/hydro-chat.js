@@ -1,12 +1,13 @@
 'use strict';
 
 (() => {
-  let roleQuestions = {Everyone: ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?']};
+  let roleQuestions = {everyone: ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?']};
   const MAX_TURNS = 6;
   const MAX_TURN = 600;
   const byId = (id) => document.getElementById(id);
   const turns = []; // This tab only. Reloading the page clears it.
   let waiting = false;
+  let role = 'everyone';
 
   function bubble(role, text) {
     const item = document.createElement('div');
@@ -82,20 +83,16 @@
 
   function welcome() {
     bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used.');
-    showQuestions(roleQuestions.Everyone);
+    showQuestions(roleQuestions[role] ?? roleQuestions.everyone);
     void window.HydroShieldAgentReview.load();
     void loadRoles();
-  }
-
-  function showRoles() {
-    byId('hydro-role').replaceChildren(...Object.keys(roleQuestions).map((role) => new Option(role, role)));
   }
 
   async function loadRoles() {
     try {
       const status = await window.HydroShieldAgentReview.call('hydro/status');
       roleQuestions = {...roleQuestions, ...status.role_questions};
-      showRoles();
+      if (byId('hydro-starters')) showQuestions(roleQuestions[role]);
     } catch {
       // The starter questions stay. Sending a question shows the service error.
     }
@@ -109,10 +106,9 @@
     byId(open ? 'hydro-input' : 'hydro-bubble').focus();
   }
 
-  showRoles();
-  byId('hydro-role').addEventListener('change', (event) => {
-    showQuestions(roleQuestions[event.target.value]);
-    byId('hydro-starters').scrollIntoView({block: 'nearest'});
+  window.HydroShieldRoles.watch((current) => {
+    role = current.id;
+    if (byId('hydro-log').childElementCount && roleQuestions[role]) showQuestions(roleQuestions[role]);
   });
   byId('hydro-bubble').addEventListener('click', () => toggle(true));
   byId('hydro-close').addEventListener('click', () => toggle(false));

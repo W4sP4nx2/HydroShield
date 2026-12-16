@@ -12,6 +12,7 @@ from typing import Annotated, Any, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from hydroshield.agent_card import AgentCard
+from hydroshield.roles import RoleCard, RoleId, TenantId
 
 ACTIONS = {
     "REFER_WATER_QUALITY": "Acknowledge the case, then refer it to the water-quality analyst.",
@@ -302,6 +303,8 @@ class Receipt(Contract):
     action: Action
     hold: bool
     cited: list[FactId] = Field(min_length=1)
+    reviewer_role: RoleId | None = None  # Receipts from before roles existed have neither of these two.
+    tenant: TenantId | None = None
     record_sha256: Digest
 
     @model_validator(mode="after")
@@ -310,18 +313,19 @@ class Receipt(Contract):
             raise ValueError("Only an approved step is handed on, and only to its own role.")
         if self.action in HOLD_ACTIONS and not self.hold:
             raise ValueError("A decision cannot clear a hold.")
-        if self.record_sha256 != record_digest(self.model_dump(mode="json")):
+        if self.record_sha256 != record_digest(self.model_dump(mode="json", exclude_unset=True)):
             raise ValueError("The receipt does not match its own hash.")
         return self
 
 
-def receipt_for(review: dict, decision: str, reviewer: str, at: str) -> dict:
+def receipt_for(review: dict, decision: str, reviewer: str, at: str, role: str, tenant: str) -> dict:
     """Turn one checked review and one human decision into a receipt. The hold is copied, never chosen."""
     review = checked(ReviewResult, review)
     record = {
         "recorded_at_utc": at, "reviewer": reviewer, "decision": decision, "execution_mode": "LOCAL_SIMULATION",
         "handoff_to": HANDOFFS[review["action"]] if decision == "APPROVE" else None,
         **{name: review[name] for name in ("review_id", "case_id", "evidence_sha256", "mode", "action", "hold", "cited")},
+        "reviewer_role": role, "tenant": tenant,
     }
     return checked(Receipt, {**record, "record_sha256": record_digest(record)})
 
@@ -346,6 +350,8 @@ class HandoffRecord(Contract):
     hold: bool
     execution_mode: Literal["LOCAL_SIMULATION"]
     approved_by: str = Field(min_length=1, max_length=40)
+    approver_role: RoleId | None = None
+    tenant: TenantId | None = None
     receipt_sha256: Digest
 
     @model_validator(mode="after")
@@ -366,6 +372,8 @@ class ActionCard(Contract):
     review_id: ReviewId | None
     hold: bool
     created_at: str = Field(pattern=r"^\d{4}-\d\d-\d\d")
+    roles: list[RoleId] = Field(default_factory=list)  # Who the card is for.
+    tenant: TenantId | None = None
 
     @model_validator(mode="after")
     def limits(self):
@@ -396,6 +404,8 @@ class CardSeen(CardAck):
 
     case_id: CaseId | None
     hold: bool
+    role: RoleId | None = None
+    tenant: TenantId | None = None
 
 
 class StoreCheck(Contract):
@@ -591,6 +601,7 @@ CONTRACTS: dict[str, tuple[type[BaseModel], str, str, str]] = {
     "satellite-scene": (SatelliteScene, "Satellite", "Person", "A live image must name its collection, image and pixel hash."),
     "alert-feed": (AlertFeed, "Alerts", "Person", "The totals must match the list."),
     "handoff": (HandoffRecord, "Review coordinator", "The named role, and the record log", "Only an approved step is handed on. It carries the hold with it."),
+    "role-card": (RoleCard, "Every server", "Person", "No role can release a hold. Nobody can both acknowledge and approve."),
     "action-card": (ActionCard, "Alerts or Challenger", "Person", "A card about a held case always shows the hold."),
     "card-feed": (CardFeed, "Alerts or Challenger", "Notification bell", "The count must match the cards."),
     "card-seen": (CardAck, "Person", "Notification bell", "Seeing a card never changes the case or its hold."),

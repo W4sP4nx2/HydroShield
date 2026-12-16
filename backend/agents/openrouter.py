@@ -21,14 +21,27 @@ ADVICE = {
     404: "No provider for this model meets the privacy settings.",
     429: "OpenRouter is rate limiting this key. Wait, then try again.",
 }
+# One short list of reasons for the run record, whatever the provider calls them.
+CATEGORIES = {
+    "DAILY_QUOTA": "QUOTA", "NO_QUOTA": "QUOTA", "NO_CREDIT": "QUOTA", "HTTP_402": "QUOTA",
+    "RATE_LIMIT": "RATE_LIMIT", "HTTP_429": "RATE_LIMIT",
+    "MODEL_OVERLOADED": "OVERLOADED", "HTTP_502": "OVERLOADED", "HTTP_503": "OVERLOADED",
+    "KEY_NOT_VALID": "INVALID_KEY", "KEY_NOT_ACCEPTED": "INVALID_KEY", "HTTP_401": "INVALID_KEY", "KEY_GONE": "INVALID_KEY",
+    "TIMEOUT": "TIMEOUT", "HTTP_408": "TIMEOUT", "HTTP_504": "TIMEOUT", "CONNECTION_ERROR": "CONNECTION",
+    "BAD_ANSWER": "BAD_ANSWER", "TOKEN_LIMIT": "TOKEN_LIMIT",
+}
 
 
 class ProviderError(RuntimeError):
     """A provider failure with text that is safe to show to the user."""
 
-    def __init__(self, message: str, code: str = "PROVIDER_ERROR") -> None:
+    def __init__(self, message: str, code: str = "PROVIDER_ERROR", status: int | None = None) -> None:
         super().__init__(message)
-        self.code = code
+        self.code, self.status = code, status
+
+    def failure(self) -> dict:
+        """What a run record keeps: a fixed category and the provider's status number. Never any provider text."""
+        return {"category": CATEGORIES.get(self.code, "OTHER"), "provider_status": self.status}
 
 
 def parse_object(reply: httpx.Response, name: str) -> dict[str, Any]:
@@ -37,7 +50,7 @@ def parse_object(reply: httpx.Response, name: str) -> dict[str, Any]:
     except ValueError:
         payload = None
     if not isinstance(payload, dict):
-        raise ProviderError(f"{name} returned an unreadable response.")
+        raise ProviderError(f"{name} returned an unreadable response.", "BAD_ANSWER", reply.status_code)
     return payload
 
 
@@ -55,12 +68,13 @@ class OpenRouter:
                 method, path, json=body, headers={"Authorization": f"Bearer {key}"}
             )
         except httpx.TimeoutException:
-            raise ProviderError("OpenRouter took longer than 30 seconds.") from None
+            raise ProviderError("OpenRouter took longer than 30 seconds.", "TIMEOUT") from None
         except httpx.HTTPError:
-            raise ProviderError("Could not reach OpenRouter.") from None
+            raise ProviderError("Could not reach OpenRouter.", "CONNECTION_ERROR") from None
         if reply.status_code != 200:
             raise ProviderError(
-                ADVICE.get(reply.status_code, f"OpenRouter returned HTTP {reply.status_code}.")
+                ADVICE.get(reply.status_code, f"OpenRouter returned HTTP {reply.status_code}."),
+                f"HTTP_{reply.status_code}", reply.status_code,
             )
         return parse_object(reply, self.name)
 
@@ -102,7 +116,7 @@ class OpenRouter:
             if not isinstance(answer, dict):
                 raise ValueError
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-            raise ProviderError("The model returned an incomplete answer.") from None
+            raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
         usage = payload.get("usage")
         usage = usage if isinstance(usage, dict) else {}
         return answer, {

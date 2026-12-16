@@ -26,6 +26,7 @@ FEED = b"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
 def service(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("HYDROSHIELD_AGENTS_URL", raising=False)
+    monkeypatch.setenv("HYDROSHIELD_MCP_ROLE", "supervisor")
     down = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(503)))
     return create_app(vision=down, state_dir=tmp_path)
 

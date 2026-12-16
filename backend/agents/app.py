@@ -19,8 +19,9 @@ import httpx
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 
 from hydroshield.byok import OpenRouterByok
+from hydroshield.roles import tenant
 
-from . import a2a, alerts, cards, health, hydro_chat, image_check, live_tests, records, runs
+from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, records, runs
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
 from .crew import AgentInputError, Crew, evidence_agent
 from .flow import Flow, RunContext
@@ -29,7 +30,7 @@ from .knowledge import Knowledge
 from .openrouter import ProviderError
 from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
-from .store import Item, open_store
+from .store import Item, open_store, owner
 
 LOG = logging.getLogger("hydroshield.agents")
 COOKIE = "hydroshield_agents"
@@ -39,7 +40,7 @@ SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
 CORS_PATHS = {f"/api/{name}" for name in (
     "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
     "contracts", "hydro/status", "hydro/search", "hydro/chat")}
-POLLED = ("/api/alerts", "/api/cards")  # The page asks for these every minute, so they never start a session.
+POLLED = ("/api/alerts", "/api/cards", "/api/roles", "/api/role")  # Asked for often or before any work, so they never start a session.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -154,9 +155,10 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     scenes = satellite or SatelliteModel()
     # Exact addresses only. Empty, the default, keeps the service same-origin.
     cors_origins = {name.strip() for name in os.getenv("HYDROSHIELD_CORS_ORIGINS", "").split(",") if name.strip()}
-    library = Knowledge()
+    owned_by = tenant()
+    library = Knowledge(tenant=owned_by)
     crew = Crew(router, vision=vision, satellite=scenes, observe=metrics.observe)
-    flow = Flow(crew, store, library)
+    flow = app.config["HYDROSHIELD_RUNS"] = Flow(crew, store, library)
 
     def cross_origin() -> str | None:
         origin = request.headers.get("Origin")
@@ -221,9 +223,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     def scope() -> str:
         """Who a record belongs to. Visitors to a hosted site never see or clear each other's cards."""
         if not header_mode:
-            return "local"
+            return owner(owned_by, "local")
         visitor = g.get("session_id") or request.cookies.get(COOKIE) or ""
-        return hashlib.sha256(visitor.encode()).hexdigest()[:16]
+        return owner(owned_by, hashlib.sha256(visitor.encode()).hexdigest()[:16])
 
     def sent_key() -> str | None:
         return next((request.headers[name] for name in KEY_HEADERS if name in request.headers), None)
@@ -256,7 +258,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         reviews = g.session["reviews"]
         with g.session["lock"]:
             reviews[result["review_id"]] = result
-            if card := cards.concern_card(result, datetime.now(UTC).isoformat()):
+            if card := cards.concern_card(result, datetime.now(UTC).isoformat(), owned_by):
                 g.session["cards"][result["review_id"]] = card
                 store.append(scope(), Item("card", card["id"], card))
             while len(reviews) > MAX_REVIEWS:
@@ -337,8 +339,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     image_check.register(app, router, scenes, paid_key, metrics.count)
     watch = alerts.Alerts(state_dir, store)
     alerts.register(app, crew, scenes, watch, scope)
-    cards.register(app, watch, scenes, store, scope, metrics.count)
-    records.register(app, store, flow, scope, header_mode, metrics.count)
+    access.register(app, owned_by, metrics.count)
+    cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
+    records.register(app, store, flow, scope, owned_by, header_mode, metrics.count)
     runs.register(app, store, scope, run_review, metrics.count)
     a2a.register(app, crew, key, spend, run_review)
     hydro_chat.register(app, router, key, spend, metrics.count, library)

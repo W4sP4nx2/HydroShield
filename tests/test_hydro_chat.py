@@ -207,7 +207,7 @@ def test_scenarios_match_the_cases_the_product_evaluates():
 def test_every_role_question_is_answered_from_the_scenarios(tmp_path, monkeypatch):
     browser = client(tmp_path, monkeypatch)
     roles = browser.get("/api/hydro/status").json["role_questions"]
-    assert set(roles) == {"Operator", "Supervisor", "Water-quality analyst", "Auditor", "Energy and control", "Buyer"}
+    assert set(roles) == {"everyone", "operator", "supervisor", "analyst", "energy"}
     for question in {question for questions in roles.values() for question in questions}:
         reply = chat(browser, question).json
         assert (reply["scope"], len(reply["sources"])) == ("ANSWERED", 1), question

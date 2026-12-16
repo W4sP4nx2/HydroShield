@@ -94,7 +94,7 @@ class Gemini:
                     return parse_object(reply, self.name)
                 code, message, wait = explain(reply)
                 LOG.info(json.dumps({"event": "gemini_error", "status": reply.status_code, "code": code, "model": model}))
-                failure = ProviderError(message, code)
+                failure = ProviderError(message, code, reply.status_code)
                 if code not in ("RATE_LIMIT", "MODEL_OVERLOADED"):
                     raise failure
                 pause = wait if wait is not None else 2 ** attempt + secrets.randbelow(500) / 1000
@@ -131,7 +131,7 @@ class Gemini:
             if not isinstance(answer, dict):
                 raise ValueError
         except (KeyError, TypeError, ValueError):
-            raise ProviderError("The model returned an incomplete answer.") from None
+            raise ProviderError("The model returned an incomplete answer.", "BAD_ANSWER") from None
         usage = payload.get("usage")
         return answer, {
             "provider": self.name, "model": str(payload.get("model") or self.model),

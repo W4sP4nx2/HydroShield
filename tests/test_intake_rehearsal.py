@@ -14,6 +14,10 @@ ACK = "/demo/intake/cases/{case_id}/acknowledge"
 HANDOFF = "/demo/intake/cases/{case_id}/handoff"
 
 
+def act_as(client, role):
+    assert client.post("/demo/role", headers={"Origin": ORIGIN}, json={"role": role}).json()["current"] == role
+
+
 def test_dashboard_mounts_existing_model_api_with_release_gate(tmp_path, monkeypatch):
     monkeypatch.setenv("HYDROSHIELD_MODEL_PATH", str(tmp_path / "missing.onnx"))
     monkeypatch.setenv("HYDROSHIELD_RELEASE_BUNDLE_PATH", str(tmp_path / "release.json"))
@@ -70,6 +74,10 @@ def test_intake_api_from_evidence_to_durable_ack_and_full_cohort(tmp_path):
         }
         active_path = ACK.format(case_id="INTAKE-01")
         held_path = ACK.format(case_id="INTAKE-02")
+        assert client.post(active_path, headers=headers, json=payload).status_code == 403  # No role chosen yet.
+        act_as(client, "supervisor")
+        assert client.post(active_path, headers=headers, json=payload).status_code == 403
+        act_as(client, "operator")
         assert client.post(active_path, json=payload).status_code == 403
         assert (
             client.post(
@@ -186,12 +194,14 @@ def test_intake_state_uses_one_snapshot_during_ack_and_handoff(tmp_path, monkeyp
         concurrent_read = pool.submit(reader.get, state_url)
         try:
             assert handoff_read.wait(timeout=10)
+            act_as(writer, "operator")
             ack = writer.post(
                 ACK.format(case_id=case["case_id"]),
                 headers=headers,
                 json={**decision, "reviewer": "Demo duty operator"},
             )
             assert ack.status_code == 200
+            act_as(writer, "supervisor")
             handoff = writer.post(
                 HANDOFF.format(case_id=case["case_id"]),
                 headers=headers,
@@ -259,6 +269,9 @@ def test_only_supervisor_can_approve_each_exact_handoff(tmp_path):
         water_url = HANDOFF.format(case_id=fresh["case_id"])
         ot_url = HANDOFF.format(case_id=stale["case_id"])
         ot_payload = approval_payload(stale)
+        act_as(client, "operator")
+        assert client.post(ot_url, headers=headers, json=ot_payload).status_code == 403
+        act_as(client, "supervisor")
         assert client.post(ot_url, json=ot_payload).status_code == 403
         for role in ("demo-duty-operator", "demo-ot-lead", "unknown"):
             denied = client.post(
@@ -310,6 +323,7 @@ def test_only_supervisor_can_approve_each_exact_handoff(tmp_path):
         assert after_ot["acknowledgements"] == {}
         assert after_ot["cases"][1]["state"] == "HELD"
 
+        act_as(client, "operator")
         ack = client.post(
             ACK.format(case_id=fresh["case_id"]),
             headers=headers,
@@ -320,6 +334,7 @@ def test_only_supervisor_can_approve_each_exact_handoff(tmp_path):
             },
         )
         assert ack.status_code == 200
+        act_as(client, "supervisor")
         water_approval = client.post(
             water_url, headers=headers, json=approval_payload(fresh)
         )
@@ -379,6 +394,7 @@ def test_previous_acknowledgement_revision_is_preserved_and_can_be_replaced_in_v
         state = client.get("/demo/intake/state").json()
         assert state["acknowledgements"] == {}
         evidence = state["cases"][0]["evidence_sha256"]
+        act_as(client, "operator")
         ack = client.post(
             ACK.format(case_id="INTAKE-01"),
             headers={"Origin": ORIGIN},

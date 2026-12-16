@@ -28,6 +28,8 @@ from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter
 
+from hydroshield.roles import Permission, need
+
 from . import citations
 from .checkpoints import CheckpointStore
 from .contracts import (
@@ -38,7 +40,7 @@ from .knowledge import Knowledge
 from .memory import CaseMemory
 from .openrouter import ProviderError
 from .run_contracts import CasePlan, HumanChoice, LookupRequest, Passage, RunRecord, RunStep, TierUse
-from .store import Item, RecordLog
+from .store import Item, RecordLog, tenant_of
 
 TOKEN_CAP = 8000  # For one run, over both AI calls.
 CALL_ROOM = 700  # Tokens kept free for an answer when the next call is checked against the cap.
@@ -264,7 +266,9 @@ class Flow:
         saved = self._saved(trace_id, scope)
         if saved.next != ("person",):
             raise AlreadyDecided
-        self._run(Command(resume=checked(HumanChoice, choice)), trace_id, RunContext(scope))
+        choice = checked(HumanChoice, choice)
+        need(choice["role"], Permission(choice["decision"].lower()))  # LangGraph keeps a sent answer, so refuse it before sending.
+        self._run(Command(resume=choice), trace_id, RunContext(scope))
         return self._saved(trace_id, scope).values["receipt"]
 
     def _saved(self, trace_id: str, scope: str) -> Any:
@@ -399,7 +403,7 @@ class Flow:
         except ProviderError as error:
             self.crew.router.forget(context.key)  # A refused answer must not be reused.
             return ({"mode": "RULES_FALLBACK", "notice": f"{error} The fixed rules chose this step."}, ["review"],
-                    {"outcome": "FAILED"})
+                    {"outcome": "FAILED", "failure": error.failure()})
         choice = choice.model_dump(mode="json")
         if choice["next"] in ("SEARCH_SCENARIOS", "READ_HISTORY"):  # Only offered before the first lookup.
             return ({"request": {"tool": choice["next"], "text": choice["search_text"]}, "usage": [{"agent": "triage", **usage}]},
@@ -434,19 +438,19 @@ class Flow:
         """Stop before a call that could pass the run's token cap."""
         used = sum(item["tokens"] or 0 for item in usage)
         if usage and used + len(json.dumps(sent)) // 4 + CALL_ROOM > self.token_cap:
-            raise ProviderError("The run reached its token limit.")
+            raise ProviderError("The run reached its token limit.", "TOKEN_LIMIT")
 
     def _challenger(self, state: ChallengerInput, context: RunContext) -> tuple:
         try:
             if context.key is None:
-                raise ProviderError("The AI key is gone.")
+                raise ProviderError("The AI key is gone.", "KEY_GONE")
             self._room(state.usage, state.packet["facts"])
             answer, usage = self.crew.challenger_agent(context.key, state.packet, state.choice["action"])
         except ProviderError as error:
             if context.key:
                 self.crew.router.forget(context.key)
             note = {"code": "NOT_CHECKED", "text": f"Second check did not run. {error}", "cited": []}
-            return {"concern": note, "held": True}, ["citations"], {"outcome": "FAILED"}
+            return {"concern": note, "held": True}, ["citations"], {"outcome": "FAILED", "failure": error.failure()}
         note = {"code": answer.concern.value, "text": CONCERNS[answer.concern], "cited": list(dict.fromkeys(answer.cited_fact_ids))}
         update = {"concern": note, "usage": [{"agent": "challenger", **usage}]}
         if note["code"] != "NONE":  # The challenger can add a hold. It can never remove one.
@@ -496,6 +500,7 @@ class Flow:
             "tokens": sum(item["tokens"] or 0 for item in state.usage), "token_cap": self.token_cap,
             "memory": state.memory_use, "evidence_sha256": packet["evidence_sha256"],
             "result_sha256": hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest(),
+            "tenant": tenant_of(context.scope),
         }
         self.store.append(context.scope, Item("run", state.trace_id, checked(RunRecord, record)))
         return {"result": result}, ["person"]
@@ -504,12 +509,15 @@ class Flow:
         """Stop here until a person approves or rejects. The hold is copied into the receipt, never chosen."""
         choice = checked(HumanChoice, interrupt({"review_id": state.trace_id, "action": state.result["action"],
                                                  "hold": state.result["hold"]}))
-        record = receipt_for(state.result, choice["decision"], choice["reviewer"], choice["at"])
+        need(choice["role"], Permission(choice["decision"].lower()))  # Checked here too, so no other caller can skip it.
+        tenant = tenant_of(context.scope)
+        record = receipt_for(state.result, choice["decision"], choice["reviewer"], choice["at"], choice["role"], tenant)
         items = [Item("receipt", state.trace_id, record, record["recorded_at_utc"])]
         if record["handoff_to"]:
             items.append(Item("handoff", state.trace_id, {
                 **{name: record[name] for name in ("review_id", "case_id", "action", "handoff_to", "hold", "execution_mode")},
-                "approved_by": record["reviewer"], "receipt_sha256": record["record_sha256"]}, record["recorded_at_utc"]))
+                "approved_by": record["reviewer"], "approver_role": choice["role"], "tenant": tenant,
+                "receipt_sha256": record["record_sha256"]}, record["recorded_at_utc"]))
         if not self.store.append(context.scope, *items):
             raise AlreadyDecided
         return {"receipt": record}, []

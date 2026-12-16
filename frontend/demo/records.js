@@ -22,6 +22,12 @@
     }
   });
 
+  window.HydroShieldRoles.watch((role) => {
+    const may = window.HydroShieldRoles.can('export_records');
+    byId('records-export').disabled = !may;
+    byId('records-role').textContent = may ? '' : `Only this role can download records: ${window.HydroShieldRoles.who('export_records')}. Your role is ${role.name}.`;
+  });
+
   byId('records-verify').addEventListener('click', async () => {
     try {
       const check = await window.HydroShieldAgentReview.call('exports/verify');

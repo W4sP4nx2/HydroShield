@@ -21,6 +21,8 @@ from mcp.server.mcpserver.tools import Tool
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from hydroshield.roles import COOKIE, ROLES, Permission, role_of
+
 from backend.agents.contracts import (
     AGENTS, CONTRACTS, HANDOFFS, Action, CardFeed, CaseId, Contract, EvidenceHandoff, Receipt, ReviewId, ReviewResult,
     Role, Text, checked, describe, read)
@@ -70,9 +72,12 @@ class Service:
 
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         base = agents_url() or "http://127.0.0.1:8790"
-        self._client = httpx.Client(base_url=base, transport=transport, timeout=90, trust_env=False)
+        self.role = role_of(os.getenv("HYDROSHIELD_MCP_ROLE"))
+        self._client = httpx.Client(base_url=base, transport=transport, timeout=90, trust_env=False, cookies={COOKIE: self.role})
 
     def call(self, method: str, path: str, body: dict | None = None, **query: str) -> Any:
+        if Permission.MCP not in ROLES[self.role].may:
+            raise ValueError("Set HYDROSHIELD_MCP_ROLE to operator, analyst, supervisor or energy in your MCP settings.")
         try:
             reply = self._client.request(method, path, json=body, params=query)
             data = reply.json()
@@ -116,7 +121,7 @@ def _tools(service: Service, arxiv: Arxiv) -> dict[str, tuple[Callable, str, boo
         return read(CardFeed, service.call("GET", "/api/cards"))
 
     def get_receipt(trace_id: ReviewId) -> Receipt:
-        """Read the receipt of a person's decision on one review."""
+        """Read the receipt of a person's decision on one review. Needs the supervisor role."""
         rows = service.call("GET", "/api/exports/receipts", format="json")["rows"]
         found = next((row for row in rows if row["review_id"] == trace_id), None)
         if found is None:

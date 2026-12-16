@@ -174,7 +174,7 @@ class Crew:
                 raise ValueError
         except (ValidationError, TypeError, ValueError):
             self.observe({"agent": agent, "outcome": "rejected_by_rules"})
-            raise ProviderError("The model's answer broke a rule and was discarded.") from None
+            raise ProviderError("The model's answer broke a rule and was discarded.", "BAD_ANSWER") from None
         return result
 
     @staticmethod

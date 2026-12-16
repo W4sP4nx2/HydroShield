@@ -44,8 +44,9 @@ def samples(make):  # noqa: F811
     source = {"source": "Saved copy from Sen1Floods11"}
     run = client.get(f"/api/runs/{result['review_id']}").json["run"]
     return {
-        "case-plan": run["plan"], "run-trace": run, "human-choice": {"decision": "REJECT", "reviewer": "T", "at": AT},
+        "case-plan": run["plan"], "run-trace": run, "human-choice": {"decision": "REJECT", "reviewer": "T", "at": AT, "role": "supervisor"},
         "lookup-request": {"tool": "READ_HISTORY", "text": ""},
+        "role-card": client.get("/api/roles").json["roles"][0],
         "agent-note": {"agent": "challenger", "case_id": "INTAKE-01", "trace_id": "b" * 32, "text": "n"},
         "run-label": {"trace_id": "b" * 32, "case_id": "INTAKE-01", "label": "BAD", "reason": "UNCLEAR", "note": ""},
         "agent-card": client.get("/agents/triage/.well-known/agent-card.json").json,
@@ -55,7 +56,7 @@ def samples(make):  # noqa: F811
         "triage": triage, "triage-reply": {**triage, "usage": USAGE},
         "challenge": challenge, "challenge-reply": {**challenge, "usage": USAGE},
         "review": result, "decision-request": {"review_id": "1", "decision": "APPROVE", "reviewer": "A"},
-        "receipt": receipt_for(result, "APPROVE", "Tester", AT),
+        "receipt": receipt_for(result, "APPROVE", "Tester", AT, "supervisor", "demo"),
         "handoff": {"review_id": "b" * 32, "case_id": "INTAKE-02", "action": "CHECK_SENSOR_FEED", "handoff_to": "OT lead",
                     "hold": True, "execution_mode": "LOCAL_SIMULATION", "approved_by": "Tester", "receipt_sha256": HASH},
         "action-card": client.get("/api/cards").json["cards"][0], "card-feed": client.get("/api/cards").json,
@@ -170,7 +171,7 @@ def test_challenger_hold_is_carried_to_the_receipt(make):  # noqa: F811
 
 
 def test_receipt_cannot_drop_a_hold_or_change_its_handoff(make):  # noqa: F811
-    receipt = receipt_for(held(make), "APPROVE", "Tester", AT)
+    receipt = receipt_for(held(make), "APPROVE", "Tester", AT, "supervisor", "demo")
     assert receipt["hold"] and receipt["handoff_to"] == "OT lead"
     for change in ({"hold": False}, {"handoff_to": "Water-quality analyst"}, {"handoff_to": None}, {"reviewer": "Someone else"}):
         changed = {**receipt, **change}

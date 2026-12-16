@@ -135,6 +135,8 @@ window.HydroShieldRoutingReview = (() => {
       const controls = node('div', undefined, 'routing-review-actions');
       if (result.state === 'APPROVED') {
         status.textContent = 'Approved by the demo duty supervisor. The recorder can now commit.';
+      } else if (!window.HydroShieldRoles.can('approve')) {
+        status.textContent = `Routing task complete. Waiting for: ${window.HydroShieldRoles.who('approve')}. Change your role at the top of the page to approve.`;
       } else {
         status.textContent = 'Routing task complete. Human approval required before the audit write.';
         const label = node('label', undefined, 'confirm-review');
@@ -157,7 +159,10 @@ window.HydroShieldRoutingReview = (() => {
     }
 
     status.textContent = 'Loading routing review…';
-    refresh().catch((error) => { status.textContent = error.message; });
+    const load = () => { refresh().catch((error) => { status.textContent = error.message; }); };
+    load();
+    const follow = () => { if (section.isConnected) load(); };
+    window.HydroShieldRoles.watch(follow);
     return section;
   }
 

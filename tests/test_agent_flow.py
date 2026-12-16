@@ -18,7 +18,7 @@ from backend.agents.memory import BUDGETS, CaseMemory  # noqa: E402
 from backend.agents.providers import Providers  # noqa: E402
 from backend.agents.run_contracts import AgentNote, CasePlan, HumanChoice, LabelRequest  # noqa: E402
 from backend.agents.store import Item, open_store  # noqa: E402
-from tests.test_agents import CAUTIOUS, KEY, make, provider, review  # noqa: E402, F401
+from tests.test_agents import CAUTIOUS, KEY, acting, make, provider, review  # noqa: E402, F401
 
 AT = "2026-12-16T20:00:00+00:00"
 HELD = {"action": "CHECK_SENSOR_FEED", "cited_fact_ids": ["R2"], "question_scope": "NO_QUESTION"}
@@ -169,7 +169,7 @@ def test_only_a_person_ends_a_run_and_only_once(flow):
     result = runs.start("INTAKE-02", graph.RunContext("local"))
     saved = runs._saved(result["review_id"], "local")
     assert saved.next == ("person",) and saved.values["receipt"] is None
-    choice = {"decision": "APPROVE", "reviewer": "T", "at": AT}
+    choice = {"decision": "APPROVE", "reviewer": "T", "at": AT, "role": "supervisor"}
     assert runs.decide(result["review_id"], choice, "local")["hold"] is True
     with pytest.raises(graph.AlreadyDecided):
         runs.decide(result["review_id"], {**choice, "decision": "REJECT"}, "local")
@@ -199,7 +199,7 @@ def test_a_stopped_run_continues_from_the_last_finished_step(flow, monkeypatch):
 
 def test_a_waiting_run_survives_a_restart(make, tmp_path):  # noqa: F811
     trace_id = review(make(), "INTAKE-02").json["review_id"]
-    later = create_app(transport=provider(), state_dir=tmp_path).test_client()
+    later = acting(create_app(transport=provider(), state_dir=tmp_path).test_client(), "supervisor")
     body = {"review_id": trace_id, "decision": "APPROVE", "reviewer": "T"}
     assert later.post("/api/decision", json=body).status_code == 404
     assert later.post(f"/api/runs/{trace_id}/resume", json={}).json["hold"] is True
@@ -326,3 +326,33 @@ def test_old_checkpoints_are_removed_but_records_stay(flow, monkeypatch):
 def test_store_refuses_an_unknown_kind_of_message(tmp_path):
     with pytest.raises(ContractError):
         open_store(tmp_path).append("local", Item("note", "1", {"agent": "triage", "hold": False}))
+
+
+@pytest.mark.parametrize("status,category", [(402, "QUOTA"), (429, "RATE_LIMIT"), (503, "OVERLOADED"), (401, "INVALID_KEY"), (500, "OTHER")])
+def test_a_failed_second_check_leaves_its_reason_and_the_hold(make, status, category):  # noqa: F811
+    """The run record says why. It keeps no key, no prompt and none of the provider's words."""
+    good, asked = provider(triage=HELD), []
+
+    def answer(request):
+        asked.append(request)
+        if b"challenger" in request.content.lower() or len(asked) > 2:
+            return httpx.Response(status, json={"error": {"message": "secret words from the provider"}})
+        return good.handler(request)
+    client = make(httpx.MockTransport(answer))
+    client.post("/api/key", json={"key": KEY})
+    result = review(client, "INTAKE-02").json
+    body = trace(client, result)
+    failed = [step for step in body["run"]["steps"] if step["outcome"] == "FAILED"]
+    assert result["hold"] and [step["failure"] for step in failed] == [{"category": category, "provider_status": status}]
+    assert "secret words" not in json.dumps(body) and KEY not in json.dumps(body)
+
+
+def test_a_timeout_is_recorded_without_a_status(make):  # noqa: F811
+    def slow(request):
+        if request.url.path.endswith("/key"):
+            return httpx.Response(200, json={"data": {}})
+        raise httpx.ReadTimeout("slow")
+    client = make(httpx.MockTransport(slow))
+    client.post("/api/key", json={"key": KEY})
+    steps = trace(client, review(client, "INTAKE-02").json)["run"]["steps"]
+    assert [step["failure"] for step in steps if step.get("failure")] == [{"category": "TIMEOUT", "provider_status": None}]

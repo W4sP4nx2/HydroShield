@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from hydroshield.roles import Permission, tenant
+
 from .agents_proxy import agents_router, agents_url
 from .duplicate_review_demo import duplicate_review_router
 from .intake_rehearsal import (
@@ -30,6 +32,7 @@ from .intake_rehearsal import (
 from .public_gauge import PublicGauge
 from .usgs_gauge import UsgsGauge
 from .health_routes import register as register_health
+from .role_routes import require, role_router
 from .routing_demo import routing_router
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -255,6 +258,7 @@ def create_app(
         return f"Page and local records available, {len(cases)} intake cases loaded."
 
     register_health(app, dashboard_ready)
+    app.include_router(role_router(tenant()))
 
     @app.get("/", include_in_schema=False)
     @app.get("/HydroShield-product-demo.html", include_in_schema=False)
@@ -274,7 +278,7 @@ def create_app(
         )
 
     @app.get("/intake-assets/{name}", include_in_schema=False)
-    def asset(name: Literal["styles.css", "intake-rehearsal.js"]) -> FileResponse:
+    def asset(name: Literal["styles.css", "roles.js", "intake-rehearsal.js"]) -> FileResponse:
         return FileResponse(demo_root / name, headers={"Cache-Control": "no-cache"})
 
     def browser_run(request: Request) -> str:
@@ -348,6 +352,7 @@ def create_app(
         case_id: str, payload: AcknowledgeRequest, request: Request
     ) -> dict:
         run = confirmed_run(request)
+        require(request, Permission.ACKNOWLEDGE)
         case = cases.get(case_id)
         if case is None:
             raise HTTPException(404, "Unknown rehearsal case.")
@@ -373,6 +378,7 @@ def create_app(
     @app.post("/demo/intake/cases/{case_id}/handoff")
     def handoff(case_id: str, payload: ApproveHandoffRequest, request: Request) -> dict:
         run = confirmed_run(request)
+        require(request, Permission.REFER)
         case = cases.get(case_id)
         if case is None:
             raise HTTPException(404, "Unknown rehearsal case.")

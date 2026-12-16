@@ -15,11 +15,13 @@ from fastapi.routing import APIRoute
 from fastapi.exceptions import RequestValidationError
 
 from hydroshield.agent_card import checked_card
+from hydroshield.roles import Permission
 
 from .app.a2a import _problem as a2a_problem
 from .app.audit import ApprovalInvalid, AuditConflict, AuditLedger
 from .app.auth import Principal, Role
 from .pilot_dashboard import pilot_scenarios
+from .role_routes import require
 from .routing_review import (
     ApproveRoutingAudit,
     RecordRoutingAudit,
@@ -253,6 +255,7 @@ def routing_router(
     @router.post("/cases/{case_id}/approve")
     def approve(case_id: str, payload: ApproveRoutingAudit, request: Request) -> dict:
         review = current_proposal(case_id, confirmed_run(request), payload.proposal_sha256)
+        require(request, Permission.APPROVE)
         try:
             result = ledger.approve(
                 review["review_id"],

@@ -34,13 +34,20 @@ def provider(triage=None, challenge=None, *, status=200, seen=None):
     return httpx.MockTransport(handle)
 
 
+def acting(client, role):
+    """Choose a role the way a person does. Without this, a client may only look."""
+    assert client.post("/api/role", json={"role": role}).json["current"] == role
+    return client
+
+
 @pytest.fixture
 def make(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     down = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(503)))
 
-    def build(transport=None, vision=down):
-        return create_app(transport=transport or provider(), vision=vision, state_dir=tmp_path).test_client()
+    def build(transport=None, vision=down, role="supervisor"):
+        app = create_app(transport=transport or provider(), vision=vision, state_dir=tmp_path)
+        return acting(app.test_client(), role)
     return build
 
 
@@ -128,7 +135,7 @@ def test_sessions_do_not_share_keys_or_reviews(make):
     first = make()
     first.post("/api/key", json={"key": KEY})
     review_id = review(first).json["review_id"]
-    other = first.application.test_client()
+    other = acting(first.application.test_client(), "supervisor")
     assert other.get("/api/state").json["key_source"] is None
     assert other.post("/api/decision", json={
         "review_id": review_id, "decision": "APPROVE", "reviewer": "x"}).status_code == 404

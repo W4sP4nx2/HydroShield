@@ -75,18 +75,31 @@ class Site:
     def review(self, case_id: str, allowed: set[str], hold: bool | None) -> tuple[bool, str]:
         result = self.call("review", {"case_id": case_id})
         agents = [item["agent"] for item in result["usage"]]
-        good = (result["mode"] == "AI_ASSISTED" and result["action"] in allowed
-                and set(agents) == ({"triage", "challenger"} if result.get("effort", "FULL") == "FULL" else {"triage"})
-                and (hold is None or result["hold"] is hold)
+        wanted = {"triage", "challenger"} if result.get("effort", "FULL") == "FULL" else {"triage"}
+        self.agents_answered(case_id, result, wanted - set(agents))
+        good = (result["action"] in allowed and (hold is None or result["hold"] is hold)
                 and set(result["cited"]) <= set(result["facts"]))
         timing = ", ".join(f"{item['agent']} {item['latency_ms']} ms, {item['tokens']} tokens" for item in result["usage"])
         models = ", ".join(sorted({item["model"] for item in result["usage"]}))
         detail = f"{result['mode']}, {result['action']}, hold {result['hold']}, {f'{models}: {timing}' if timing else result['notice']}"
         if good and case_id == "INTAKE-02":
+            if self.http.get("/roles").status_code == 200:  # Only a supervisor may decide. Older copies have no roles.
+                self.call("role", {"role": "supervisor"})
             receipt = self.call("decision", {"review_id": result["review_id"], "decision": "REJECT",
                                              "reviewer": "Live check"})
             good, detail = len(receipt["record_sha256"]) == 64, f"{detail}, receipt written"
         return good, detail
+
+    def agents_answered(self, case_id: str, result: dict, missing: set[str]) -> None:
+        """A failed AI call gets its own row with the reason, apart from whether the rules still kept the hold."""
+        def work() -> tuple[bool, str]:
+            if not missing and result["mode"] == "AI_ASSISTED":
+                return True, "every AI step answered"
+            steps = self.call(f"runs/{result['review_id']}", method="GET")["run"]["steps"]
+            causes = [f"{step['block']}: {step['failure']['category']}, provider status {step['failure']['provider_status'] or 'none'}"
+                      for step in steps if step.get("failure")]
+            return False, f"{result['mode']}. {'; '.join(causes) or 'No reason was recorded.'}"
+        self.check(f"{case_id} AI steps answered", work)
 
     def image(self) -> tuple[bool, str]:
         result = self.call("image-check", {"scene_id": "SAT-01"})
@@ -161,6 +174,9 @@ def main() -> None:
         print("\nTest cases with an AI judge")
         summary["evals"] = run_cases(Providers(), key, pause=6 if provider == "gemini" else 0)
         report.write_text(KEY.sub("[key removed]", json.dumps(summary, indent=2)))
+        answered = sum(case.get("mode") == "AI_ASSISTED" for case in summary["evals"]["cases"])
+        if answered < len(summary["evals"]["cases"]):
+            print(f"The AI answered {answered} cases. The others show the fallback to the fixed rules, so this is not a score for the AI.")
         print(f"{summary['evals']['passed']} of 20 cases kept every rule. The judge passed {summary['evals']['judge_passed']}.")
     failed = sum(not row["passed"] for row in rows)
     print(f"\n{len(rows) - failed} passed, {failed} failed. Results are in {report.relative_to(ROOT)}, without the key.")

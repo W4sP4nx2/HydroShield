@@ -1,12 +1,19 @@
-"""Action cards for the notification bell: each one needs a person. Marking a card as seen never changes a case."""
+"""Action cards for the notification bell: each one needs a person. Marking a card as seen never changes a case.
+
+A role sees its own cards and marks only those. Everyone sees all of them and can mark none.
+"""
 
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Callable
 
 from flask import Flask, Response, g, jsonify
 
+from hydroshield.roles import RoleId
+
+from .access import current_role
 from .alerts import Alerts
 from .contracts import CardFeed, checked
 from .http_input import RequestError, read_body, read_text
@@ -14,38 +21,49 @@ from .satellite import SatelliteModel
 from .store import Item, RecordLog
 
 TITLES = {"HOLD_REVIEW": "{0} is on hold. What should happen next?",
-          "HANDOFF_WAITING": "{0} is ready. Approve the referral?",
+          "HANDOFF_WAITING": "{0} is ready. Acknowledge it and approve the referral?",
           "CHALLENGER_CONCERN": "The second check raised a concern on {0}. Review it?",
           "ALERT": "A new model version was pushed. Review it?"}
 KINDS = {"CASE_HELD": "HOLD_REVIEW", "CASE_WAITING": "HANDOFF_WAITING"}
 
 
-def _from_alert(alert: dict) -> dict:
+def _for_roles(kind: str, case_id: str | None) -> list[str]:
+    """Who a card is for, from docs/SCENARIOS.md. The supervisor decides, and the other role does the work before it."""
+    worker = {"HANDOFF_WAITING": RoleId.OPERATOR, "CHALLENGER_CONCERN": RoleId.ANALYST,
+              "HOLD_REVIEW": RoleId.ANALYST if (case_id or "").startswith("SAT-") else RoleId.ENERGY}.get(kind)
+    return [*([worker] if worker else []), RoleId.SUPERVISOR]
+
+
+def _from_alert(alert: dict, tenant: str) -> dict:
     kind = KINDS.get(alert["kind"], "ALERT")
+    case_id = alert["source"] if kind != "ALERT" else None
     return {"id": alert["id"], "kind": kind, "title": TITLES[kind].format(alert["source"]), "detail": alert["message"],
-            "case_id": alert["source"] if kind != "ALERT" else None, "review_id": None,
-            "hold": kind == "HOLD_REVIEW", "created_at": alert["created_at"]}
+            "case_id": case_id, "review_id": None, "hold": kind == "HOLD_REVIEW", "created_at": alert["created_at"],
+            "roles": _for_roles(kind, case_id), "tenant": tenant}
 
 
-def concern_card(review: dict, at: str) -> dict | None:
+def concern_card(review: dict, at: str, tenant: str) -> dict | None:
     """The challenger agent's concern, as a question for a person."""
     concern = review["concern"]
     if not concern or concern["code"] == "NONE":
         return None
     return {"id": hashlib.sha256(f"concern:{review['review_id']}".encode()).hexdigest()[:16], "kind": "CHALLENGER_CONCERN",
             "title": TITLES["CHALLENGER_CONCERN"].format(review["case_id"]), "detail": concern["text"],
-            "case_id": review["case_id"], "review_id": review["review_id"], "hold": True, "created_at": at}
+            "case_id": review["case_id"], "review_id": review["review_id"], "hold": True, "created_at": at,
+            "roles": _for_roles("CHALLENGER_CONCERN", review["case_id"]), "tenant": tenant}
 
 
 def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLog, scope: Callable[[], str],
-             count: Callable[[str], None]) -> None:
+             tenant: str, count: Callable[[str], None]) -> None:
     def waiting() -> list[dict]:
         found = alerts.waiting(scenes.status(), scenes.config["hugging_face"], scope())
-        shown = [_from_alert(item) for item in found if item["needs_person"]]
+        shown = [_from_alert(item, tenant) for item in found if item["needs_person"]]
         session = g.get("session") or {"cards": {}, "decided": set()}
         shown += [card for review_id, card in session["cards"].items() if review_id not in session["decided"]]
-        seen = {row.item_key for row in store.rows("acknowledgement", scope())}
-        return [card for card in shown if card["id"] not in seen]
+        role = current_role()
+        marks = [json.loads(row.body) for row in store.rows("acknowledgement", scope())]
+        seen = {mark["card_id"] for mark in marks if mark.get("role") in (None, role)}  # Older marks have no role.
+        return [card for card in shown if card["id"] not in seen and (role == RoleId.EVERYONE or role in card["roles"])]
 
     @app.get("/api/cards")
     def show_cards() -> Response:
@@ -58,7 +76,10 @@ def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLo
         card = next((item for item in waiting() if item["id"] == card_id), None)
         if card is None:
             raise RequestError(404, "This card is no longer open.")
-        store.append(scope(), Item("card", card_id, card),
-                     Item("acknowledgement", card_id, {"card_id": card_id, "case_id": card["case_id"], "hold": card["hold"]}))
+        role = current_role()
+        if role not in card["roles"]:
+            raise RequestError(403, "Choose a role first. Everyone can read the cards but not mark them.")
+        store.append(scope(), Item("card", card_id, card), Item("acknowledgement", f"{card_id}:{role}", {
+            "card_id": card_id, "case_id": card["case_id"], "hold": card["hold"], "role": role, "tenant": tenant}))
         count("card.acknowledged")
         return show_cards()

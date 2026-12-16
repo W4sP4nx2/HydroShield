@@ -11,6 +11,7 @@ window.HydroShieldCards = (() => {
     return node;
   };
   let known = null;
+  let role = 'everyone';
 
   function close(returnFocus) {
     byId('bell-panel').hidden = true;
@@ -54,10 +55,12 @@ window.HydroShieldCards = (() => {
       });
       actions.append(view);
     }
-    const mark = make('button', {type: 'button', className: 'button subtle', textContent: 'Mark as seen'});
-    mark.setAttribute('aria-label', `Mark as seen: ${card.title}`);
-    mark.addEventListener('click', () => { void seen(card, list); });
-    actions.append(mark);
+    if (card.roles.includes(role)) {
+      const mark = make('button', {type: 'button', className: 'button subtle', textContent: 'Mark as seen'});
+      mark.setAttribute('aria-label', `Mark as seen: ${card.title}`);
+      mark.addEventListener('click', () => { void seen(card, list); });
+      actions.append(mark);
+    }
     const node = make('li', {tabIndex: -1},
       make('span', {className: `pill ${card.hold ? 'amber' : 'neutral'}`, textContent: KINDS[card.kind]}),
       make('strong', {textContent: card.title}), make('p', {className: 'muted', textContent: card.detail}), actions);
@@ -71,12 +74,12 @@ window.HydroShieldCards = (() => {
     byId('bell-count').hidden = !unread;
     byId('bell-label').textContent = `Notifications: ${text.toLowerCase()}`;
     byId('cards-count').textContent = `${unread} open`;
-    byId('cards-status').textContent = unread ? '' : 'Nothing is waiting for you.';
+    byId('cards-status').textContent = unread ? '' : 'Nothing is waiting for this role.';
     const focused = document.activeElement?.closest?.('[data-card]');
     const place = focused && [focused.parentElement.id, focused.dataset.card];
     for (const list of ['bell', 'cards']) {
       byId(`${list}-list`).replaceChildren(...(cards.length ? cards.map((card) => item(card, list))
-        : list === 'bell' ? [make('li', {textContent: 'Nothing is waiting for you.'})] : []));
+        : list === 'bell' ? [make('li', {textContent: 'Nothing is waiting for this role.'})] : []));
     }
     if (place) document.querySelector(`#${place[0]} [data-card="${place[1]}"]`)?.focus();  // A refresh keeps your place.
     const fresh = known && cards.some((card) => !known.has(card.id));
@@ -121,6 +124,11 @@ window.HydroShieldCards = (() => {
     if (!path.includes(byId('bell-panel')) && !path.includes(byId('bell'))) close(false);
   });
 
+  window.HydroShieldRoles.watch((current) => {
+    role = current.id;
+    known = null;  // Another role has other cards, so none of them is news.
+    void load();
+  });
   void load();
   setInterval(() => { if (!document.hidden && !document.activeElement?.closest('.cards-list')) void load(); }, REFRESH_MS);
   return {load: () => { void load(); }};

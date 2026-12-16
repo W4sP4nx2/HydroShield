@@ -18,7 +18,9 @@ window.HydroShieldRuns = (() => {
   };
   const call = (...args) => window.HydroShieldAgentReview.call(...args);
   const at = (time) => time.slice(0, 16).replace('T', ' ');
+  const {can, who} = window.HydroShieldRoles;
   let shown = null;
+  let detail = null;
 
   function say(text, failed = false) {
     byId('runs-status').textContent = text;
@@ -35,9 +37,13 @@ window.HydroShieldRuns = (() => {
       make('td', {textContent: DECISIONS[run.decision] ?? 'Waiting for a person'}), make('td', {textContent: label}), make('td', {}, button));
   }
 
+  const FAILURES = {QUOTA: 'quota used up', RATE_LIMIT: 'too many calls', OVERLOADED: 'model overloaded', INVALID_KEY: 'key not accepted',
+    TIMEOUT: 'no answer in time', CONNECTION: 'provider not reached', BAD_ANSWER: 'answer discarded', TOKEN_LIMIT: 'token limit reached', OTHER: 'provider error'};
+  const failed = ({category, provider_status}) => FAILURES[category] + (provider_status ? ` (status ${provider_status})` : '');
+
   function step(item) {
     const parts = [item.tool && TOOLS[item.tool], item.model && `${item.model}, ${item.cached ? 'earlier answer reused' : `${item.tokens ?? '?'} tokens`}`,
-      item.outcome === 'FAILED' && 'did not finish', item.outcome === 'TIMED_OUT' && 'timed out', `${item.latency_ms} ms`].filter(Boolean);
+      item.outcome === 'FAILED' && `did not finish${item.failure ? `: ${failed(item.failure)}` : ''}`, item.outcome === 'TIMED_OUT' && 'timed out', `${item.latency_ms} ms`].filter(Boolean);
     const next = item.hands_to.map((name) => BLOCKS[name]).join(', ');
     return make('li', {}, make('b', {textContent: BLOCKS[item.block]}), ` ${parts.join(', ')}. Hands to: ${next}.`);
   }
@@ -77,8 +83,10 @@ window.HydroShieldRuns = (() => {
     return make('div', {className: 'button-row'}, button);
   }
 
-  function render({run, decision, label}) {
+  function render(found) {
+    const {run, decision, label} = found;
     shown = run.trace_id;
+    detail = found;
     const memory = run.memory.map((tier) => `${tier.tier} ${tier.chars} of ${tier.budget}`).join(', ');
     const facts = [['Plan', `${EFFORT[run.plan.effort]}. ${run.plan.effort_reason}${run.effort === run.plan.effort ? '' : ` Raised to: ${EFFORT[run.effort]}.`}`],
       ['Sources cited', run.sources.map((item) => `${item.id}: ${item.source}`).join(' ')],
@@ -91,7 +99,8 @@ window.HydroShieldRuns = (() => {
       make('h4', {id: 'run-detail-title', tabIndex: -1, textContent: `Steps of ${run.case_id}, ${at(run.finished_at)} UTC`}),
       make('ol', {className: 'run-steps'}, ...run.steps.map(step)),
       make('dl', {className: 'setting-list'}, ...facts.map(([name, text]) => make('div', {}, make('dt', {textContent: name}), make('dd', {textContent: text})))),
-      ...(decision ? [] : [openForDecision(run)]), labelForm(run));
+      ...(decision || !can('approve') ? [] : [openForDecision(run)]),
+      can('label_runs') ? labelForm(run) : make('p', {className: 'muted', textContent: `To label this run, change your role to ${who('label_runs')}.`}));
     byId('run-detail').hidden = false;
   }
 
@@ -118,5 +127,6 @@ window.HydroShieldRuns = (() => {
     }
   }
 
+  window.HydroShieldRoles.watch(() => { if (detail) render(detail); });
   return {load};
 })();

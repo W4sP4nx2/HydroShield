@@ -248,6 +248,9 @@ def test_each_audit_write_requires_separately_confirmed_human_approval(tmp_path)
             ).status_code
             == 409
         )
+        refused = client.post(approval_path, headers=POST, json={**proposals["PILOT-7"], "confirmed": True})
+        assert refused.status_code == 403  # No role chosen yet.
+        assert client.post("/demo/role", headers=POST, json={"role": "supervisor"}).status_code == 200
         approval = client.post(
             approval_path,
             headers=POST,

@@ -11,6 +11,8 @@ from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 
+from hydroshield.roles import DEMO_TENANT
+
 from .cache import BoundedCache
 
 INDEX = Path(__file__).with_name("hydro_index.json")
@@ -51,8 +53,8 @@ def _token(word: str) -> int:
 
 
 class Knowledge:
-    def __init__(self, index: Path = INDEX) -> None:
-        self._path, self._lock = index, Lock()
+    def __init__(self, index: Path = INDEX, tenant: str = DEMO_TENANT) -> None:
+        self._path, self._lock, self._tenant = index, Lock(), tenant
         self._client, self._idf = None, {}
         self.data: dict = {}
         self._found = BoundedCache(items=128, max_bytes=2_000_000, seconds=3600)
@@ -71,14 +73,18 @@ class Knowledge:
         passages = data["passages"]
         if any(sha256(item["text"].encode()).hexdigest() != item["sha256"] for item in passages):
             raise KnowledgeUnavailable("The Hydro search index failed its SHA-256 check.")
+        # Each passage names its tenant. Word weights come from this tenant's passages only, so no other text shows through.
+        passages = [{"tenant": DEMO_TENANT, **item} for item in passages]
+        own = [item for item in passages if item["tenant"] == self._tenant]
         bags = [Counter(words(item["text"]) + words(item["heading"]) * HEADING_WEIGHT) for item in passages]
-        seen = Counter(word for bag in bags for word in bag)
-        idf = {word: math.log(1 + (len(bags) - n + 0.5) / (n + 0.5)) for word, n in seen.items()}
+        seen = Counter(word for item, bag in zip(passages, bags, strict=True) if item["tenant"] == self._tenant for word in bag)
+        idf = {word: math.log(1 + (len(own) - n + 0.5) / (n + 0.5)) for word, n in seen.items()}
         mean = sum(sum(bag.values()) for bag in bags) / len(bags)
+        data = {**data, "passages": own}
         points = []
         for number, (item, bag) in enumerate(zip(passages, bags, strict=True)):
             size = K1 * (1 - B + B * sum(bag.values()) / mean)
-            weights = {_token(word): idf[word] * n * (K1 + 1) / (n + size) for word, n in bag.items()}
+            weights = {_token(word): idf.get(word, 0) * n * (K1 + 1) / (n + size) for word, n in bag.items()}
             points.append(models.PointStruct(id=number, payload=item, vector={
                 "bm25": models.SparseVector(indices=list(weights), values=list(weights.values()))}))
         client = QdrantClient(":memory:")
@@ -116,6 +122,7 @@ class Knowledge:
 
             hits = self._client.query_points(
                 COLLECTION, using="bm25", limit=limit, with_payload=True,
+                query_filter=models.Filter(must=[models.FieldCondition(key="tenant", match=models.MatchValue(value=self._tenant))]),
                 query=models.SparseVector(indices=[_token(word) for word in known], values=[1.0] * len(known))).points
         unknown = math.log(1 + len(self.data["passages"]) * 2)
         total = sum(self._idf.get(word, unknown) for word in terms)

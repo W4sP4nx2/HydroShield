@@ -1853,3 +1853,108 @@ summary:focus-visible {
 #runs-failures:empty {
   display: none;
 }
+
+.role-switcher {
+  position: relative;
+}
+
+.role-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #3a5068;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+}
+
+.role-slot,
+.role-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-icon {
+  flex: none;
+}
+
+.role-icon.duotone {
+  color: var(--accent);
+}
+
+.role-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.role-choices legend {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.role-option {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.role-option:has(input:checked) {
+  background: var(--panel-deep);
+}
+
+.role-option input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 2px;
+}
+
+.role-option small {
+  display: block;
+}
+
+.role-yes {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.role-table th[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 700px) {
+  .role-button #role-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .role-switcher {
+    position: static;
+  }
+
+  .role-switcher .bell-panel {
+    right: 18px;
+    width: min(380px, calc(100vw - 36px));
+  }
+}
+
+@media (max-width: 420px) {
+  .masthead .environment {
+    max-width: 62px;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+}

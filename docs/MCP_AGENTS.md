@@ -14,15 +14,18 @@ It can read cases, run a review and find research. It can't approve, reject or c
   "mcpServers": {
     "hydroshield": {
       "command": "bash",
-      "args": ["/path/to/HydroShield/scripts/run_mcp.sh"]
+      "args": ["/path/to/HydroShield/scripts/run_mcp.sh"],
+      "env": {"HYDROSHIELD_MCP_ROLE": "analyst"}
     }
   }
 }
 ```
 
+   Set the role to `operator`, `analyst`, `supervisor` or `energy`. Without one, every tool that calls HydroShield is refused.
+
 3. Restart the app and ask it to review INTAKE-02.
 
-For a client that uses HTTP, run `bash scripts/run_mcp.sh --http` and connect to `http://127.0.0.1:8791/mcp`. It accepts connections from this computer only. Any program on this computer can connect, so stop it when you finish.
+For a client that uses HTTP, run `HYDROSHIELD_MCP_ROLE=analyst bash scripts/run_mcp.sh --http` and connect to `http://127.0.0.1:8791/mcp`. It accepts connections from this computer only. Any program on this computer can connect, so stop it when you finish.
 
 Don't put an AI key in these settings. Reviews started here use the fixed rules, unless the agent service was started with its own key.
 
@@ -35,7 +38,7 @@ Don't put an AI key in these settings. Reviews started here use the fixed rules,
 | `get_run` | The trace of an earlier review |
 | `search_scenarios` | Matching demo scenarios and policies |
 | `list_cards` | What is waiting for a person |
-| `get_receipt` | The receipt, once a person has decided |
+| `get_receipt` | The receipt, once a person has decided. Needs the `supervisor` role |
 | `propose_handoff` | Who the case should go to. Nothing is sent or recorded |
 | `search_research` | Water papers from arXiv: titles, authors, dates and links |
 

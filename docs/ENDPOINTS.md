@@ -33,7 +33,9 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Record log | `GET /agents/api/exports/receipts` and `handoffs`, with `format=csv` or `json`, `from` and `to` dates | Export token on a hosted site | 403 there until a token is set |
 | Run history | `GET /agents/api/runs` and `/agents/api/runs/{trace_id}` (plan, steps, sources, tokens) | Nothing | After the next update |
 | Run history | `POST /agents/api/runs/{trace_id}/resume` with `question` (continue a stopped run, or open one for a decision) | A run from this session | After the next update |
-| Run history | `POST /agents/api/runs/{trace_id}/label` with `label`, `reason` and `note` | A run from this session | After the next update |
+| Run history | `POST /agents/api/runs/{trace_id}/label` with `label`, `reason` and `note` | A run from this session. Operator, analyst or supervisor | After the next update |
+| Roles | `GET /demo/roles` and `GET /agents/api/roles` (the same table, your role and the tenant) | Nothing | After the next update |
+| Roles | `POST /demo/role` with `role` | Same site | After the next update |
 | Typed messages | `GET /agents/api/contracts` and `/agents/api/contracts/{name}` (JSON Schema for each card and handoff) | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |
@@ -87,6 +89,26 @@ Every agent card and handoff is a strict Pydantic model in `backend/agents/contr
 | `hydro-question`, `hydro-answer` | A person, Hydro | Hydro, a person |
 
 Two incoming messages ignore unknown fields on purpose: the model service's status report and Hugging Face webhooks. Other software writes them and can add fields at any time, so refusing extras would report a working service as down or drop a real alert. Only the named fields are read, and those are checked strictly.
+
+### Roles and tenants
+
+The server checks the role on every action and answers 403 when the role may not do it. Receipts record the role as `reviewer_role`.
+
+| Action | Everyone | Energy and control | Operator | Analyst | Supervisor |
+| --- | --- | --- | --- | --- | --- |
+| View | Yes | Yes | Yes | Yes | Yes |
+| Use MCP tools | No | Yes | Yes | Yes | Yes |
+| Label runs | No | No | Yes | Yes | Yes |
+| Acknowledge | No | No | Yes | No | No |
+| Refer, approve, reject | No | No | No | No | Yes |
+| Export records | No | No | No | No | Yes |
+| Release a hold | No | No | No | No | No |
+
+A visitor picks their own role, which is kept in an `httpOnly` cookie. This is not security until HydroShield has user accounts. The table is in `src/hydroshield/roles.py`.
+
+Each record belongs to one tenant, set on the server with `HYDROSHIELD_TENANT` (default `demo`). A browser can't choose it. Every read of records, cards, runs and search passages filters by it.
+
+A failed AI step in a run has `failure`, with a `category` such as `QUOTA`, `OVERLOADED`, `INVALID_KEY` or `TIMEOUT`, and the provider's status number. It never holds the key, the prompt or the provider's text.
 
 ## Model service on Railway
 

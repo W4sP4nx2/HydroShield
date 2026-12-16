@@ -9,6 +9,9 @@ from collections.abc import Callable
 from flask import Flask, Response, jsonify
 from pydantic import ValidationError
 
+from hydroshield.roles import Permission
+
+from .access import require
 from .contracts import checked, read
 from .flow import RunNotFound, RunStopped
 from .http_input import RequestError, read_body, read_text
@@ -76,6 +79,7 @@ def register(app: Flask, store: RecordLog, scope: Callable[[], str], run_review:
 
     @app.post("/api/runs/<trace_id>/label")
     def label(trace_id: str) -> Response:
+        require(Permission.LABEL)
         run, data = find(trace_id), read_body({"label", "reason", "note"})
         try:
             choice = read(LabelRequest, data).model_dump(mode="json")

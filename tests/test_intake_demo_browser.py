@@ -611,6 +611,14 @@ def test_dashboard_duplicate_review_restores_and_exports_bound_decision(intake_u
             browser.close()
 
 
+def choose_role(page, name):
+    """Use the switcher in the header, as a person would."""
+    page.get_by_role("button", name="Your role").click()
+    page.get_by_role("radio", name=name).check()
+    page.locator("#role-live").get_by_text(f"Your role is now {name}").wait_for(state="attached")
+    page.keyboard.press("Escape")
+
+
 @pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
 def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, height):
     sync = pytest.importorskip("playwright.sync_api")
@@ -674,17 +682,11 @@ def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, hei
                 qualified.get_by_text("Awaiting duty operator acknowledgement.")
             ).to_be_visible()
             sync.expect(page.get_by_text("0 / 2", exact=True)).to_be_visible()
-            held.get_by_label("Demo approver role").select_option(label="Duty operator")
+            sync.expect(held.get_by_text("Waiting for: Supervisor.", exact=False)).to_be_visible()
+            sync.expect(held.get_by_role("checkbox")).to_have_count(0)
+            choose_role(page, "Supervisor")
             held.get_by_role("checkbox").check()
             stale_handoff = held.get_by_role("button", name="Approve simulated handoff")
-            stale_handoff.click()
-            sync.expect(page.get_by_role("status")).to_contain_text(
-                "Only the Duty supervisor"
-            )
-            sync.expect(held.get_by_label("Demo approver role")).to_be_focused()
-            held.get_by_label("Demo approver role").select_option(
-                label="Duty supervisor"
-            )
             stale_handoff.click()
             sync.expect(
                 held.get_by_text(
@@ -702,6 +704,7 @@ def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, hei
             qualified_overview.get_by_role("link", name="Review and acknowledge for INTAKE-01").click()
             page.wait_for_url("**/intake-rehearsal#intake-case-INTAKE-01")
             sync.expect(qualified.get_by_role("heading", name="INTAKE-01")).to_be_focused()
+            choose_role(page, "Operator")
             qualified.get_by_label("Duty operator demo alias").fill(
                 "Synthetic browser reviewer"
             )
@@ -727,9 +730,7 @@ def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, hei
             qualified_overview.get_by_role("link", name="Review handoff for INTAKE-01").click()
             page.wait_for_url("**/intake-rehearsal#intake-case-INTAKE-01")
             sync.expect(qualified.get_by_role("heading", name="INTAKE-01")).to_be_focused()
-            qualified.get_by_label("Demo approver role").select_option(
-                label="Duty supervisor"
-            )
+            choose_role(page, "Supervisor")
             qualified.get_by_role("checkbox").check()
             qualified.get_by_role("button", name="Approve simulated handoff").click()
             sync.expect(
@@ -811,6 +812,7 @@ def test_rehearsal_recovers_a_saved_acknowledgement_without_resubmitting(intake_
             case = page.get_by_role("article", name="INTAKE-01")
             cohort = page.get_by_role("article", name="Pilot cohort")
             sync.expect(cohort.get_by_text("0 / 2", exact=True)).to_be_visible()
+            choose_role(page, "Operator")
             case.get_by_label("Duty operator demo alias").fill("Recovery test reviewer")
             case.get_by_role("checkbox").check()
             submit = case.get_by_role("button", name="Acknowledge intake case")

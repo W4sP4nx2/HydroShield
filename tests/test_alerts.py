@@ -8,6 +8,7 @@ import pytest
 
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
+from tests.test_agents import acting  # noqa: E402
 
 SECRET, REPO, PINNED, PUSHED = "test-secret", "someone/model", "a" * 40, "b" * 40
 LOCAL = "http://127.0.0.1:8765"
@@ -26,7 +27,7 @@ def make(tmp_path, monkeypatch):
         if secret:
             monkeypatch.setenv("HF_WEBHOOK_SECRET", secret)
         monkeypatch.setenv("HYDROSHIELD_CORS_ORIGINS", origins)
-        return create_app(vision=down, state_dir=tmp_path, satellite=scenes).test_client()
+        return acting(create_app(vision=down, state_dir=tmp_path, satellite=scenes).test_client(), "supervisor")
     build.pinned = pinned
     return build
 

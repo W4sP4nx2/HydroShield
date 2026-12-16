@@ -8,6 +8,7 @@ const cohort = byId('rehearsal-pilot');
 const utcTime = (timestamp) => timestamp.slice(11, 16) + ' UTC';
 let busy = false;
 let recovery = null;
+const APPROVER = 'demo-duty-supervisor';
 
 class RequestError extends Error {
   constructor(code, message) {
@@ -70,7 +71,13 @@ function evidence(record) {
   return section;
 }
 
-function casePanel(record, ack, approval, actors) {
+const {can, who} = window.HydroShieldRoles;
+
+function waitingFor(permission) {
+  return element('p', 'Waiting for: ' + who(permission) + '. Change your role at the top of the page to continue.', 'context-inline');
+}
+
+function casePanel(record, ack, approval) {
   const article = element('article', undefined, 'panel');
   const heading = element('div', undefined, 'panel-heading');
   const title = element('h2', record.case_id, 'intake-case-title');
@@ -95,10 +102,10 @@ function casePanel(record, ack, approval, actors) {
     article.append(element('p', 'Duty operator ' + ack.reviewer + ' acknowledged at ' +
       utcTime(ack.simulated_acknowledged_at_utc) + ' on the rehearsal clock.', 'context-inline'));
   } else if (qualified) {
-    article.append(acknowledgementForm(record));
+    article.append(can('acknowledge') ? acknowledgementForm(record) : waitingFor('acknowledge'));
   }
   if (record.handoff) {
-    article.append(handoffPanel(record, ack, approval, actors));
+    article.append(handoffPanel(record, ack, approval));
   }
   return article;
 }
@@ -171,7 +178,7 @@ function acknowledgementForm(record) {
     {label, control, key: 'reviewer'}, 'Acknowledgement recorded for ');
 }
 
-function handoffPanel(record, ack, approval, actors) {
+function handoffPanel(record, ack, approval) {
   const plan = record.handoff;
   const section = element('section');
   section.append(element('h3', 'Handoff to ' + plan.recipient_role));
@@ -185,18 +192,12 @@ function handoffPanel(record, ack, approval, actors) {
     section.append(element('p', 'Awaiting duty operator acknowledgement.', 'context-inline'));
     return section;
   }
-  const label = element('label', 'Demo approver role');
-  const control = element('select');
-  control.required = true;
-  const blank = element('option', 'Choose a demo role');
-  blank.value = '';
-  control.append(blank);
-  for (const [id, role] of Object.entries(actors)) {
-    const option = element('option', role);
-    option.value = id;
-    control.append(option);
+  if (!can('refer')) {
+    section.append(waitingFor('refer'));
+    return section;
   }
-  label.append(control);
+  const label = element('p', 'You act as the ' + plan.approver_role + '.', 'muted');
+  const control = {value: APPROVER, focus: () => section.querySelector('input').focus()};
   section.append(decisionForm(record, 'handoff', 'Approve simulated handoff',
     {label, control, key: 'approver_id'}, 'Simulated handoff recorded for '));
   return section;
@@ -236,7 +237,7 @@ function requireRefresh(titleId, reason, recorded = '') {
 async function refresh() {
   const data = await request('/demo/intake/state');
   caseList.replaceChildren(...data.cases.map((record) =>
-    casePanel(record, data.acknowledgements[record.case_id], data.handoffs[record.case_id], data.demo_actors)
+    casePanel(record, data.acknowledgements[record.case_id], data.handoffs[record.case_id])
   ));
   const pilot = data.pilot;
   byId('rehearsal-decision').textContent = pilot.decision;
@@ -279,9 +280,16 @@ reload.addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', () => focusTitle(location.hash.slice(1)));
-refresh().then(() => {
-  status.textContent = '';
-  focusTitle(location.hash.slice(1));
-}).catch(() => {
-  requireRefresh('rehearsal-title', 'Case evidence is unavailable.');
-});
+let opened = false;
+async function show() {
+  try {
+    await refresh();
+    status.textContent = '';
+    if (!opened) focusTitle(location.hash.slice(1));
+    opened = true;
+  } catch {
+    requireRefresh('rehearsal-title', 'Case evidence is unavailable.');
+  }
+}
+void show();
+window.HydroShieldRoles.watch(() => { if (!busy && !recovery) void show(); });

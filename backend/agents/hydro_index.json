@@ -1,6 +1,6 @@
 {
  "label": "HydroShield water scenarios",
- "revision": "d2880a191b63d3f5",
+ "revision": "5a5780ab49c7284f",
  "passages": [
   {
    "source": "docs/SCENARIOS.md",
@@ -89,8 +89,8 @@
   {
    "source": "docs/SCENARIOS.md",
    "heading": "HydroShield water scenarios > Roles: what does each role do in the demo?",
-   "text": "The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst reviews the readings and the lab result. The auditor checks who decided and on which evidence. The buyer judges whether the demo fits the utility's own process. All five roles see the same synthetic cases.",
-   "sha256": "86707b7a817256cb1b525b865c9fc1d8ea5a6d8e3055c654fd95649161e308cd"
+   "text": "The demo has five roles. Everyone can look around and ask questions. The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst compares the readings, the lab result and the satellite maps. Energy and control reviews the sensor feed, pump energy and control alarms. An auditor or a buyer can use the Everyone role. No role can release a hold. A person picks their own role in the demo, so it is not a security check.",
+   "sha256": "f413245f97692a3883c183345c70445435d102d16c65bd143087563c0e321c03"
   },
   {
    "source": "docs/SCENARIOS.md",

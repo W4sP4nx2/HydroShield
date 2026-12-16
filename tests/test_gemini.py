@@ -9,6 +9,7 @@ pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
 from backend.agents.gemini import explain  # noqa: E402
 from backend.agents.providers import Providers  # noqa: E402
+from tests.test_agents import acting  # noqa: E402
 
 GEMINI_KEY, ROUTER_KEY = "AQ." + "b" * 40, "sk-or-v1-" + "a" * 32
 TRIAGE = {"action": "CHECK_SENSOR_FEED", "cited_fact_ids": ["R2"], "question_scope": "NO_QUESTION"}
@@ -52,7 +53,7 @@ def make(tmp_path, monkeypatch):
     down = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(503)))
 
     def build(transport, key=GEMINI_KEY):
-        client = create_app(transport=transport, vision=down, state_dir=tmp_path, satellite=Scene()).test_client()
+        client = acting(create_app(transport=transport, vision=down, state_dir=tmp_path, satellite=Scene()).test_client(), "supervisor")
         if key:
             assert client.post("/api/key", json={"key": key}).status_code == 200
         return client

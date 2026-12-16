@@ -4,45 +4,59 @@ This takes about ten minutes. Start the local demo with `bash scripts/run_demo.s
 
 To check every step automatically, run `.venv/bin/python scripts/walkthrough_test.py`. It uses its own copy with empty records, so your demo is not touched. Add `--key` to test the AI steps with your own key at a hidden prompt.
 
-## 1. See what needs attention
+## 1. Choose your role
 
-Open **Overview**. It lists two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. **Mark as seen** closes the card and never changes the case or its hold.
+Select your role at the top right. You start as **Everyone**, who can only look.
 
-## 2. Handle a water alert
+| Role | What it adds |
+| --- | --- |
+| Everyone | Looks around and asks Hydro |
+| Energy and control | Sees sensor feed cards. Can use MCP tools |
+| Operator | Acknowledges intake cases. Labels runs. Can use MCP tools |
+| Water-quality analyst | Labels runs. Can use MCP tools |
+| Supervisor | Refers, approves and rejects. Labels runs, exports records and can use MCP tools |
+
+The bell, the buttons and Hydro's questions follow your role. No role can release a hold. You pick the role yourself, so it is not security until HydroShield has user accounts. The full table is under **Technical settings**.
+
+## 2. See what needs attention
+
+Open **Overview**. It lists two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. **Mark as seen** closes the card for your role and never changes the case or its hold.
+
+## 3. Handle a water alert
 
 1. Select **Review and acknowledge**. You can also open **Intake rehearsal** under **Human controls**.
-2. Under INTAKE-01, enter a name, tick **I reviewed this evidence** and select **Acknowledge intake case**. It records 09:17 UTC.
-3. Choose **Duty supervisor**, tick the approval box and select **Approve simulated handoff**. The case goes to the water-quality analyst.
+2. Choose **Operator** at the top right. Under INTAKE-01, enter a name, tick **I reviewed this evidence** and select **Acknowledge intake case**. It records 09:17 UTC.
+3. Choose **Supervisor** at the top right, tick the approval box and select **Approve simulated handoff**. The case goes to the water-quality analyst.
 4. Under INTAKE-02, approve the handoff the same way. The sensor fault goes to the OT lead. The case stays on hold.
 
-## 3. Run the agents and the satellite model
+## 4. Run the agents and the satellite model
 
 1. Open **Technical settings**, then **Agentic actions**.
 2. Under **Review one case**, choose INTAKE-01 or INTAKE-02 and select **Run agents**.
 3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
-4. Under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
-5. Under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
-6. Under **Run history**, open a run to see its plan, steps, sources and AI tokens. **Open for a decision** brings back a run that still waits for a person, also after a restart.
+4. As the **Supervisor**, under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
+5. Still as the Supervisor, under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
+6. Under **Run history**, open a run to see its plan, steps, sources and AI tokens. If an AI step failed, it shows why, such as a used-up quota. **Open for a decision** brings back a run that still waits for a person, also after a restart.
 
-## 4. Turn on the AI
+## 5. Turn on the AI
 
 Paste your OpenRouter or Gemini key in the Hydro chat and select **Check and use**, or use **Technical settings**. The agents and the Hydro chat then use it. Without a key, the agents follow fixed rules and Hydro shows the matching scenario.
 
-## 5. Ask Hydro
+## 6. Ask Hydro
 
 Select the **Hydro** bubble at the bottom right. Ask "Why is INTAKE-02 on hold?" or "What is the turbidity policy?". Hydro answers only from the [water scenarios](SCENARIOS.md) and shows which one it used.
 
-## 6. Finish on the results
+## 7. Finish on the results
 
 Open **Indicators**, then **Pilot results**. These numbers are synthetic and are not results from a real utility.
 
-## 7. Connect another AI app
+## 8. Connect another AI app
 
 On your computer, an app such as Claude Desktop can read cases and run a review through [MCP](MCP_AGENTS.md). It can't approve anything. The decision still waits for you on the dashboard.
 
-## 8. Check the agents
+## 9. Check the agents
 
-1. Under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
+1. As an operator, analyst or supervisor, under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
 2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 20 cases without AI. Add `--live` to use your own key and an AI judge.
 
 ## How a case is decided

@@ -29,14 +29,13 @@ FOLLOW_UP = re.compile(r"^\W*(why|how so|how come|and|what about|tell me more|mo
 EMPTY = frozenset({"more", "detail", "go", "one", "come"})  # A follow-up with other words must match on its own.
 SUGGESTIONS = ["Why is INTAKE-02 on hold?", "What is the turbidity policy?", "Who can approve a referral?"]
 ROLE_QUESTIONS = {
-    "Operator": ["When is a reading too old?", "Why does INTAKE-01 need review?", "How fast must a case be acknowledged?",
+    "everyone": ["What does each role do?", "Why is INTAKE-02 on hold?", "What can a buyer evaluate?", "What does the audit record show?"],
+    "operator": ["When is a reading too old?", "Why does INTAKE-01 need review?", "How fast must a case be acknowledged?",
                  "How does alert escalation work?"],
-    "Supervisor": SUGGESTIONS,
-    "Water-quality analyst": ["What should an analyst compare?", "What is the raw water quality?", "Is the E. coli result ready?"],
-    "Auditor": ["What does the audit record show?", "Who makes the decision?", "What does each role do?"],
-    "Energy and control": ["Why does pump energy need review?", "What happens to a load shedding request?",
+    "supervisor": [*SUGGESTIONS, "What does the audit record show?"],
+    "analyst": ["What should an analyst compare?", "What is the raw water quality?", "Is the E. coli result ready?"],
+    "energy": ["Why does pump energy need review?", "What happens to a load shedding request?",
                            "What if SCADA and EMS alarms arrive together?", "How are repeated alerts handled?"],
-    "Buyer": ["What can a buyer evaluate?", "What are the water policies?", "What does each role do?"],
 }
 LABEL = "Demo scenario, not an approved utility procedure"
 TEXT = {

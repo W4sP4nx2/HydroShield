@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from hydroshield.roles import RoleId, TenantId
+
 from .contracts import (
     CONTRACTS, Action, CaseId, CheckedConcern, Code, Contract, DataClass, Decision, Digest, Effort, FactId, Mode, ReviewId, Text)
 
@@ -86,6 +88,13 @@ class TierUse(Contract):
         return self
 
 
+class StepFailure(Contract):
+    """Why an AI call failed: a fixed category and the provider's status number. Never its text, the key or the prompt."""
+
+    category: Literal["QUOTA", "RATE_LIMIT", "OVERLOADED", "INVALID_KEY", "TIMEOUT", "CONNECTION", "BAD_ANSWER", "TOKEN_LIMIT", "OTHER"]
+    provider_status: int | None = Field(default=None, ge=100, le=599)
+
+
 class RunStep(Contract):
     """One step of a run. Field names only: prompts, questions and keys are never recorded."""
 
@@ -99,6 +108,7 @@ class RunStep(Contract):
     provider: str | None = None
     tokens: int | None = None
     cached: bool = False
+    failure: StepFailure | None = None
 
 
 class CitedSource(Contract):
@@ -131,12 +141,14 @@ class RunRecord(Contract):
     memory: list[TierUse]
     evidence_sha256: Digest
     result_sha256: Digest
+    tenant: TenantId | None = None
 
 
 class HumanChoice(Contract):
     """What a person sends to a waiting run. There is no hold field, so it cannot clear one."""
 
     decision: Decision
+    role: RoleId
     reviewer: str = Field(min_length=1, max_length=40)
     at: Time
 

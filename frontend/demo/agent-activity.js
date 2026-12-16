@@ -35,10 +35,13 @@ window.HydroShieldAgentActivity = (() => {
     if (record) {
       const verb = record.decision === 'APPROVE' ? 'Approved' : 'Rejected';
       const next = record.handoff_to ? ` Handed to: ${record.handoff_to}.` : ' No handoff.';
-      return make('td', {}, `${verb} by ${record.reviewer}.${next} `,
+      return make('td', {}, `${verb} by ${record.reviewer}${record.reviewer_role ? ` (${record.reviewer_role})` : ''}.${next} `,
         make('code', {textContent: `Receipt ${record.record_sha256.slice(0, 12)}`}));
     }
-    const buttons = [['APPROVE', 'Approve'], ['REJECT', 'Reject']].map(([decision, text]) => {
+    const {can, who} = window.HydroShieldRoles;
+    const choices = [['APPROVE', 'Approve'], ['REJECT', 'Reject']].filter(([decision]) => can(decision.toLowerCase()));
+    if (!choices.length) return make('td', {className: 'muted', textContent: `Waiting for: ${who('approve')}`});
+    const buttons = choices.map(([decision, text]) => {
       const button = make('button', {type: 'button', className: 'button subtle', textContent: text, disabled: running});
       button.setAttribute('aria-label', `${text} the next step for ${review.case_id}`);
       button.addEventListener('click', () => { void decide(review, decision); });
@@ -187,6 +190,12 @@ window.HydroShieldAgentActivity = (() => {
     void intake();
   }
 
+  window.HydroShieldRoles.watch((role) => {
+    const decides = window.HydroShieldRoles.can('approve');
+    byId('activity-name').hidden = !decides;
+    byId('activity-role').textContent = decides ? '' : `Your role is ${role.name}. Only this role can decide: ${window.HydroShieldRoles.who('approve')}. Change your role at the top of the page.`;
+    render();
+  });
   byId('activity-run').addEventListener('click', () => { void runAll(); });
   return {load, record, decided};
 })();

@@ -15,6 +15,7 @@
   <script defer src="framework-receipt.js"></script>
   <script defer src="flood-review.js"></script>
   <script defer src="workload-fit.js"></script>
+  <script defer src="roles.js"></script>
   <script defer src="agent-contract.js"></script>
   <script defer src="agent-review.js"></script>
   <script defer src="agent-activity.js"></script>
@@ -32,6 +33,7 @@
       <span class="emblem" aria-hidden="true"></span><span>Hydro<span class="brand-accent">Shield</span></span>
     </a>
     <div class="masthead-actions">
+      <div id="role-switcher" class="role-switcher"></div>
       <button type="button" class="bell" id="bell" aria-haspopup="true" aria-expanded="false" aria-controls="bell-panel">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/></svg>
         <span class="bell-count" id="bell-count" aria-hidden="true" hidden></span><span class="sr-only" id="bell-label">Notifications</span>
@@ -442,6 +444,13 @@
           </dl>
           <p class="muted">To review the intake cases as an operator, <a class="external" href="/intake-rehearsal">open the intake rehearsal</a>.</p>
         </article>
+        <article class="panel stacked" aria-labelledby="role-matrix-title">
+          <div class="panel-heading"><div><h2 id="role-matrix-title">Roles and permissions</h2><p class="muted">The server checks this table on every action. You choose your own role in this demo, so it shows who does what. It is not security until HydroShield has user accounts.</p></div><span class="pill neutral">Tenant: <span id="role-tenant">not connected</span></span></div>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="role-matrix-title"><table class="activity-table role-table">
+            <thead><tr id="role-matrix-head"><th scope="col">Action</th></tr></thead>
+            <tbody id="role-matrix"></tbody></table></div>
+          <p class="muted">No role can release a hold. In the scenarios a hold ends only when the missing evidence arrives.</p>
+        </article>
         <div class="secondary-grid byok-after">
           <article class="panel">
             <div class="panel-heading"><h2>Execution policy</h2></div>
@@ -516,7 +525,8 @@
             <div><h2 id="activity-title" tabindex="-1">Cases and handoffs</h2><p class="muted">Agents suggest. A person decides. The list stays in this tab, and every handoff is simulated.</p></div>
             <button type="button" id="activity-run" class="button primary">Run all four cases</button>
           </div>
-          <label class="activity-name">Your name or alias <input id="activity-reviewer" maxlength="40" autocomplete="off" placeholder="Needed to approve or reject"></label>
+          <p id="activity-role" class="muted"></p>
+          <label class="activity-name" id="activity-name">Your name or alias <input id="activity-reviewer" maxlength="40" autocomplete="off" placeholder="Needed to approve or reject"></label>
           <p id="activity-status" role="status" aria-live="polite"></p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Cases and handoffs table"><table class="activity-table">
             <thead><tr><th scope="col">Case</th><th scope="col">Next step</th><th scope="col">Handoffs</th><th scope="col">Hold</th><th scope="col">Decision and receipt</th></tr></thead>
@@ -538,6 +548,7 @@
           <div id="records-panel"><h3>Records</h3>
           <p class="muted">Every decision, handoff, card and alert is added to one log. Each row stores the hash of the row before it, so a changed row shows up.</p>
           <p class="records-off muted">Downloads are turned off on the public site, because receipts hold typed names.</p>
+          <p id="records-role" class="muted"></p>
           <form id="records-form" class="records-form">
             <label>From <input type="date" name="from"></label><label>To <input type="date" name="to"></label>
             <label>Records <select name="name"><option value="receipts">Receipts</option><option value="handoffs">Handoffs</option></select></label>
@@ -553,7 +564,7 @@
             <tbody id="activity-contracts"></tbody></table></div>
           <h3>Intake rehearsal handoffs</h3>
           <ul id="activity-intake"></ul>
-          <p class="muted"><a class="external" href="/intake-rehearsal">Open the intake rehearsal</a> to acknowledge and refer a case as an operator or supervisor.</p>
+          <p class="muted"><a class="external" href="/intake-rehearsal">Open the intake rehearsal</a> to acknowledge a case as the operator and refer it as the supervisor.</p>
         </article>
         <div class="page-intro activity-contracts">
           <div><h2>Service contracts</h2><p class="muted">The interfaces and skills published by the two FastAPI services.</p></div>
@@ -704,7 +715,6 @@
       <span class="pill neutral" id="hydro-mode">Scenarios only</span>
       <button type="button" id="hydro-close" class="button subtle">Close</button>
     </div>
-    <label class="hydro-role">Questions for <select id="hydro-role"></select></label>
     <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
     <form id="hydro-key-form" class="hydro-form" autocomplete="off">
       <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter or Gemini key" aria-describedby="hydro-key-note" placeholder="OpenRouter or Gemini key">

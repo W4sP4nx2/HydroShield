@@ -56,7 +56,7 @@ The synthetic outfall shows an effluent flow of 118 L/s and an effluent pH of 7.
 
 ## Roles: what does each role do in the demo?
 
-The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst reviews the readings and the lab result. The auditor checks who decided and on which evidence. The buyer judges whether the demo fits the utility's own process. All five roles see the same synthetic cases.
+The demo has five roles. Everyone can look around and ask questions. The operator acknowledges a case that meets the intake rule. The supervisor approves or rejects a referral. The water-quality analyst compares the readings, the lab result and the satellite maps. Energy and control reviews the sensor feed, pump energy and control alarms. An auditor or a buyer can use the Everyone role. No role can release a hold. A person picks their own role in the demo, so it is not a security check.
 
 ## Analyst view: what should a water-quality analyst compare?
 
