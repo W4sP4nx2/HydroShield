@@ -1850,6 +1850,22 @@ summary:focus-visible {
   display: none;
 }
 
+.language {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #3a5068;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.language option {
+  background: var(--page);
+  color: var(--text);
+}
+
 .role-switcher {
   position: relative;
 }
@@ -1929,6 +1945,18 @@ summary:focus-visible {
 }
 
 @media (max-width: 700px) {
+  .language {
+    appearance: none;
+    flex: none;
+    width: 46px;
+    padding: 0 3px;
+    font-size: 0.65rem;
+  }
+
+  .environment i {
+    display: none;
+  }
+
   .role-button #role-name {
     position: absolute;
     width: 1px;

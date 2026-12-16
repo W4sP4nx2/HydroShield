@@ -281,8 +281,12 @@ def create_app(
         )
 
     @app.get("/intake-assets/{name}", include_in_schema=False)
-    def asset(name: Literal["styles.css", "roles.js", "intake-rehearsal.js"]) -> FileResponse:
+    def asset(name: Literal["styles.css", "language.js", "roles.js", "intake-rehearsal.js"]) -> FileResponse:
         return FileResponse(demo_root / name, headers={"Cache-Control": "no-cache"})
+
+    @app.get("/i18n/{name}.json", include_in_schema=False)
+    def catalog(name: Literal["en", "pt-BR"]) -> FileResponse:
+        return FileResponse(demo_root / "i18n" / f"{name}.json", headers={"Cache-Control": "no-cache"})
 
     def browser_run(request: Request) -> str:
         run = request.cookies.get(COOKIE, "")

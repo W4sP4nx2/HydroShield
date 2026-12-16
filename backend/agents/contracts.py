@@ -456,6 +456,7 @@ class HydroTurn(Contract):
 class HydroQuestion(Contract):
     message: str = Field(min_length=1, max_length=300)
     history: list[HydroTurn] = Field(default_factory=list, max_length=6)
+    language: Literal["en", "pt-BR"] = "en"
 
 
 class HydroDraft(Contract):

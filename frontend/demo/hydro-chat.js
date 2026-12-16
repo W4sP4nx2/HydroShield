@@ -62,11 +62,11 @@
     const send = byId('hydro-form').querySelector('button');
     send.disabled = true;
     byId('hydro-starters')?.remove();
-    bubble('user', message);
+    bubble('user', message).dataset.keep = ''; // Never translate what a person typed.
     const item = bubble('hydro', 'Searching the scenarios…');
     try {
       const reply = await window.HydroShieldAgentReview.call('hydro/chat', 'POST',
-        {message, history: turns.slice(-MAX_TURNS)});
+        {message, history: turns.slice(-MAX_TURNS), language: window.HydroShieldLang.current()});
       item.firstChild.textContent = reply.notice ? `${reply.notice}\n\n${reply.answer}` : reply.answer;
       showSources(item, reply.sources);
       item.append(Object.assign(document.createElement('small'), {textContent: madeBy(reply)}));

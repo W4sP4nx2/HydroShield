@@ -293,3 +293,9 @@ The optional Google ADK, Keras, upstream research archives and local image galle
 Keep three sibling folders. Only `HydroShield/` contains repository source. `HydroShield-data/` holds imagery, masks, weights, manifests and local score outputs. `HydroShield-PDF/` holds reports and classroom documents. The [paper builders](docs/research/README.md) write outside the repository. Keep local secrets, protected records, generated HTML, databases and snapshots out of version control.
 
 This source package carries no operational release or training authorization. See [review requirements](docs/QA_RELEASE_ROADMAP.md), [contribution guidance](CONTRIBUTING.md) and [project rules](AGENTS.md) before proposing a release.
+
+## Languages
+
+The demo has an EN / PT-BR switch beside the bell. The text lives in `frontend/demo/i18n/en.json` and `pt-BR.json`.
+The Portuguese text was drafted by machine and **needs review by a native speaker**. Research pages, scenarios, policies and
+sources stay in English, which is the source of truth. A language never changes a case, a hold or a decision.
