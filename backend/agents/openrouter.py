@@ -1,0 +1,97 @@
+"""Minimal OpenRouter client. The key is passed per call and never logged or stored here."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from time import perf_counter
+from typing import Any
+
+import httpx
+
+BASE_URL = "https://openrouter.ai/api/v1"
+KEY_FORMAT = re.compile(r"sk-or-[A-Za-z0-9_-]{16,200}")
+ADVICE = {
+    400: "The model or provider rejected the request.",
+    401: "OpenRouter rejected the API key.",
+    402: "The OpenRouter account has no credit left for this request.",
+    403: "The OpenRouter account settings block this request.",
+    404: "No provider for this model meets the privacy settings.",
+    429: "OpenRouter is rate limiting this key. Wait, then try again.",
+}
+
+
+class OpenRouterError(RuntimeError):
+    """A provider failure with text that is safe to show to the user."""
+
+
+class OpenRouter:
+    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+        self.model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4.1-mini")
+        self.provider = os.getenv("OPENROUTER_PROVIDER", "azure")
+        self._client = httpx.Client(base_url=BASE_URL, timeout=30, transport=transport, trust_env=False)
+
+    def _send(self, method: str, path: str, key: str, body: dict | None = None) -> dict[str, Any]:
+        try:
+            reply = self._client.request(
+                method, path, json=body, headers={"Authorization": f"Bearer {key}"}
+            )
+        except httpx.TimeoutException:
+            raise OpenRouterError("OpenRouter took longer than 30 seconds.") from None
+        except httpx.HTTPError:
+            raise OpenRouterError("Could not reach OpenRouter.") from None
+        if reply.status_code != 200:
+            raise OpenRouterError(
+                ADVICE.get(reply.status_code, f"OpenRouter returned HTTP {reply.status_code}.")
+            )
+        try:
+            payload = reply.json()
+        except ValueError:
+            payload = None
+        if not isinstance(payload, dict):
+            raise OpenRouterError("OpenRouter returned an unreadable response.")
+        return payload
+
+    def check_key(self, key: str) -> None:
+        """Validate the key without spending credit."""
+        self._send("GET", "/key", key)
+
+    def choose(self, key: str, *, system: str, packet: dict, schema: dict,
+               max_tokens: int = 300) -> tuple[dict, dict]:
+        """Return one schema-bound choice and its usage. No tools are offered."""
+        started = perf_counter()
+        payload = self._send("POST", "/chat/completions", key, {
+            "model": self.model,
+            "temperature": 0,
+            "max_tokens": max_tokens,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": json.dumps(packet)},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "hydroshield_choice", "strict": True, "schema": schema},
+            },
+            "provider": {
+                "only": [self.provider], "allow_fallbacks": False,
+                "require_parameters": True, "zdr": True, "data_collection": "deny",
+            },
+        })
+        try:
+            choice = payload["choices"][0]
+            if choice["finish_reason"] != "stop" or choice["message"].get("tool_calls"):
+                raise ValueError
+            answer = json.loads(choice["message"]["content"])
+            if not isinstance(answer, dict):
+                raise ValueError
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            raise OpenRouterError("The model returned an incomplete answer.") from None
+        usage = payload.get("usage")
+        usage = usage if isinstance(usage, dict) else {}
+        return answer, {
+            "model": str(payload.get("model") or self.model),
+            "tokens": usage.get("total_tokens"),
+            "cost_usd": usage.get("cost"),
+            "latency_ms": round((perf_counter() - started) * 1000),
+        }

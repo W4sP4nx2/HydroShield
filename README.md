@@ -51,6 +51,16 @@ uv pip install -r backend/requirements-edge.txt -r backend/requirements-agent-re
 uv run --no-sync python -m hydroshield.cli.prepare_demo
 ```
 
+To start the dashboard, model API and review agents together, run:
+
+```sh
+bash scripts/run_demo.sh
+```
+
+Add `--keep` to keep earlier acknowledgements. Add `--rebuild-model` to retrain the small water-sensor models from `HydroShield-data` first. Set `HYDROSHIELD_DATA_DIR` if that folder is not on the Desktop. The demo starts without it. Set `PORT` and `AGENT_PORT` to change ports.
+
+Paste your own OpenRouter key under [Technical settings](http://127.0.0.1:8765/#settings), then run the agents there. The key stays in memory and is never saved to a file. Run `bash scripts/test_openrouter.sh` to check a key against the live service. The flood model in this demo is a signed synthetic rehearsal release, not the trained model. [Deployment, agents and SegFormer-B0 with LoRA](docs/ML_DEPLOYMENT.md)
+
 Open `outputs/HydroShield-product-demo.html` for the saved examples. In **Indicators → Overview**, expand **Walk through the data and LangChain pipelines**. The [five steps](src/hydroshield/cli/pipeline_tour.html) cover the intake rule, source matching, model evaluation, procedure lookup and human review.
 
 For interactive acknowledgements and simulated handoffs, run the loopback server from the project root and open the [local dashboard](http://127.0.0.1:8765/). Keep it on loopback. For an offline walkthrough, leave live gauge refresh and remote advice off.

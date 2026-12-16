@@ -30,6 +30,13 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=9,<10"]
 geo = ["rasterio>=1.4,<2", "requests>=2.32,<3"]
+agents = ["flask>=3.1,<4", "gunicorn>=23,<27"]
+server = [
+  "fastapi>=0.121,<1",
+  "httpx>=0.28,<1",
+  "qdrant-client[fastembed]>=1.15,<2",
+  "uvicorn[standard]>=0.38,<1",
+]
 tensorflow = ["tensorflow[and-cuda]>=2.18,<3; sys_platform == 'linux'"]
 
 [project.scripts]

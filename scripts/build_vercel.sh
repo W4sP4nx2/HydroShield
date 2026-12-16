@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Assemble the public synthetic demo for Vercel. Copies only the files it needs. Deploys nothing.
+# Usage: bash scripts/build_vercel.sh [output folder]
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO"
+OUT="${1:-tmp/vercel-demo}"
+case "$OUT" in tmp/?*) ;; *) echo "ERROR: the output folder must be inside tmp/" >&2; exit 1 ;; esac
+case "$OUT" in *..*) echo "ERROR: invalid output folder" >&2; exit 1 ;; esac
+PAGE=frontend/demo/HydroShield-product-demo.html
+grep -q 'id="byok-panel"' "$PAGE" || { echo "ERROR: rebuild the dashboard page first: bash scripts/run_demo.sh" >&2; exit 1; }
+
+LINK=""
+[ ! -f "$OUT/.vercel/project.json" ] || LINK="$(cat "$OUT/.vercel/project.json")"
+rm -rf "$OUT"
+mkdir -p "$OUT/frontend/demo" "$OUT/outputs" "$OUT/configs"
+cp -R deploy/vercel/. "$OUT/"
+if [ -n "$LINK" ]; then mkdir -p "$OUT/.vercel"; printf '%s' "$LINK" > "$OUT/.vercel/project.json"; fi
+find backend src/hydroshield \( -name '*.py' -o -path 'backend/agents/static/*' -o -path backend/agents/hydro_index.json \) -type f -not -path '*/__pycache__/*' -print0 \
+  | while IFS= read -r -d '' file; do mkdir -p "$OUT/$(dirname "$file")"; cp "$file" "$OUT/$file"; done
+cp "$PAGE" frontend/demo/intake-rehearsal.html frontend/demo/intake-rehearsal.js frontend/demo/styles.css "$OUT/frontend/demo/"
+cp outputs/HydroShield-public-study-v5.json "$OUT/outputs/"
+cp configs/water_workflow_pilot.synthetic*.json configs/satellite_model.json "$OUT/configs/"
+
+if grep -rIlE --exclude-dir=.vercel 'sk-or-v1-[0-9a-f]{20,}|OPENROUTER_API_KEY=[^"'"'"' ]|VERCEL_TOKEN|/Users/[a-z]' "$OUT"; then
+  echo "ERROR: the files above contain a key or a personal path" >&2; exit 1
+fi
+du -sh "$OUT" | cut -f1 | sed "s|^|Built $OUT, |"
