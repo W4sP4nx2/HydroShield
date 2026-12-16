@@ -8,6 +8,9 @@
     "api/agents.py": {"maxDuration": 60, "includeFiles": "{backend,src,frontend,outputs,configs,satellite-model}/**", "excludeFiles": "{.env*,.vercel/**,.vercelignore,.gitignore}"}
   },
   "rewrites": [
+    {"source": "/edge/v1/vision/readiness", "destination": "https://hydroshield-production.up.railway.app/v1/vision/readiness"},
+    {"source": "/edge/v1/vision/metrics", "destination": "https://hydroshield-production.up.railway.app/v1/vision/metrics"},
+    {"source": "/edge/v1/vision/target-metrics", "destination": "https://hydroshield-production.up.railway.app/v1/vision/target-metrics"},
     {"source": "/agents/:path*", "destination": "/api/agents"},
     {"source": "/", "destination": "/api/index"},
     {"source": "/:path*", "destination": "/api/index"}

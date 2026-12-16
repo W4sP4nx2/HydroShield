@@ -78,6 +78,10 @@ class Site:
             good, detail = len(receipt["record_sha256"]) == 64, f"{detail}, receipt written"
         return good, detail
 
+    def camera_service(self) -> tuple[bool, str]:
+        status = self.call("review", {"case_id": "INTAKE-01"})["vision"]["status"]
+        return status != "UNREACHABLE", status
+
     def ask(self, message: str, scope: str, mode: str | None = None) -> tuple[bool, str]:
         result = self.call("hydro/chat", {"message": message})
         known = set(self.call("hydro/status", method="GET")["sources"])
@@ -91,6 +95,7 @@ class Site:
         self.check("Without a key, Hydro answers from sources", lambda: self.ask(QUESTION, "ANSWERED", "SOURCES_ONLY"))
         self.check("Hydro refuses a question outside the scenarios",
                    lambda: self.ask("How was the flood model trained?", "NOT_IN_SOURCES"))
+        self.check("Camera model service answers", self.camera_service)
         if self.check("Key check", lambda: self.use_key(key)):
             more = "REQUEST_MORE_EVIDENCE"
             self.check("Model and provider", self.model_route)

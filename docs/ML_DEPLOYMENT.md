@@ -168,11 +168,19 @@ A synthetic copy runs at [hydroshield-demo.vercel.app](https://hydroshield-demo.
 | | On your computer | On Vercel |
 | --- | --- | --- |
 | Where the key is kept | Agent service memory, up to one idle hour | The visitor's browser tab, sent with each request |
-| Camera flood model | Synthetic test release | Not included, shown as `UNREACHABLE` |
+| Camera flood model | Synthetic test release | Status read from the model service on Railway, also a synthetic test release |
 | Trained satellite model | Runs on SAT-01 and SAT-02 | Same. The file stays on the server and no address returns it |
 | Decisions | Saved in `tmp/` | Temporary, lost when Vercel restarts the service |
 
-`bash scripts/build_vercel.sh` collects the files into `tmp/vercel-demo`. It checks the satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy. Before deploying, delete any `.env.local` that Vercel's `link` command creates, because it holds an access token. The configuration also excludes it.
+`bash scripts/build_vercel.sh` collects the files into `tmp/vercel-demo`. It checks the satellite model and scenes against their SHA-256 values, and stops if it finds a key or a personal path. It does not deploy. 
+
+### Camera model service on Railway
+
+[hydroshield-production.up.railway.app/health](https://hydroshield-production.up.railway.app/health) runs the FastAPI model service from `backend/Dockerfile`. It has no agents, no Hydro chat and no OpenRouter key. The public demo reads three status paths from it: `/edge/v1/vision/readiness`, `metrics` and `target-metrics`. The vision agent reads the first one through `HYDROSHIELD_VISION_STATUS_URL`. If Railway does not answer within 5 seconds, the status is `UNREACHABLE` and the cases work as before.
+
+Without `HYDROSHIELD_API_TOKEN`, anyone can use Railway's read and evaluation routes. Routes that add evidence or approve reviews stay closed. Set the token in Railway to close the rest. The readiness path stays open.
+
+Before deploying to Vercel, delete any `.env.local` that Vercel's `link` command creates, because it holds an access token. The configuration also excludes it.
 
 ## 4. API integration
 

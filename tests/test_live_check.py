@@ -42,9 +42,9 @@ def test_live_check_covers_the_ai_path(tmp_path, monkeypatch, mode, capsys):
     site.run(KEY)
     results = {row["check"]: row["passed"] for row in site.rows}
     # The simulated provider does not cover the separate route test, and scenes need the local data folder.
-    skipped = {"Model and provider", "SAT-01 stays on hold", "SAT-02 stays on hold"}
+    skipped = {"Model and provider", "Camera model service answers", "SAT-01 stays on hold", "SAT-02 stays on hold"}
     assert [name for name, passed in results.items() if not passed and name not in skipped] == []
-    assert len(results) == 13 and KEY not in json.dumps(site.rows) + capsys.readouterr().out
+    assert len(results) == 14 and KEY not in json.dumps(site.rows) + capsys.readouterr().out
 
 
 def test_rejected_key_stops_the_paid_checks(tmp_path, monkeypatch):
@@ -55,4 +55,4 @@ def test_rejected_key_stops_the_paid_checks(tmp_path, monkeypatch):
         (reply := browser.open(request.url.path.removeprefix("/agents"), method=request.method, data=request.content,
                                content_type="application/json")).status_code, content=reply.data)))
     site.run(KEY)
-    assert [(row["check"], row["passed"]) for row in site.rows][2:] == [("Key check", False), ("Key removed", True)]
+    assert [(row["check"], row["passed"]) for row in site.rows][3:] == [("Key check", False), ("Key removed", True)]

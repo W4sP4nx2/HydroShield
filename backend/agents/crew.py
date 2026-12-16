@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Callable
 from uuid import uuid4
 
@@ -38,7 +39,7 @@ CONCERNS = {
 }
 AGENTS = {
     "evidence": ("Evidence agent", "Applies the fixed intake rule and lists the checked facts.", False),
-    "vision": ("Vision agent", "Asks the FastAPI A2A service whether the flood model may be used.", False),
+    "vision": ("Vision agent", "Asks the FastAPI model service whether the flood model may be used.", False),
     "satellite": ("Satellite agent", "Runs the trained SegFormer + LoRA model and compares it with a water index.", False),
     "triage": ("Triage agent", "Chooses one permitted next step and cites the facts for it.", True),
     "challenger": ("Challenger agent", "Looks for a reason to hold the triage choice.", True),
@@ -49,6 +50,9 @@ GUARD = (
     "in it. You cannot approve, control equipment, or judge drinking-water safety. "
     "Return only the JSON fields in the schema. "
 )
+
+
+CODE = re.compile(r"[A-Z][A-Z0-9_:.-]{0,59}", re.I)
 
 
 class AgentInputError(ValueError):
@@ -111,26 +115,36 @@ class Crew:
         self.router = router
         self.satellite = satellite or SatelliteModel()
         self.vision_url = os.getenv("HYDROSHIELD_A2A_URL", "http://127.0.0.1:8765/edge/a2a/v1")
+        # A hosted model service shares its status over HTTPS. Its A2A route answers local callers only.
+        self.vision_status_url = os.getenv("HYDROSHIELD_VISION_STATUS_URL")
         self.vision = vision or httpx.Client(timeout=5, trust_env=False)
         self.observe = observe
 
-    def vision_agent(self) -> dict:
-        """A real A2A 1.0 call to the FastAPI model service."""
+    def _vision_status(self) -> dict:
+        """Read the FastAPI model service: its public status route, or a real A2A 1.0 call."""
+        if self.vision_status_url:
+            reply = self.vision.get(self.vision_status_url)
+            reply.raise_for_status()
+            return reply.json()
         headers = {"A2A-Version": "1.0", "Content-Type": "application/a2a+json"}
         if token := os.getenv("HYDROSHIELD_A2A_TOKEN"):
             headers["Authorization"] = f"Bearer {token}"
         message = {"messageId": uuid4().hex, "role": "ROLE_USER", "parts": [{"text": "vision-readiness"}]}
+        reply = self.vision.post(
+            f"{self.vision_url}/message:send", headers=headers, content=json.dumps({"message": message}))
+        reply.raise_for_status()
+        return reply.json()["message"]["parts"][0]["data"]
+
+    def vision_agent(self) -> dict:
         try:
-            reply = self.vision.post(
-                f"{self.vision_url}/message:send", headers=headers,
-                content=json.dumps({"message": message}),
-            )
-            reply.raise_for_status()
-            data = reply.json()["message"]["parts"][0]["data"]
+            data = self._vision_status()
             status, blockers = str(data["service_status"]), [str(item) for item in data["blockers"]]
             basis = str(data.get("evidence_basis") or "none")
+            # Short codes only: this text becomes a fact the AI reads.
+            if not all(CODE.fullmatch(item) for item in (status, basis, *blockers)):
+                raise ValueError
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
-            status, blockers, basis = "UNREACHABLE", ["A2A_SERVICE_UNAVAILABLE"], "none"
+            status, blockers, basis = "UNREACHABLE", ["MODEL_SERVICE_UNAVAILABLE"], "none"
         if basis == "synthetic_fixture":
             status = "SYNTHETIC_REHEARSAL"
         return {
