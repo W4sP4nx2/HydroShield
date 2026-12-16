@@ -201,7 +201,9 @@ The search uses keyword (BM25) vectors, so it needs no embedding model. It can m
 
 The model loads once per process. A key is dropped when you remove it or after an hour without use.
 
-**Memory.** `scripts/measure_agent_memory.py` runs every case in one process. It fell from about 213 MB to about 148 MB, because ONNX Runtime now returns its working memory. Under the real server on a Mac there was no measurable change: about 230 MB before and after. Preloading the app in Gunicorn with `gc.freeze()` used about 30 MB more, because there is only one worker to share with, so it is not used.
+**Why Qdrant and not pgvector.** See [ADR-022](ADR-022-AGENT-RECORDS-AND-SEARCH-STORE.md).
+
+**Memory.** Python frees unused objects itself, so the code never calls `gc.collect()`, turns collection off or changes its limits. Memory stays bounded because every cache does. `scripts/measure_agent_memory.py` runs every case in one process. It fell from about 213 MB to about 148 MB, because ONNX Runtime now returns its working memory. Under the real server on a Mac there was no measurable change: about 230 MB before and after. Preloading the app in Gunicorn with `gc.freeze()` used about 30 MB more, because there is only one worker to share with, so it is not used.
 
 ### Calls from other sites (CORS)
 
@@ -302,5 +304,5 @@ Docker checks the health of both services every 30 seconds. **There is no automa
 - The browser flow, both containers and the A2A link were run on the Mac with synthetic cases.
 - `scripts/walkthrough_test.py` follows the [product walkthrough](WALKTHROUGH.md) on a private copy. `pytest -m walkthrough` runs the same steps. The repository has no CI service yet, so run the tests before each push.
 - The saved steps and record log were also tested on Postgres 18.
-- AI answers were simulated in the tests. On 16 December 2026 OpenRouter accepted a real key but had no credit, and Gemini accepted a real key but its model was overloaded (HTTP 503). No real AI answer has been recorded yet.
-- **Still to do:** test a real key under Technical settings on the dashboard, or with `bash scripts/test_openrouter.sh`.
+- AI answers were simulated in the tests. On 16 December 2026 OpenRouter accepted a real key but had no credit, and Gemini accepted a real key but its model was overloaded (HTTP 503). Later that day Gemini answered both agents for INTAKE-01, in about 3.3 seconds and 1,100 tokens each. That was before the LangGraph flow.
+- **Still to do:** test the LangGraph flow with a real key, under Technical settings on the dashboard, or with `bash scripts/test_openrouter.sh`.
