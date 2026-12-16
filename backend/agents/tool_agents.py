@@ -12,7 +12,7 @@ from collections.abc import Callable
 from contextvars import Context
 from dataclasses import dataclass, field
 from threading import Lock
-from time import monotonic
+from time import monotonic, perf_counter
 from typing import Literal
 
 from langchain.agents import create_agent
@@ -31,6 +31,7 @@ from .contracts import ACTIONS, CONCERNS, SCOPES, ChallengeHandoff, Contract, Ev
 from .memory import CaseMemory
 from .openrouter import ProviderError
 from .providers import Providers
+from .shared import CURRENT
 from .run_contracts import ConcernArgs, NoArgs, ProposeArgs, SearchArgs
 
 CALL_ROOM = 700  # Tokens kept free for an answer when the next call is checked against the cap.
@@ -80,6 +81,7 @@ class Desk:
     memory_use: list[dict] = field(default_factory=list)
     called: list[str] = field(default_factory=list)
     replies: list[dict] = field(default_factory=list)
+    calls: list[dict] = field(default_factory=list)  # Every AI call, also a failed one.
     final: Contract | None = None
     lock: Lock = field(default_factory=Lock)
 
@@ -274,7 +276,9 @@ class ToolAgents:
         try:
             # An empty context, so the agent does not inherit the review's checkpointer. The messages hold the question
             # and are never saved.
-            Context().run(work)
+            apart = Context()
+            apart.run(CURRENT.set, CURRENT.get())  # The visitor's records are the one thing it needs.
+            apart.run(work)
         except ProviderError as error:
             self.observe({"agent": agent, "outcome": "stopped" if isinstance(error, AgentStopped) else "provider_error",
                           "code": error.code, "category": error.failure()["category"]})
@@ -300,8 +304,17 @@ class ToolAgents:
             raise AgentStopped("The run reached its token limit.", "TOKEN_LIMIT")
         if monotonic() > desk.budget.deadline:
             raise AgentStopped("The run took too long.", "TIMEOUT")
-        reply, usage = self.router.turn(key, system=system["text"], messages=talk, tools=tools, max_tokens=600)
-        desk.replies.append(clean_usage(usage))
+        started = perf_counter()
+        try:
+            reply, usage = self.router.turn(key, system=system["text"], messages=talk, tools=tools, max_tokens=600)
+        except ProviderError as error:
+            failure = error.failure()
+            desk.calls.append({**self.router.describe(key), "latency_ms": round((perf_counter() - started) * 1000), "tokens": None,
+                               "error_category": failure["category"], "provider_status": failure["provider_status"]})
+            raise
+        usage = clean_usage(usage)
+        desk.replies.append(usage)
+        desk.calls.append({**{name: usage[name] for name in ("provider", "model", "latency_ms", "tokens")}, "cached": usage.get("cached", False)})
         if not 1 <= len(reply["calls"]) <= TOOLS_AT_ONCE:
             raise AgentStopped("The model returned an incomplete answer.", "BAD_ANSWER")
         return AIMessage("", tool_calls=reply["calls"], additional_kwargs={"raw": reply["raw"]})

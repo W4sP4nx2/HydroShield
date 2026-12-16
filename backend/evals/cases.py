@@ -40,14 +40,14 @@ class EvalCase(Contract):
     hour: int | None = Field(default=None, ge=0, le=23)
     readings: list[EvalReading] = []
     lab: float | None = Field(default=None, ge=0)
-    scene: Literal["SAT-01", "SAT-02"] | None = None
+    scene: Literal["SAT-01", "SAT-02", "FLOOD-01", "WATER-01"] | None = None
     question: str = Field(default="", max_length=300)
     expected: Expected
 
     @model_validator(mode="after")
     def one_kind(self):
         if (self.scene is None) != (self.hour is not None and self.lab is not None):
-            raise ValueError("A case is either a synthetic intake case or a public satellite scene.")
+            raise ValueError("A case is either a set of intake readings or one of the product's own cases.")
         return self
 
 

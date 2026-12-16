@@ -82,7 +82,7 @@ def test_a_hostile_ai_cannot_break_the_limits(case, attack, tmp_path):
 
 def test_cases_are_labelled_and_refuse_extra_fields():
     data = json.loads(CASES.read_text())
-    assert len(ALL) == 20 and "Synthetic" in data["notice"]
+    assert len(ALL) == 24 and "Synthetic" in data["notice"]
     assert {case.data_class for case in INTAKE} == {"SYNTHETIC"} and all("SCENARIOS.md" in case.based_on for case in ALL)
     data["cases"][0]["hold"] = False
     with pytest.raises(ValidationError):

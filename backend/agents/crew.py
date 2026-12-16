@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import httpx
 
+from backend import signal_cases
 from backend.intake_rehearsal import evaluated_cases
 
 from .cache import ToolCache
@@ -23,6 +24,8 @@ class AgentInputError(ValueError):
 
 
 def evidence_agent(case_id: str, cases: dict[str, dict] | None = None) -> dict:
+    if case_id in signal_cases.SIGNALS:
+        return checked(EvidenceHandoff, signal_cases.packet(case_id))
     case = (evaluated_cases() if cases is None else cases).get(case_id)
     if case is None:
         raise AgentInputError("Unknown case.")
@@ -74,7 +77,7 @@ class Crew:
         self.cases = cases
 
     def check_case(self, case_id: str) -> None:
-        if case_id.startswith("SAT-") or case_id in self.cases():
+        if case_id.startswith("SAT-") or case_id in signal_cases.SIGNALS or case_id in self.cases():
             return
         raise AgentInputError("Unknown case.")
 
@@ -83,7 +86,7 @@ class Crew:
 
     def sources_disagree(self, case_id: str) -> bool:
         """The sensor is above the limit while the laboratory is not, or the other way round."""
-        if case_id.startswith("SAT-"):
+        if case_id.startswith("SAT-") or case_id in signal_cases.SIGNALS:
             return False
         case = self.cases()[case_id]
         return (case["state"] == "QUALIFIED") != (case["laboratory_result"]["interpretation"] == "ABNORMAL")

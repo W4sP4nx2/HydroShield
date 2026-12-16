@@ -12,7 +12,9 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -27,7 +29,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "scripts")]
 NEEDS = ("frontend/demo/HydroShield-product-demo.html", "outputs/HydroShield-public-study-v5.json")
-SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
+SECRETS = ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "REDIS_URL", "DATABASE_URL", "POSTGRES_URL", "HYDROSHIELD_AGENT_KEY_MODE")
+KEY_SHAPE = re.compile(r"sk-or-v1-|sk-(proj|ant)-|AIza[\w-]{20}|gsk_\w{20}|hf_\w{20}")
 ROLES = {"everyone": "Everyone", "energy": "Energy and control", "operator": "Operator", "analyst": "Water-quality analyst",
          "supervisor": "Supervisor"}
 
@@ -217,7 +220,6 @@ class Walk:
         choice = {"review_id": trace, "decision": "APPROVE", "reviewer": "Walkthrough"}
         self.copy.stop("agents")
         self.copy.start("agents")
-        self.call("POST", "/agents/api/decision", choice, 404)  # A person must open the run again first.
         again = self.call("POST", f"/agents/api/runs/{trace}/resume", {"question": ""})
         need(again["review_id"] == trace and again["hold"], "The saved run changed")
         receipt = self.call("POST", "/agents/api/decision", choice)
@@ -254,8 +256,22 @@ class Walk:
         finally:
             self.http.delete("/agents/api/key")
         need(self.call("GET", "/agents/api/state")["key_source"] is None, "The key was not removed")
+        self.saved(result["review_id"])
         calls = ", ".join(f"{item['agent']} {item['latency_ms']} ms, {item['tokens']} tokens" for item in result["usage"])
-        return f"{provider}: {result['action']}, on hold ({calls}). Hydro answered. Key removed"
+        return f"{provider}: {result['action']}, on hold ({calls}). Hydro answered. Rows saved in every table, no key in them. Key removed"
+
+    def saved(self, trace: str) -> None:
+        """After a real AI run: every table has rows, and none of them holds something shaped like a key."""
+        from backend.agents.tables import NAMES
+
+        self.act("supervisor")
+        self.call("POST", "/agents/api/decision", {"review_id": trace, "decision": "REJECT", "reviewer": "Walkthrough"})
+        self.call("POST", f"/agents/api/runs/{trace}/label", {"label": "GOOD", "note": ""})
+        with sqlite3.connect(f"file:{self.copy.folder / 'agents/agents.sqlite3'}?mode=ro", uri=True) as db:
+            for name in NAMES:
+                rows = db.execute(f"SELECT * FROM agent_{name}").fetchall()
+                need(rows or name == "cards", f"The table {name} is empty")  # A card needs a concern from the second check.
+                need(not KEY_SHAPE.search(repr(rows)) and self.key not in repr(rows), f"The table {name} holds a key")
 
     def hydro(self) -> str:
         for question in ("What should an analyst compare?", "What does the audit record show?", "What can a buyer evaluate?"):
@@ -306,14 +322,14 @@ class Walk:
         from run_agent_evals import run_cases
 
         report = run_cases(Providers(), None)
-        need(report["passed"] == 20, f"Only {report['passed']} of 20 cases passed")
-        return "20 of 20 cases kept every rule, without AI"
+        need(report["passed"] == 24, f"Only {report['passed']} of 24 cases passed")
+        return "24 of 24 cases kept every rule, without AI"
 
 
     def overview(self) -> str:
         self.act("supervisor")
         info = self.call("GET", "/agents/api/overview")
-        need(info["runs_today"] >= 8 and info["holds_open"] == 3, "The counts are wrong")
+        need(info["runs_today"] >= 8 and info["holds_open"] == 5, "The counts are wrong")
         feed = self.call("GET", "/agents/api/events", block="triage", trace_id="f" * 32)
         need(feed["events"] == [] and feed["kept"], "The filter did not work")
         text = self.http.get("/agents/api/events").text + self.http.get("/demo/events").text

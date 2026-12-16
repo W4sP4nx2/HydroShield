@@ -9,13 +9,20 @@ Agent records go in SQL: SQLite by default, Postgres when `DATABASE_URL` is set.
 | Need | Store | Why |
 | --- | --- | --- |
 | Receipts, handoffs, cards, alerts, runs and labels | SQLite or Postgres | They need transactions, dates, exports and a check for changed rows. They are never searched by meaning |
-| Demo scenarios and policies | Qdrant in memory, 23 passages | Read-only, rebuilt from a file in the repository, and no server to run |
+| Demo scenarios and policies | Qdrant in memory, 26 passages | Read-only, rebuilt from a file in the repository, and no server to run |
+
+Inside SQL there are two layers, written in one change:
+
+- **The record log**, `agent_records`, is the evidence. It is append-only and hash-chained.
+- **Ten plain tables** hold the same facts in columns: runs, run steps, model calls, citations, handoffs, holds, decisions, receipts, cards and labels. Run history, the overview counts and the bell's concerns read them.
+
+Each table row names its tenant and time and points to its log row. The database refuses changes to both layers. `backend/agents/tables.py` holds the numbered schema versions. We use plain SQL instead of Alembic, because there is no object mapper to generate changes from, and it saves two packages.
 
 The two stores share no data, so nothing has to be kept in sync. No agent can edit a record.
 
 ## Why not pgvector now
 
-pgvector's main advantage is searching vectors next to relational rows in one transaction. HydroShield doesn't do that. The scenarios use keyword vectors, with no embedding model. At 23 passages, the speed differences reported for millions of vectors don't apply. We haven't measured either engine at that size.
+pgvector's main advantage is searching vectors next to relational rows in one transaction. HydroShield doesn't do that. The scenarios use keyword vectors, with no embedding model. At 26 passages, the speed differences reported for millions of vectors don't apply. We haven't measured either engine at that size.
 
 ## When to look again
 

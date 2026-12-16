@@ -96,7 +96,7 @@ def test_a_review_is_logged_by_step_without_private_text(make, caplog):  # noqa:
 def test_overview_counts_calls_failures_and_cache(make):  # noqa: F811
     client = make(provider())
     empty = client.get("/api/overview").json
-    assert (empty["runs_today"], empty["cards_waiting"] > 0, empty["holds_open"]) == (0, True, 3)
+    assert (empty["runs_today"], empty["cards_waiting"] > 0, empty["holds_open"]) == (0, True, 5)
     client.post("/api/key", json={"key": KEY})
     review(client)
     review(client)

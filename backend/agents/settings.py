@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
+    redis_url: SecretStr | None = None  # Only for a check from your own computer. The local demo keeps its records in SQLite.
     hydroshield_ai_provider: Literal["openrouter", "gemini", "groq"] | None = None
     hydroshield_allow_server_key: bool = False
     hydroshield_access_token: SecretStr | None = None

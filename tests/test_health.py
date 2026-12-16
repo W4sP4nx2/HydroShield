@@ -47,7 +47,7 @@ def test_agents_are_ready_without_the_optional_model_service(package):  # noqa: 
     assert reply.status_code == 200 and reply.json["status"] == "READY"
     assert set(parts) == {"agents", "contracts", "hydro_search", "flood_model", "record_store", "model_service"}
     assert not parts["model_service"]["ready"] and not parts["model_service"]["required"]
-    assert "23 scenario passages" in parts["hydro_search"]["detail"] and "Set-Cookie" not in reply.headers
+    assert "26 scenario passages" in parts["hydro_search"]["detail"] and "Set-Cookie" not in reply.headers
     assert by_name(agents(package, vision=200).get("/ready").json)["model_service"]["ready"]
 
 

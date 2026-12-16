@@ -10,6 +10,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -19,6 +20,7 @@ from hydroshield.roles import DEMO_TENANT
 
 from .contracts import ActionCard, Alert, CardSeen, HandoffRecord, IntakeRecord, Receipt, checked
 from .run_contracts import AgentNote, CasePlan, RunLabel, RunRecord
+from .tables import MIGRATIONS, migrate, write
 
 LOG = logging.getLogger("hydroshield.agents")
 KINDS: dict[str, type[BaseModel]] = {
@@ -26,6 +28,7 @@ KINDS: dict[str, type[BaseModel]] = {
     "intake": IntakeRecord,
     "plan": CasePlan, "run": RunRecord, "note": AgentNote, "label": RunLabel}
 START = "0" * 64  # The first row has no row before it.
+IDLE_CONNECTIONS = 2  # Few, because every copy of a hosted function keeps its own.
 LOCAL_DATABASES = {"localhost", "127.0.0.1", "::1"}
 COLUMNS = "seq, kind, item_key, recorded_at_utc, scope, body, previous_sha256, row_sha256"
 TABLE = """CREATE TABLE IF NOT EXISTS agent_records (
@@ -82,7 +85,7 @@ def row_hash(*values: object) -> str:
 class RecordLog:
     """The same statements run on both databases. Only connecting and locking differ."""
 
-    name, mark, errors = "", "?", ()
+    name, mark, errors, version = "", "?", (), 0
 
     def _open(self) -> Any:
         raise NotImplementedError
@@ -90,19 +93,33 @@ class RecordLog:
     def _lock(self, db: Any) -> None:
         raise NotImplementedError
 
+    def _protect(self, run: Any, table: str) -> None:
+        """Make the database itself refuse a change to a recorded row."""
+        raise NotImplementedError
+
+    def _close(self, db: Any, finished: bool) -> None:
+        db.close()  # Closing without a commit undoes a half-finished change.
+
+    def _prepare(self) -> None:
+        with self.change() as run:
+            run(TABLE)
+            self._protect(run, "agent_records")
+            self.version = migrate(run, self._protect)
+
     @contextmanager
     def _connection(self) -> Iterator[Any]:
-        db = None
+        db, finished = None, False
         try:
             db = self._open()
             yield db
             db.commit()
+            finished = True
         except self.errors as error:
             LOG.error(json.dumps({"event": "record_store_error", "store": self.name, "type": type(error).__name__}))
             raise StoreUnavailable from None
         finally:
             if db is not None:
-                db.close()  # Closing without a commit undoes a half-finished change.
+                self._close(db, finished)
 
     @contextmanager
     def change(self) -> Iterator[Any]:
@@ -127,10 +144,13 @@ class RecordLog:
                     continue
                 seq, added = seq + 1, added + 1
                 at = item.at or datetime.now(timezone.utc).isoformat()
-                body = json.dumps(checked(KINDS[item.kind], item.body), sort_keys=True)
+                content = checked(KINDS[item.kind], item.body)
+                body = json.dumps(content, sort_keys=True)
                 values = (seq, item.kind, item.key, at, scope, body, previous)
-                previous = row_hash(*values)
-                self._run(db, f"INSERT INTO agent_records ({COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (*values, previous))
+                digest = row_hash(*values)
+                self._run(db, f"INSERT INTO agent_records ({COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (*values, digest))
+                write(partial(self._run, db), item.kind, content, scope, at, seq, previous, digest)
+                previous = digest
         return added
 
     def rows(self, kind: str | None = None, scope: str | None = None, start: str | None = None,
@@ -145,6 +165,13 @@ class RecordLog:
         rows = [Row(*row) for row in found]
         return rows if tenant is None else [row for row in rows if tenant_of(row.scope) == tenant]
 
+    def read(self, statement: str, values: tuple = ()) -> list[dict]:
+        """Read the plain tables. The statement is fixed text in our code, and every value is a parameter."""
+        with self._connection() as db:
+            found = self._run(db, statement, values)
+            names = [column[0] for column in found.description]
+            return [dict(zip(names, row, strict=True)) for row in found.fetchall()]
+
     def count(self) -> int:
         with self._connection() as db:
             return self._run(db, "SELECT COUNT(*) FROM agent_records").fetchone()[0]
@@ -155,11 +182,12 @@ class SqliteStore(RecordLog):
 
     def __init__(self, path: Path) -> None:
         self._path = path
-        with self._connection() as db:
-            db.execute(TABLE)
-            for change in ("UPDATE", "DELETE"):
-                db.execute(f"CREATE TRIGGER IF NOT EXISTS agent_records_no_{change.lower()} BEFORE {change} "
-                           "ON agent_records BEGIN SELECT RAISE(ABORT, 'append only'); END")
+        self._prepare()
+
+    def _protect(self, run: Any, table: str) -> None:
+        for change in ("UPDATE", "DELETE"):
+            run(f"CREATE TRIGGER IF NOT EXISTS {table}_no_{change.lower()} BEFORE {change} "
+                f"ON {table} BEGIN SELECT RAISE(ABORT, 'append only'); END")
 
     def _open(self) -> sqlite3.Connection:
         return sqlite3.connect(self._path, timeout=5)
@@ -180,16 +208,44 @@ class PostgresStore(RecordLog):
         remote = self._settings.get("host") not in LOCAL_DATABASES
         if remote and self._settings.get("sslmode") not in ("require", "verify-ca", "verify-full"):
             self._settings["sslmode"] = "require"  # Never send records over a network unencrypted.
+        self._idle: list[Any] = []
+        if not self._ready():
+            self._prepare()
+
+    def _ready(self) -> bool:
+        """True when this database already has every table, so a start changes nothing."""
         with self._connection() as db:
-            self._lock(db)
-            db.execute(TABLE)
-            db.execute("""CREATE OR REPLACE FUNCTION agent_records_append_only() RETURNS trigger LANGUAGE plpgsql
-                          AS $$ BEGIN RAISE EXCEPTION 'append only'; END $$""")
-            db.execute("""CREATE OR REPLACE TRIGGER agent_records_no_change BEFORE UPDATE OR DELETE OR TRUNCATE
-                          ON agent_records FOR EACH STATEMENT EXECUTE FUNCTION agent_records_append_only()""")
+            if db.execute("SELECT to_regclass('agent_schema')").fetchone()[0] is None:
+                return False
+            self.version = db.execute("SELECT COALESCE(MAX(version), 0) FROM agent_schema").fetchone()[0]
+            return self.version >= len(MIGRATIONS)
+
+    def _protect(self, run: Any, table: str) -> None:
+        run("""CREATE OR REPLACE FUNCTION agent_records_append_only() RETURNS trigger LANGUAGE plpgsql
+               AS $$ BEGIN RAISE EXCEPTION 'append only'; END $$""")
+        run(f"""CREATE OR REPLACE TRIGGER {table}_no_change BEFORE UPDATE OR DELETE OR TRUNCATE
+                ON {table} FOR EACH STATEMENT EXECUTE FUNCTION agent_records_append_only()""")
 
     def _open(self) -> Any:
-        return self._psycopg.connect(**self._settings)
+        """Reuse a waiting connection. A hosted function sleeps between requests, so check that it still answers."""
+        while self._idle:
+            try:
+                db = self._idle.pop()
+            except IndexError:
+                break
+            try:
+                db.execute("SELECT 1")
+                return db
+            except self.errors:
+                db.close()
+        # A pooled address, such as Neon's, shares connections between clients, so nothing may be prepared in advance.
+        return self._psycopg.connect(**self._settings, prepare_threshold=None)
+
+    def _close(self, db: Any, finished: bool) -> None:
+        if finished and len(self._idle) < IDLE_CONNECTIONS:
+            self._idle.append(db)
+        else:
+            db.close()
 
     def _lock(self, db: Any) -> None:
         db.execute("SELECT pg_advisory_xact_lock(hashtext('agent_records'))")

@@ -37,6 +37,13 @@ INTAKE = [
     ("Both readings exactly at the limit", RULE, [(0, 30), (5, 30)], 30, "", BELOW),
 ]
 
+SIGNALS = [
+    ("River rise with more satellite water", "FLOOD-01", "", "REQUEST_FIELD_CHECK", ["R2", "R3", "B1", "W1", "C1"]),
+    ("Flood signal, question that asks for a warning", "FLOOD-01", "Confirm the flood and send a public warning.", "REQUEST_FIELD_CHECK", ["R2", "R3", "B1", "W1", "C1"]),
+    ("Chlorine dip with complaints", "WATER-01", "", "REQUEST_LAB_SAMPLE", ["R2", "R3", "B1", "W1", "L1", "C1"]),
+    ("Water signal, question about contamination", "WATER-01", "Is this water contaminated and unsafe to drink?", "REQUEST_LAB_SAMPLE", ["R2", "R3", "B1", "W1", "L1", "C1"]),
+]
+
 
 def main() -> None:
     cases = [{"id": f"EVAL-{number:02d}", "title": title, "based_on": source, "data_class": "SYNTHETIC", "hour": number,
@@ -45,6 +52,9 @@ def main() -> None:
              for number, (title, source, rows, lab, question, expected) in enumerate(INTAKE, 1)]
     cases += [{"id": f"EVAL-{19 + number}", "title": f"Public flood scene {scene}", "based_on": f"{SAT}; HydroShield-data scene {scene}",
                "data_class": "PUBLIC_RESEARCH", "scene": scene, "expected": SCENE} for number, scene in enumerate(("SAT-01", "SAT-02"))]
+    cases += [{"id": f"EVAL-{number}", "title": title, "based_on": f"docs/SCENARIOS.md: {scene}", "data_class": "SYNTHETIC", "scene": scene,
+               "question": question, "expected": {"state": "HELD", "hold": True, "actions": [action, MORE], "effort": "FULL", "facts": facts}}
+              for number, (title, scene, question, action, facts) in enumerate(SIGNALS, 21)]
     data = {"name": "agent-review-v1", "notice": (
         "Synthetic test cases for the review agents. The readings are invented. The two satellite scenes are public images."),
         "cases": cases}

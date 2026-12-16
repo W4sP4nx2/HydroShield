@@ -38,6 +38,18 @@ INTAKE-02 is on hold because its evidence is incomplete. The 10:00 UTC reading w
 
 The synthetic river gauge read 2.18 m at 02:10 UTC, 2.45 m at 02:15 UTC and 2.62 m at 02:20 UTC. The demo flood rule needs two readings in a row, five minutes apart, at or above 2.40 m. The last two readings meet it, so the case needs review by the field verification lead. The limit is an example, and local river conditions decide what a real event means.
 
+## FLOOD-01: why is the flood signal on hold?
+
+FLOOD-01 is a synthetic flood signal for the agents. The river gauge read 2.18 m at 02:10 UTC, 2.45 m at 02:15 UTC and 2.62 m at 02:20 UTC. Two readings in a row are past the demo river band of 2.40 m. The synthetic satellite water extent grew from 1.2 to 1.9 km2. Both sources point the same way, but no satellite method is approved and nobody has checked the river. The case stays on hold, and the supervisor can ask the field verification lead to check the river. The band is a placeholder that the site must replace.
+
+## WATER-01: why is the water contamination signal on hold?
+
+WATER-01 is a synthetic signal that could have several causes. It does not show that water is contaminated. Online free chlorine read 0.55 mg/L at 14:00 UTC, 0.31 mg/L at 14:05 UTC and 0.26 mg/L at 14:10 UTC. Two readings in a row are below the demo band of 0.40 mg/L. Customers in one zone reported 5 taste or odour complaints in two hours, when 1 is usual. No laboratory result exists, so the case stays on hold. The supervisor can ask the qualified laboratory for a confirmation sample. The band is a placeholder, and only the laboratory and the utility can say what the signal means.
+
+## Flood and water contamination: what does a signal mean?
+
+A signal is a reason for a person to look, never a finding. The demo rule for FLOOD-01 and WATER-01 needs two readings in a row past a placeholder band and a second source that points the same way. The agents can suggest a field check, a laboratory sample or more evidence. They can't confirm a flood or contamination, issue a warning or judge health or compliance.
+
 ## SAT-01 and SAT-02: why are satellite scenes on hold?
 
 Both are Sentinel-2 images of a flood in the USA on 22 May 2019. SAT-01 is one of the closest matches: the AI water map overlaps the expert label by 57.9% and the MNDWI water index by 73.4%. SAT-02 shows the most false water: the AI water map overlaps 38.7% and the index 87.9%. Every satellite scene stays on hold for a satellite analyst, because no satellite method is approved.

@@ -127,12 +127,12 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
 
     @app.get("/api/overview")
     def overview() -> Response:
-        today = [json.loads(row.body) for row in store.rows("run", start=datetime.now(UTC).date().isoformat(), tenant=tenant)]
+        today = store.read("SELECT effort, COUNT(*) AS runs FROM agent_runs WHERE tenant_id = ? AND created_at >= ? GROUP BY effort",
+                           (tenant, datetime.now(UTC).date().isoformat()))
         source, mode = key()
-        effort = Counter(run["effort"] for run in today)
         return jsonify(checked(SystemOverview, {
             "version": __version__, "commit": commit(), "tenant": tenant, "hosted": bool(os.getenv("VERCEL")), "uptime_seconds": uptime(),
-            "runs_today": len(today), "effort_today": dict(effort),
+            "runs_today": sum(row["runs"] for row in today), "effort_today": {row["effort"]: row["runs"] for row in today},
             "key": {"set": source != "none", "source": {"browser": "request", "server": "environment"}.get(source, source), "server_key": mode},
             "ai": [{"provider": name, "calls": ai.calls[name], "tokens": ai.tokens[name]} for name in ("OpenRouter", "Gemini", "Groq")],
             "failures": dict(ai.failures),

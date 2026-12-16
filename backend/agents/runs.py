@@ -19,6 +19,14 @@ from .run_contracts import LabelRequest, RunDetail, RunFeed
 from .store import Item, RecordLog
 
 SHOWN = 50
+LABELS = "SELECT trace_id, MAX(position) AS newest FROM agent_labels WHERE scope = ? GROUP BY trace_id"  # The latest label counts.
+FEED = f"""SELECT r.trace_id, r.case_id, r.finished_at, r.mode, r.effort, r.action, r.hold, r.tokens, d.decision, l.label, l.reason
+  FROM agent_runs r LEFT JOIN agent_decisions d ON d.trace_id = r.trace_id AND d.scope = r.scope
+  LEFT JOIN ({LABELS}) n ON n.trace_id = r.trace_id
+  LEFT JOIN agent_labels l ON l.trace_id = n.trace_id AND l.position = n.newest
+  WHERE r.scope = ? ORDER BY r.record_seq DESC LIMIT {SHOWN}"""
+MARKED = f"""SELECT l.case_id, l.label, l.reason FROM agent_labels l
+  JOIN ({LABELS}) n ON n.trace_id = l.trace_id AND n.newest = l.position ORDER BY l.position"""
 TRACE_ID = re.compile(r"[0-9a-f]{32}")
 
 
@@ -57,11 +65,10 @@ def register(app: Flask, store: RecordLog, scope: Callable[[], str], run_review:
 
     @app.get("/api/runs")
     def feed() -> Response:
-        marked, decided = labels(), {body["review_id"]: body["decision"] for body in bodies("receipt")}
-        shown = [{**{name: run[name] for name in ("trace_id", "case_id", "finished_at", "mode", "effort", "action", "hold", "tokens")},
-                  "decision": decided.get(run["trace_id"]), "label": marked.get(run["trace_id"], {}).get("label"),
-                  "reason": marked.get(run["trace_id"], {}).get("reason")} for run in bodies("run")[:-SHOWN - 1:-1]]
-        return jsonify(checked(RunFeed, {"runs": shown, "labelled": len(marked), "failures": failures(list(marked.values()))}))
+        mine = scope()
+        shown = [{**run, "hold": bool(run["hold"])} for run in store.read(FEED, (mine, mine))]  # SQLite has no true or false.
+        marked = store.read(MARKED, (mine,))
+        return jsonify(checked(RunFeed, {"runs": shown, "labelled": len(marked), "failures": failures(marked)}))
 
     @app.get("/api/runs/<trace_id>")
     def detail(trace_id: str) -> Response:

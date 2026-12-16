@@ -17,6 +17,7 @@ from backend.agents.cache import BoundedCache  # noqa: E402
 from backend.agents.contracts import ContractError, receipt_for  # noqa: E402
 from backend.agents.earth_engine import EarthEngine  # noqa: E402
 from backend.agents.store import Item, PostgresStore, SqliteStore, StoreUnavailable, verify  # noqa: E402
+from backend.agents.tables import NAMES  # noqa: E402
 from tests.test_agents import CAUTIOUS, KEY, acting, make, provider, review  # noqa: E402, F401
 
 AT = "2026-12-{:02d}T20:00:00+00:00"
@@ -39,7 +40,7 @@ def store(request, tmp_path):
     found = PostgresStore(url)
     yield found
     with found._connection() as db:
-        db.execute("DROP TABLE agent_records")
+        db.execute(f"DROP TABLE agent_records, agent_schema, {', '.join(f'agent_{name}' for name in NAMES)}")
 
 
 def tamper(store, statement):

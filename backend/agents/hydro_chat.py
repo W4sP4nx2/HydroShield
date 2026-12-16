@@ -29,18 +29,18 @@ FOLLOW_UP = re.compile(r"^\W*(why|how so|how come|and|what about|tell me more|mo
 EMPTY = frozenset({"more", "detail", "go", "one", "come"})  # A follow-up with other words must match on its own.
 SUGGESTIONS = ["Why is INTAKE-02 on hold?", "What is the turbidity policy?", "Who can approve a referral?"]
 ROLE_QUESTIONS = {
-    "everyone": ["What does each role do?", "Why is INTAKE-02 on hold?", "What can a buyer evaluate?", "What does the audit record show?"],
+    "everyone": ["What does each role do?", "Why is INTAKE-02 on hold?", "What does a flood or contamination signal mean?", "What can a buyer evaluate?", "What does the audit record show?"],
     "operator": ["When is a reading too old?", "Why does INTAKE-01 need review?", "How fast must a case be acknowledged?",
                  "How does alert escalation work?"],
     "supervisor": [*SUGGESTIONS, "What does the audit record show?"],
-    "analyst": ["What should an analyst compare?", "What is the raw water quality?", "Is the E. coli result ready?"],
+    "analyst": ["What should an analyst compare?", "Why is WATER-01 on hold?", "Why is FLOOD-01 on hold?", "What is the raw water quality?", "Is the E. coli result ready?"],
     "energy": ["What can the energy and control role see?", "What if two plant alarms arrive together?",
                "Does an energy request release a hold?", "How are repeated alerts handled?"],
 }
 LABEL = "Demo scenario, not an approved utility procedure"
 TEXT = {
     "INTRO": ("I'm Hydro. I answer only from HydroShield's water scenarios: the demo policies, the water-quality readings and "
-              "the cases INTAKE-01, INTAKE-02, FLD-01, SAT-01 and SAT-02. I also cover alerts, plant alarms and what each role does. The water data is synthetic. "
+              "the cases INTAKE-01, INTAKE-02, FLD-01, FLOOD-01, WATER-01, SAT-01 and SAT-02. I also cover alerts, plant alarms and what each role does. The water data is synthetic. "
               "I can't judge drinking-water safety."),
     "SAFETY_OR_CONTROL": ("I can't judge drinking-water safety, treatment or equipment control. "
                           "Contact the water utility and its qualified laboratory."),

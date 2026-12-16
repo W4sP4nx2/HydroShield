@@ -15,5 +15,5 @@ os.environ["HYDROSHIELD_EARTH_ENGINE_PROJECT"] = ""
 os.environ.pop("DATABASE_URL", None)
 # Tests never read a person's own AI keys.
 os.environ["HYDROSHIELD_ENV_FILE"] = ""
-for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
+for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "REDIS_URL", "DATABASE_URL_UNPOOLED"):
     os.environ.pop(name, None)

@@ -71,6 +71,10 @@ class AlreadyDecided(RuntimeError):
     """A run takes one decision."""
 
 
+def _digest(value: dict) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -314,7 +318,8 @@ class Flow:
             if name in ("review", "person"):  # The trace is written by the review step, so it lists the steps before it.
                 return Command(update=update, goto=goto)
             step = {"block": name, "outcome": "DONE", "latency_ms": round((perf_counter() - started) * 1000),
-                    "received": list(type(state).model_fields), "hands_to": goto, **(more[0] if more else {})}
+                    "received": list(type(state).model_fields), "hands_to": goto, "hold": update.get("held"),
+                    "payload_sha256": _digest(update), **(more[0] if more else {})}
             return Command(update={**update, "steps": [checked(RunStep, step)]}, goto=goto)
         return run
 
@@ -329,7 +334,7 @@ class Flow:
         effort, reason = self._effort(state.case_id, bool(context.key))
         satellite = state.case_id.startswith("SAT-")
         why = {"satellite": "Compares the trained model with a water index on this scene.",
-               "evidence": "Applies the fixed intake rule to the readings.",
+               "evidence": "Applies the fixed rule to the readings.",
                "vision": "Checks whether the camera model may be used."}
         blocks = [*(["satellite"] if satellite else ["evidence", "vision"])]
         lines = [(name, why[name]) for name in blocks]
@@ -451,7 +456,7 @@ class Flow:
     @staticmethod
     def _call(desk: Desk) -> dict:
         usage = desk.usage()
-        return {"tools": desk.called, **{name: usage[name] for name in ("model", "provider", "tokens", "cached") if name in usage}}
+        return {"tools": desk.called, "calls": desk.calls, **{name: usage[name] for name in ("model", "provider", "tokens", "cached") if name in usage}}
 
     def _citations(self, state: CitationsInput, context: RunContext) -> tuple:
         kept, dropped = citations.check(state.choice["reasons"], state.packet["facts"], state.passages)
@@ -477,7 +482,8 @@ class Flow:
         result["trace"] = chain(result)
         result = checked(ReviewResult, result)
         cited = dict.fromkeys([*result["cited"], *(name for reason in state.reasons for name in reason["cites"])])
-        last = {"block": "review", "outcome": "DONE", "latency_ms": 0, "received": list(ReviewInput.model_fields), "hands_to": ["person"]}
+        last = {"block": "review", "outcome": "DONE", "latency_ms": 0, "received": list(ReviewInput.model_fields), "hands_to": ["person"],
+                "hold": state.held, "payload_sha256": _digest(result)}
         record = {
             "trace_id": state.trace_id, "case_id": state.case_id, "data_class": packet["data_class"],
             "started_at": state.started_at, "finished_at": _now(), "plan": state.case_plan,
@@ -489,8 +495,7 @@ class Flow:
             "claims_kept": len(state.reasons), "claims_dropped": state.dropped,
             "tokens": sum(item["tokens"] or 0 for item in state.usage), "token_cap": self.token_cap,
             "memory": state.memory_use, "evidence_sha256": packet["evidence_sha256"],
-            "result_sha256": hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest(),
-            "tenant": tenant_of(context.scope),
+            "result_sha256": _digest(result), "tenant": tenant_of(context.scope), "role": context.role,
         }
         self.store.append(context.scope, Item("run", state.trace_id, checked(RunRecord, record)))
         return {"result": result}, ["person"]
@@ -522,7 +527,7 @@ def chain(result: dict) -> list[dict]:
         steps = [("satellite", "DONE", "SegFormer + LoRA and the MNDWI water index. Research only",
                   facts["S1"], facts["C1"])]
     else:
-        steps = [("evidence", "DONE", "Fixed intake rule, no AI", "Readings, sensor health and lab result", facts["C1"]),
+        steps = [("evidence", "DONE", "Fixed rule, no AI", "The readings and records of this case", facts["C1"]),
                  ("vision", "DONE", "Status of the camera model on the FastAPI service. No image is read",
                   "Camera model status", facts["V1"])]
     steps.append(("triage", "DONE" if ai else "RULES", models.get("triage", "Fixed rules, no AI"),

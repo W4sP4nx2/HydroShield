@@ -9,7 +9,7 @@ import hashlib
 import json
 from collections.abc import Callable
 
-from flask import Flask, Response, g, jsonify
+from flask import Flask, Response, jsonify
 
 from hydroshield.roles import RoleId
 
@@ -25,13 +25,18 @@ TITLES = {"HOLD_REVIEW": "{0} is on hold. What should happen next?",
           "CASE_ACKNOWLEDGED": "{0} was acknowledged. Approve the referral?",
           "CHALLENGER_CONCERN": "The second check raised a concern on {0}. Review it?",
           "ALERT": "A new model version was pushed. Review it?"}
+# The open concern of each case's newest run. A decision or a newer run closes it.
+CONCERNS = """SELECT a.body FROM agent_cards c JOIN agent_records a ON a.seq = c.record_seq
+  WHERE c.scope = ? AND c.kind = 'CHALLENGER_CONCERN' AND NOT EXISTS (SELECT 1 FROM agent_decisions d WHERE d.trace_id = c.trace_id)
+  AND c.trace_id = (SELECT r.trace_id FROM agent_runs r WHERE r.scope = c.scope AND r.case_id = c.case_id ORDER BY r.record_seq DESC LIMIT 1)
+  ORDER BY c.record_seq"""
 KINDS = {"CASE_HELD": "HOLD_REVIEW", "CASE_WAITING": "HANDOFF_WAITING", "CASE_ACKNOWLEDGED": "HANDOFF_WAITING"}
 
 
 def _for_roles(kind: str, case_id: str | None) -> list[str]:
     """Who a card is for, from docs/SCENARIOS.md. The supervisor decides, and the other role does the work before it."""
     worker = {"HANDOFF_WAITING": RoleId.OPERATOR, "CHALLENGER_CONCERN": RoleId.ANALYST,
-              "HOLD_REVIEW": RoleId.ANALYST if (case_id or "").startswith("SAT-") else RoleId.ENERGY}.get(kind)
+              "HOLD_REVIEW": RoleId.ENERGY if (case_id or "").startswith("INTAKE-") else RoleId.ANALYST}.get(kind)
     return [*([worker] if worker else []), RoleId.SUPERVISOR]
 
 
@@ -60,8 +65,7 @@ def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLo
     def waiting() -> list[dict]:
         found = alerts.waiting(scenes.status(), scenes.config["hugging_face"], scope())
         shown = [_from_alert(item, tenant) for item in found if item["needs_person"]]
-        session = g.get("session") or {"cards": {}, "decided": set()}
-        shown += [card for review_id, card in session["cards"].items() if review_id not in session["decided"]]
+        shown += [json.loads(row["body"]) for row in store.read(CONCERNS, (scope(),))]
         role = current_role()
         marks = [json.loads(row.body) for row in store.rows("acknowledgement", scope())]
         seen = {mark["card_id"] for mark in marks if mark.get("role") in (None, role)}  # Older marks have no role.

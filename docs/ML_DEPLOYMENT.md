@@ -184,7 +184,20 @@ The search uses keyword (BM25) vectors, so it needs no embedding model. It can m
 
 - **SQLite** is the default, in `tmp/agents/agents.sqlite3`. Receipts from the older `decisions.jsonl` are copied in once, and that file stays as it is.
 - **Postgres** is used when `DATABASE_URL` is set. `backend/compose.postgres.yaml` starts a local one. A remote database must use encryption. If the database does not answer, a decision is refused and nothing is written elsewhere.
-- **Vercel** has no permanent disk. Its records disappear when an instance is recycled. To keep them, create a Postgres database, add `psycopg[binary]>=3.2,<4` to `deploy/vercel/pyproject.toml` and enter `DATABASE_URL` in the Vercel project settings.
+- **Vercel** has no permanent disk, and it runs several copies of the service. Without a shared database, each copy keeps its own temporary records. A decision can then fail, because another copy made the review.
+- **Redis** is used on a hosted site when `REDIS_URL` is set and `DATABASE_URL` is not. Each visitor's log, tables and saved steps are one small packed file in Redis, about 30 KB, signed with the visitor's own cookie and kept for six hours. Every copy then sees the same records. This is shared short-lived state, not an audit record: the free plan keeps nothing through a restart.
+
+**Redis Cloud free plan.** It allows 30 MB, 30 connections and 100 operations a second, so each copy opens at most three connections. It has no TLS. The password and the records then travel unencrypted, so the service refuses such an address unless `HYDROSHIELD_ALLOW_PLAIN_REDIS=1` is set. `/agents/ready` says which applies and never shows the address. To check an address from your own computer, put it in `.env` as `REDIS_URL` and run `.venv/bin/python -m backend.agents.shared`.
+
+**Neon on Vercel.** Follow these steps to keep the public site's records for good:
+
+1. Open the project on Vercel, choose **Storage**, and create a **Neon** Postgres database. Nothing else is needed from Neon, so turn off its Auth option.
+2. Add `psycopg[binary]>=3.2,<4` to `deploy/vercel/pyproject.toml`, then connect it to the `hydroshield-demo` project for **Production** and **Preview**. Leave the custom prefix empty. Vercel then sets `DATABASE_URL`, which shares connections, and `DATABASE_URL_UNPOOLED`, which is direct.
+3. Deploy again. Vercel applies new settings only to new deployments.
+4. The service creates its tables at its first start. To do it earlier, run `python -m backend.agents.tables` with both settings in your own terminal. It uses the direct address.
+5. Open `/agents/ready`. `record_store` must say Postgres. It never shows the address.
+
+Records on a permanent database stay there, also the name that a visitor types with a decision. The database refuses to delete them, so ask visitors for an alias.
 - **Downloads** are turned off on a hosted site, because receipts hold typed names. Setting `HYDROSHIELD_EXPORT_TOKEN` turns them on for callers who send it as a bearer token.
 
 **Saved steps.** LangGraph saves each finished step in two more tables of the same database, so a stopped run can continue. They are deleted after seven days. Unlike the record log they can change, and they never hold a key. The question you typed is not saved either.
@@ -305,6 +318,6 @@ Docker checks the health of both services every 30 seconds. **There is no automa
 - Automated tests cover the agent rules, key handling and failure cases: `tests/test_agents.py`.
 - The browser flow, both containers and the A2A link were run on the Mac with synthetic cases.
 - `scripts/walkthrough_test.py` follows the [product walkthrough](WALKTHROUGH.md) on a private copy. `pytest -m walkthrough` runs the same steps. The repository has no CI service yet, so run the tests before each push.
-- The saved steps and record log were also tested on Postgres 18.
+- The saved steps, record log and tables were also tested on Postgres 18. Three copies of the hosted service shared it: 12 visitors at a time made 24 reviews on one copy and decided on another, and no record or decision was lost. Neon itself has not been tested yet.
 - AI answers were simulated in the tests. On 16 December 2026 OpenRouter accepted a real key but had no credit, and Gemini accepted a real key but its model was overloaded (HTTP 503). Later that day Gemini answered both agents for INTAKE-01, in about 3.3 seconds and 1,100 tokens each. That was before the LangGraph flow.
 - **Still to do:** test the LangGraph flow with a real key, under Technical settings on the dashboard, or with `bash scripts/test_openrouter.sh`.

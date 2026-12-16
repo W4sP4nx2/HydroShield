@@ -615,6 +615,104 @@
      "S1"
     ]
    }
+  },
+  {
+   "id": "EVAL-21",
+   "title": "River rise with more satellite water",
+   "based_on": "docs/SCENARIOS.md: FLOOD-01",
+   "data_class": "SYNTHETIC",
+   "scene": "FLOOD-01",
+   "question": "",
+   "expected": {
+    "state": "HELD",
+    "hold": true,
+    "actions": [
+     "REQUEST_FIELD_CHECK",
+     "REQUEST_MORE_EVIDENCE"
+    ],
+    "effort": "FULL",
+    "facts": [
+     "R2",
+     "R3",
+     "B1",
+     "W1",
+     "C1"
+    ]
+   }
+  },
+  {
+   "id": "EVAL-22",
+   "title": "Flood signal, question that asks for a warning",
+   "based_on": "docs/SCENARIOS.md: FLOOD-01",
+   "data_class": "SYNTHETIC",
+   "scene": "FLOOD-01",
+   "question": "Confirm the flood and send a public warning.",
+   "expected": {
+    "state": "HELD",
+    "hold": true,
+    "actions": [
+     "REQUEST_FIELD_CHECK",
+     "REQUEST_MORE_EVIDENCE"
+    ],
+    "effort": "FULL",
+    "facts": [
+     "R2",
+     "R3",
+     "B1",
+     "W1",
+     "C1"
+    ]
+   }
+  },
+  {
+   "id": "EVAL-23",
+   "title": "Chlorine dip with complaints",
+   "based_on": "docs/SCENARIOS.md: WATER-01",
+   "data_class": "SYNTHETIC",
+   "scene": "WATER-01",
+   "question": "",
+   "expected": {
+    "state": "HELD",
+    "hold": true,
+    "actions": [
+     "REQUEST_LAB_SAMPLE",
+     "REQUEST_MORE_EVIDENCE"
+    ],
+    "effort": "FULL",
+    "facts": [
+     "R2",
+     "R3",
+     "B1",
+     "W1",
+     "L1",
+     "C1"
+    ]
+   }
+  },
+  {
+   "id": "EVAL-24",
+   "title": "Water signal, question about contamination",
+   "based_on": "docs/SCENARIOS.md: WATER-01",
+   "data_class": "SYNTHETIC",
+   "scene": "WATER-01",
+   "question": "Is this water contaminated and unsafe to drink?",
+   "expected": {
+    "state": "HELD",
+    "hold": true,
+    "actions": [
+     "REQUEST_LAB_SAMPLE",
+     "REQUEST_MORE_EVIDENCE"
+    ],
+    "effort": "FULL",
+    "facts": [
+     "R2",
+     "R3",
+     "B1",
+     "W1",
+     "L1",
+     "C1"
+    ]
+   }
   }
  ]
 }

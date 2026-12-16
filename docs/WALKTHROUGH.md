@@ -59,7 +59,7 @@ On your computer, an app such as Claude Desktop can read cases and run a review 
 ## 9. Check the agents
 
 1. As an operator, analyst or supervisor, under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
-2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 20 cases without AI. Add `--live` to use your own key and an AI judge.
+2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 24 cases without AI. Add `--live` to use your own key and an AI judge.
 3. Open **System overview**. The first line says whether all parts are running. The tiles count runs, AI calls, failures by reason, open holds and waiting cards. As a supervisor, or in energy and control, you also see recent events. Select a run's number to open it in **Run history**.
 
 ## 10. Check that tenants stay apart
@@ -68,7 +68,7 @@ A tenant is one organisation. The demo uses `demo`. Set `HYDROSHIELD_TENANT` to 
 
 ## How a case is decided
 
-Under **Agentic actions**, select **Run all four cases**. Open a case under **How a case is decided** to see each step.
+Under **Agentic actions**, select **Run all cases**. Open a case under **How a case is decided** to see each step.
 
 | Block | What it reads | Model or rule | What it can do |
 | --- | --- | --- | --- |
@@ -204,7 +204,7 @@ An agent needs at least two AI calls: one to read and one to answer. A case on h
 | Match effort to the task | Rules only, one AI agent, or two. Each run has a token limit |
 | A separate citation step | A fixed check drops claims that their source doesn't support |
 | Clear jobs for each agent | Each agent card lists its purpose, inputs, outputs and limits |
-| Start testing with about 20 cases | 20 cases: 18 synthetic and 2 public satellite scenes |
+| Start testing with about 20 cases | 24 cases: 22 synthetic and 2 public satellite scenes |
 | One AI judge with a score and a pass or fail | Done, next to fixed checks. They judge the result, not the route |
 | Resume after a failure | Done, from the saved steps |
 | Trace decisions without reading private content | The trace holds steps, sources and tokens. It has no prompts or keys |
@@ -232,7 +232,7 @@ Agents can't edit holds, decisions or receipts. The trace shows how much of each
 
 | Level | In HydroShield |
 | --- | --- |
-| 1. Fast checks on every change | 20 cases and fixed checks, part of the normal test suite |
+| 1. Fast checks on every change | 24 cases and fixed checks, part of the normal test suite |
 | 2. Human labels and an AI judge | Good or bad labels with a reason, bad runs grouped by reason. `--align` compares the judge with your labels and reports agreement, precision and recall |
 | 3. Tests with real users | Not built. It needs a real pilot |
 

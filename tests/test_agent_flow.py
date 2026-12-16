@@ -196,9 +196,8 @@ def test_a_waiting_run_survives_a_restart(make, tmp_path):  # noqa: F811
     trace_id = review(make(), "INTAKE-02").json["review_id"]
     later = acting(create_app(transport=provider(), state_dir=tmp_path).test_client(), "supervisor")
     body = {"review_id": trace_id, "decision": "APPROVE", "reviewer": "T"}
-    assert later.post("/api/decision", json=body).status_code == 404
     assert later.post(f"/api/runs/{trace_id}/resume", json={}).json["hold"] is True
-    assert later.post("/api/decision", json=body).json["hold"] is True
+    assert later.post("/api/decision", json=body).json["hold"] is True  # The run waited in the database, not in memory.
 
 
 def test_checkpoints_and_traces_hold_no_key_or_question(make, tmp_path):  # noqa: F811

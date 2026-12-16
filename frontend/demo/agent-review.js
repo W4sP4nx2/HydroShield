@@ -134,6 +134,8 @@ window.HydroShieldAgentReview = (() => {
       const data = await call('state');
       showKey(data.key_source);
       cameraHost = `Camera model (${data.camera_model_host})`;
+      byId('records-note').textContent = data.records_note;
+      byId('records-note').hidden = !data.records_note;
       byId('records-panel').classList.toggle('exports-off', !data.exports);
       if (data.key_mode === 'header') {
         byId('byok-hint').textContent = 'Your key stays in this tab. It passes through this site’s server to the AI provider with each request and is never saved. Reloading the page forgets it. Use a key with a low credit limit.';

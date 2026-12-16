@@ -18,12 +18,16 @@ ACTIONS = {
     "REFER_WATER_QUALITY": "Acknowledge the case, then refer it to the water-quality analyst.",
     "CHECK_SENSOR_FEED": "Keep the case on hold and refer the feed fault to the OT lead.",
     "SEND_TO_SATELLITE_ANALYST": "Keep the scene on hold and send both water maps to a satellite analyst.",
+    "REQUEST_FIELD_CHECK": "Keep the case on hold and ask the field verification lead to check the river.",
+    "REQUEST_LAB_SAMPLE": "Keep the case on hold and ask the laboratory for a confirmation sample.",
     "REQUEST_MORE_EVIDENCE": "Ask for more evidence before anyone acts on this case.",
 }
 HANDOFFS = {
     "REFER_WATER_QUALITY": "Water-quality analyst",
     "CHECK_SENSOR_FEED": "OT lead",
     "SEND_TO_SATELLITE_ANALYST": "Satellite analyst",
+    "REQUEST_FIELD_CHECK": "Field verification lead",
+    "REQUEST_LAB_SAMPLE": "Qualified laboratory",
     "REQUEST_MORE_EVIDENCE": "Duty operator",
 }
 SCOPES = {
@@ -42,14 +46,14 @@ CONCERNS = {
     "ACTION_NOT_SUPPORTED": "The cited facts do not support the suggested action.",
 }
 AGENTS = {
-    "evidence": ("Evidence agent", "Applies the fixed intake rule and lists the checked facts.", False),
+    "evidence": ("Evidence agent", "Applies the fixed rule for the case and lists the checked facts.", False),
     "vision": ("Vision agent", "Asks the FastAPI model service whether the camera model may be used.", False),
     "satellite": ("Satellite agent", "Runs the trained SegFormer + LoRA model and compares it with a water index.", False),
     "triage": ("Triage agent", "Chooses one permitted next step and cites the facts for it.", True),
     "challenger": ("Challenger agent", "Looks for a reason to hold the triage choice.", True),
     "review": ("Review coordinator", "Plans the review, runs the other agents and waits for a person.", False),
 }
-HOLD_ACTIONS = {"CHECK_SENSOR_FEED", "SEND_TO_SATELLITE_ANALYST"}  # These steps always keep the hold.
+HOLD_ACTIONS = {"CHECK_SENSOR_FEED", "SEND_TO_SATELLITE_ANALYST", "REQUEST_FIELD_CHECK", "REQUEST_LAB_SAMPLE"}  # These steps always keep the hold.
 
 
 # What the triage agent may ask for next.

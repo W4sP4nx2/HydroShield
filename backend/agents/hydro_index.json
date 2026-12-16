@@ -1,6 +1,6 @@
 {
  "label": "HydroShield water scenarios",
- "revision": "be506adbcbc5f608",
+ "revision": "9506ad8341885761",
  "passages": [
   {
    "source": "docs/SCENARIOS.md",
@@ -61,6 +61,24 @@
    "heading": "HydroShield water scenarios > FLD-01: why does the river level need review?",
    "text": "The synthetic river gauge read 2.18 m at 02:10 UTC, 2.45 m at 02:15 UTC and 2.62 m at 02:20 UTC. The demo flood rule needs two readings in a row, five minutes apart, at or above 2.40 m. The last two readings meet it, so the case needs review by the field verification lead. The limit is an example, and local river conditions decide what a real event means.",
    "sha256": "947996f5ab62520af044f432735c0d58c0463ffc83a4b99a65c9f8fea506aefe"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > FLOOD-01: why is the flood signal on hold?",
+   "text": "FLOOD-01 is a synthetic flood signal for the agents. The river gauge read 2.18 m at 02:10 UTC, 2.45 m at 02:15 UTC and 2.62 m at 02:20 UTC. Two readings in a row are past the demo river band of 2.40 m. The synthetic satellite water extent grew from 1.2 to 1.9 km2. Both sources point the same way, but no satellite method is approved and nobody has checked the river. The case stays on hold, and the supervisor can ask the field verification lead to check the river. The band is a placeholder that the site must replace.",
+   "sha256": "f55dd3c6f78e1d1b8b3a2231397c8bcf2a6fd0121f7dd441c73cf974ae6b410c"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > WATER-01: why is the water contamination signal on hold?",
+   "text": "WATER-01 is a synthetic signal that could have several causes. It does not show that water is contaminated. Online free chlorine read 0.55 mg/L at 14:00 UTC, 0.31 mg/L at 14:05 UTC and 0.26 mg/L at 14:10 UTC. Two readings in a row are below the demo band of 0.40 mg/L. Customers in one zone reported 5 taste or odour complaints in two hours, when 1 is usual. No laboratory result exists, so the case stays on hold. The supervisor can ask the qualified laboratory for a confirmation sample. The band is a placeholder, and only the laboratory and the utility can say what the signal means.",
+   "sha256": "84ae8d15e21435e38cdf53fa08ca9dbd10c260bf81ca0d05663f9c40ab3879eb"
+  },
+  {
+   "source": "docs/SCENARIOS.md",
+   "heading": "HydroShield water scenarios > Flood and water contamination: what does a signal mean?",
+   "text": "A signal is a reason for a person to look, never a finding. The demo rule for FLOOD-01 and WATER-01 needs two readings in a row past a placeholder band and a second source that points the same way. The agents can suggest a field check, a laboratory sample or more evidence. They can't confirm a flood or contamination, issue a warning or judge health or compliance.",
+   "sha256": "40113810255c68b9fb9d85c02ab198d21da25b41000cc5bcedd5f95d8914888d"
   },
   {
    "source": "docs/SCENARIOS.md",

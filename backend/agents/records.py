@@ -10,7 +10,7 @@ import re
 from collections.abc import Callable
 from datetime import date, datetime, timezone
 
-from flask import Flask, Response, g, jsonify, request
+from flask import Flask, Response, jsonify, request
 from pydantic import ValidationError
 
 from hydroshield.roles import Permission
@@ -18,7 +18,7 @@ from hydroshield.roles import Permission
 from .access import require
 from .alerts import secret_matches
 from .contracts import DecisionRequest, StoreCheck, checked, read
-from .flow import AlreadyDecided, Flow
+from .flow import AlreadyDecided, Flow, RunNotFound
 from .http_input import RequestError, read_body, read_text
 from .store import KINDS, RecordLog, StoreUnavailable, verify
 
@@ -77,16 +77,14 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
                 raise RequestError(400, "Choose APPROVE or REJECT.") from None
             raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.") from None
         role = require(Permission(data["decision"].lower()))
-        with g.session["lock"]:
-            if review_id not in g.session["reviews"]:
-                raise RequestError(404, "This review has expired. Run it again.")
-            try:
-                # The run has waited at its person step. This is the only way past it.
-                record = flow.decide(review_id, {"decision": data["decision"], "role": role, "reviewer": reviewer,
-                                                 "at": datetime.now(timezone.utc).isoformat()}, scope())
-            except AlreadyDecided:
-                raise RequestError(409, "A decision is already recorded for this review.") from None
-            g.session["decided"].add(review_id)
+        try:
+            # The run has waited at its person step, in the database, so any copy of this service can take the decision.
+            record = flow.decide(review_id, {"decision": data["decision"], "role": role, "reviewer": reviewer,
+                                             "at": datetime.now(timezone.utc).isoformat()}, scope())
+        except RunNotFound:
+            raise RequestError(404, "This review has expired. Run it again.") from None
+        except AlreadyDecided:
+            raise RequestError(409, "A decision is already recorded for this review.") from None
         count(f"human.{data['decision']}")
         return jsonify(record)
 

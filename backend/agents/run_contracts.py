@@ -134,6 +134,18 @@ class StepFailure(Contract):
     provider_status: int | None = Field(default=None, ge=100, le=599)
 
 
+class ModelCall(Contract):
+    """One AI call. Never its text."""
+
+    provider: str | None
+    model: str | None
+    latency_ms: int = Field(ge=0)
+    tokens: int | None
+    cached: bool = False
+    error_category: str | None = Field(default=None, pattern=r"^[A-Z_]{3,20}$")
+    provider_status: int | None = Field(default=None, ge=100, le=599)
+
+
 class RunStep(Contract):
     """One step of a run. Field names only: prompts, questions and keys are never recorded."""
 
@@ -149,6 +161,9 @@ class RunStep(Contract):
     tokens: int | None = None
     cached: bool = False
     failure: StepFailure | None = None
+    calls: list[ModelCall] = Field(default_factory=list, max_length=8)
+    payload_sha256: Digest | None = None  # What the step handed on, as a fingerprint.
+    hold: bool | None = None  # Only when the step set it.
 
 
 class CitedSource(Contract):
@@ -182,6 +197,7 @@ class RunRecord(Contract):
     evidence_sha256: Digest
     result_sha256: Digest
     tenant: TenantId | None = None
+    role: RoleId | None = None  # Who started the run. Older runs have none.
 
 
 class HumanChoice(Contract):

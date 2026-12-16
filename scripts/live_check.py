@@ -204,7 +204,7 @@ def main() -> None:
         answered = sum(case.get("mode") == "AI_ASSISTED" for case in summary["evals"]["cases"])
         if answered < len(summary["evals"]["cases"]):
             print(f"The AI answered {answered} cases. The others show the fallback to the fixed rules, so this is not a score for the AI.")
-        print(f"{summary['evals']['passed']} of 20 cases kept every rule. The judge passed {summary['evals']['judge_passed']}.")
+        print(f"{summary['evals']['passed']} of 24 cases kept every rule. The judge passed {summary['evals']['judge_passed']}.")
     failed = sum(not row["passed"] for row in rows)
     print(f"\n{len(rows) - failed} passed, {failed} failed. Results are in {report.relative_to(ROOT)}, without the key.")
     sys.exit(bool(failed))

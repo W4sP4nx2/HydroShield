@@ -2,7 +2,7 @@
 
 // Agentic actions dashboard: what each agent did last, who it handed to, and who decided. Kept in this tab only.
 window.HydroShieldAgentActivity = (() => {
-  const CASES = ['INTAKE-01', 'INTAKE-02', 'SAT-01', 'SAT-02'];
+  const CASES = ['INTAKE-01', 'INTAKE-02', 'FLOOD-01', 'WATER-01', 'SAT-01', 'SAT-02'];
   const AGENTS = {evidence: 'Evidence', vision: 'Vision', satellite: 'Satellite', triage: 'Triage',
     challenger: 'Challenger', review: 'Review coordinator', person: 'Person'};
   const OUTCOMES = {DONE: ['Done', 'teal'], RULES: ['Fixed rules', 'neutral'], SKIPPED: ['Skipped', 'neutral'],
@@ -143,7 +143,7 @@ window.HydroShieldAgentActivity = (() => {
     render();
     void window.HydroShieldRuns.load();
     window.HydroShieldCards.load();
-    say(failed.length ? failed.join(' ') : 'All four cases are reviewed. Each one waits for your decision.', failed.length > 0);
+    say(failed.length ? failed.join(' ') : 'All cases are reviewed. Each one waits for your decision.', failed.length > 0);
   }
 
   // Every message type, its rule and its JSON Schema, read from the agent service.

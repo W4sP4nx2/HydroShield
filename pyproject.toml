@@ -41,6 +41,7 @@ agents = [
 ]
 mcp = ["mcp>=2.3,<3"]
 postgres = ["psycopg[binary]>=3.2,<4"]
+redis = ["redis>=5.2,<8"]
 earth = ["earthengine-api>=1.7.57,<2"]
 server = [
   "fastapi>=0.121,<1",

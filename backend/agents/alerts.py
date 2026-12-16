@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from hydroshield.roles import Permission, RoleId
 
 from backend.intake_rehearsal import evaluated_cases
+from backend.signal_cases import SIGNALS
 
 from .access import current_role, require
 from .contracts import AlertFeed, IntakeRecord, IntakeStep, ModelPush, Receipt, checked, read
@@ -97,6 +98,8 @@ class Alerts:
                                   source=case_id, message=case["facts"]["C1"],
                                   created_at=evaluated_cases()[case_id]["expected_times"][-1],
                                   needs_person=case_id not in decided))
+        found += [dict(kind="CASE_HELD", severity="warning", source=case_id, message=evidence_agent(case_id)["facts"]["C1"],
+                       created_at=signal.at, needs_person=case_id not in decided) for case_id, signal in SIGNALS.items()]
         if satellite["status"] != "UNAVAILABLE" and "SAT-02" in satellite["scenes"]:
             found.append(dict(kind="CASE_HELD", severity="info", source="SAT-02", created_at="2019-05-22",
                               message=f"Satellite scene from {SCENE_DATE} is on hold. The model is research only.",

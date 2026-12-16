@@ -48,5 +48,6 @@ for name, expected in files.items():
 shutil.copyfile(source / "LICENSE", target / "LICENSE")
 PY
 
+[ -z "$(find "$OUT" -name '.env*' -not -name .env.example)" ] || { echo "ERROR: an .env file is in the bundle" >&2; exit 1; }
 bash scripts/check_secrets.sh "$OUT"
 du -sh "$OUT" | cut -f1 | sed "s|^|Built $OUT, |"

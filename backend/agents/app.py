@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 import secrets
 from collections import Counter, deque
 from collections.abc import Callable
@@ -22,6 +23,8 @@ from hydroshield.byok import OpenRouterByok
 from hydroshield.events import EventLog, install
 from hydroshield.roles import tenant
 
+from backend.signal_cases import SIGNALS
+
 from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, overview, records, runs
 from .access import current_role
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
@@ -34,10 +37,12 @@ from .overview import AiUse
 from .providers import KEY_HELP, Providers
 from .satellite import ModelUnavailable, SatelliteModel
 from .settings import ServerKey, env_file, is_public, open_to_others, read_settings
+from .shared import VisitorStore, redis_address
 from .store import Item, open_store, owner
 
-INTAKE = ("INTAKE-01", "INTAKE-02")
+WATER_CASES = ("INTAKE-01", "INTAKE-02", *SIGNALS)
 COOKIE = "hydroshield_agents"
+SESSION_ID = re.compile(r"[\w-]{43}")
 ACCESS_HEADER = "X-Access-Token"
 KEY_HEADERS = ("X-AI-Key", "X-OpenRouter-Key")  # The second is the older name and still works.
 SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
@@ -55,7 +60,7 @@ CSP = (
 
 
 class Sessions:
-    """Keys and pending reviews live in memory only. A restart or one idle hour clears them."""
+    """Keys live in memory only. A restart or one idle hour clears them. Reviews wait in the database."""
 
     def __init__(self, forget: Callable[[SecretStr], None]) -> None:
         self._items: dict[str, dict] = {}
@@ -96,15 +101,17 @@ class Sessions:
             self._expire()
             return self._items.get(session_id)
 
-    def get(self, session_id: str | None) -> tuple[str, dict]:
+    def get(self, session_id: str | None, keep: bool = False) -> tuple[str, dict]:
+        """`keep` accepts an ID that another copy of a hosted service gave out. Such a session never holds a key."""
         now = monotonic()
         with self._lock:
             self._expire()
             if session_id not in self._items:
                 if len(self._items) >= MAX_SESSIONS:
                     self._remove(min(self._items, key=lambda name: self._items[name]["seen"]))
-                session_id = secrets.token_urlsafe(32)
-                self._items[session_id] = {"key": None, "reviews": {}, "cards": {}, "decided": set(), "calls": deque(), "lock": Lock()}
+                if not (keep and session_id and SESSION_ID.fullmatch(session_id)):
+                    session_id = secrets.token_urlsafe(32)
+                self._items[session_id] = {"key": None, "calls": deque(), "lock": Lock()}
             self._items[session_id]["seen"] = now
             return session_id, self._items[session_id]
 
@@ -154,7 +161,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     state_dir.mkdir(parents=True, exist_ok=True)
     owned_by = tenant()
     log = app.config["HYDROSHIELD_EVENTS"] = EventLog("agents", owned_by)
-    store, metrics = open_store(state_dir), Metrics()
+    # A hosted site without Postgres can share each visitor's records through Redis.
+    address = redis_address() if os.getenv("HYDROSHIELD_AGENT_KEY_MODE") == "header" and not os.getenv("DATABASE_URL") else None
+    store, metrics = VisitorStore(state_dir, address) if address else open_store(state_dir), Metrics()
     metrics.ai = AiUse(log)
     router = Providers(transport, metrics.ai.called)
     sessions = Sessions(router.forget)
@@ -196,8 +205,11 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         if request.path in POLLED:
             g.session = sessions.peek(request.cookies.get(COOKIE))
         elif request.path not in ("/health", "/ready", "/api/hooks/huggingface"):
-            g.session_id, g.session = sessions.get(request.cookies.get(COOKIE))
+            g.session_id, g.session = sessions.get(request.cookies.get(COOKIE), keep=header_mode)
         return None
+
+    if isinstance(store, VisitorStore):
+        store.attach(app, lambda: g.get("session_id") or request.cookies.get(COOKIE), owned_by)
 
     @app.after_request
     def secure(response: Response) -> Response:
@@ -279,17 +291,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         context = RunContext(scope(), key(), question, current_role())
         result = flow.resume(trace_id, context) if trace_id else flow.start(case_id, context)
         metrics.count(f"review.{result['mode']}")
-        reviews = g.session["reviews"]
-        with g.session["lock"]:
-            reviews[result["review_id"]] = result
-            if card := cards.concern_card(result, datetime.now(UTC).isoformat(), owned_by):
-                g.session["cards"][result["review_id"]] = card
-                store.append(scope(), Item("card", card["id"], card))
-            while len(reviews) > MAX_REVIEWS:
-                old = next(iter(reviews))
-                del reviews[old]
-                g.session["cards"].pop(old, None)
-                g.session["decided"].discard(old)
+        if card := cards.concern_card(result, datetime.now(UTC).isoformat(), owned_by):
+            store.append(scope(), Item("card", card["id"], card))
         return result
 
     @app.get("/")
@@ -308,8 +311,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             **router.describe(value), providers=router.options(),
             agents=[{"id": name, "name": title, "role": role, "uses_ai": ai}
                     for name, (title, role, ai) in AGENTS.items()],
-            cases=[evidence_agent(case_id) for case_id in INTAKE],
-            satellite=scenes.status(), camera_model_host=crew.camera_host, exports=not header_mode,
+            cases=[evidence_agent(case_id) for case_id in WATER_CASES],
+            satellite=scenes.status(), camera_model_host=crew.camera_host, exports=not header_mode, records_note=health.records_note(store, header_mode),
         )
 
     @app.post("/api/satellite")
@@ -366,7 +369,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     access.register(app, owned_by, metrics.count)
     waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),
-                      lambda: sum(evidence_agent(name)["state"] == "HELD" for name in INTAKE) + len(scenes.config["scenes"]), waiting)
+                      lambda: sum(evidence_agent(name)["state"] == "HELD" for name in WATER_CASES) + len(scenes.config["scenes"]), waiting)
     records.register(app, store, flow, scope, owned_by, header_mode, metrics.count)
     runs.register(app, store, scope, run_review, metrics.count)
     a2a.register(app, crew, key, spend, run_review)

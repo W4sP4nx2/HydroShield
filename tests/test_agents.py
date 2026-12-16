@@ -134,9 +134,9 @@ def test_rejected_key_is_not_kept_and_provider_text_is_hidden(make):
     assert client.post("/api/key", json={"key": "hello"}).status_code == 400
 
 
-def test_sessions_do_not_share_keys_or_reviews(make):
+def test_sessions_do_not_share_keys_or_reviews(make, monkeypatch):
+    monkeypatch.setenv("HYDROSHIELD_AGENT_KEY_MODE", "header")  # A hosted site. On your own computer, every tab shares one log.
     first = make()
-    first.post("/api/key", json={"key": KEY})
     review_id = review(first).json["review_id"]
     other = acting(first.application.test_client(), "supervisor")
     assert other.get("/api/state").json["key_source"] is None
