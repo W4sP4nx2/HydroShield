@@ -1,10 +1,11 @@
 """Run each product case once with a real AI model from OpenRouter, Gemini and Groq, through the running local demo.
 
-Usage: .venv/bin/python scripts/ai_matrix.py [--provider openrouter|gemini|groq]
+Usage: bash scripts/ai_matrix.sh --provider openrouter|gemini|groq [--missing]
        .venv/bin/python scripts/ai_matrix.py --write   (put the saved results in docs/LIVE_AI_RESULTS.md)
-Each key is typed at a hidden prompt. Press Enter to skip a provider. A key stays in memory and is removed from the demo at the end.
+The only input is one hidden prompt for the key. Nothing that is typed shows at any time, also not before or after the prompt.
+The key stays in memory and is removed from the demo at the end. --missing runs only what that provider has not answered yet.
 Every case takes the product's own path: data, agents in LangGraph, typed handoffs, then a person's decision.
-A provider that reaches its limit stops, and the next one continues. Results without keys are in runs/ai-matrix.json.
+The test stops when the key reaches a limit. Results without keys are in runs/ai-matrix.json.
 """
 
 from __future__ import annotations
@@ -12,6 +13,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import termios
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from getpass import getpass
 from pathlib import Path
@@ -118,13 +122,13 @@ def say(name: str, title: str, row: dict) -> None:
     print(f"{'PASS' if row['ok'] else 'LOOK'}  {NAMES[name]:10}  {title:12}  {row.get('mode', row.get('error', row.get('answer')))}", flush=True)
 
 
-def run_provider(name: str, key: str) -> dict:
+def run_provider(name: str, key: str, steps: list[str]) -> dict:
     boss, report = Visitor("supervisor"), {"provider": NAMES[name], "cases": [], "images": [], "hydro": [], "stopped": None}
     status, reply = boss.call("key", {"key": key})
     if status != 200:
         return {**report, "stopped": str(reply.get("error") or reply.get("detail"))[:200]}
     try:
-        for step in [*list(CASES)[:2], *QUESTIONS, *list(CASES)[2:]]:  # A short quota reaches both kinds of data and Hydro first.
+        for step in steps:
             sleep(PAUSE.get(name, 0))
             if step in QUESTIONS:
                 report["hydro"].append(row := ask(boss, step))
@@ -145,6 +149,54 @@ def run_provider(name: str, key: str) -> dict:
 
 def saved() -> list[dict]:
     return json.loads(REPORT.read_text())["providers"] if REPORT.is_file() else []
+
+
+@contextmanager
+def silent() -> Iterator[None]:
+    """Show nothing that is typed, from the first moment to the last, and throw away what was typed outside the prompt."""
+    if not sys.stdin.isatty():
+        sys.exit("Run this in a Terminal window, so that the key can stay hidden.")
+    place = sys.stdin.fileno()
+    before = termios.tcgetattr(place)
+    quiet = [*before[:3], before[3] & ~termios.ECHO & ~termios.ECHONL, *before[4:]]
+    termios.tcsetattr(place, termios.TCSAFLUSH, quiet)
+    try:
+        yield
+    finally:
+        termios.tcsetattr(place, termios.TCSAFLUSH, before)
+
+
+def ask_key(name: str) -> str:
+    while True:
+        value = getpass(f"Paste your {NAMES[name]} key (hidden), then press Enter: ").strip()
+        if KEYS[name].fullmatch(value):
+            return value
+        other = next((NAMES[item] for item, form in KEYS.items() if form.fullmatch(value)), None)
+        print(f"  That is a key from {other}. This test needs one from {NAMES[name]}." if other else
+              f"  That is not a complete {NAMES[name]} key. Copy it again in full.")
+
+
+def answered(row: dict) -> bool:
+    return row.get("mode") == "AI_ASSISTED" and not row.get("failures")
+
+
+def steps_for(earlier: dict | None, missing: bool) -> list[str]:
+    """A short quota reaches both kinds of data and Hydro first."""
+    every = [*list(CASES)[:2], *QUESTIONS, *list(CASES)[2:]]
+    if not missing or earlier is None:
+        return every
+    done = {row["case"] for row in earlier["cases"] if answered(row)} | {row["language"] for row in earlier["hydro"] if answered(row)}
+    return [step for step in every if step not in done]
+
+
+def joined(earlier: dict | None, new: dict) -> dict:
+    """Keep the earlier answers of the parts that did not run again."""
+    if earlier is None:
+        return new
+    for part, name, order in (("cases", "case", list(CASES)), ("images", "case", list(CASES)), ("hydro", "language", list(QUESTIONS))):
+        rows = {row[name]: row for row in [*earlier.get(part, []), *new.get(part, [])]}
+        new[part] = sorted(rows.values(), key=lambda row: order.index(row[name]))
+    return {**new, "first_started_at_utc": earlier.get("first_started_at_utc", earlier["started_at_utc"])}
 
 
 def cost(values: list[float | None]) -> float | None:
@@ -194,6 +246,8 @@ def write() -> None:
             lines += ["", "| Hydro question in | Answer | Time | Tokens | Cost |", "|---|---|---|---|---|"]
             lines += [f"| {row['language']} | {row['mode']} | {(row['latency_ms'] or 0) / 1000:.1f} s | {row['tokens'] or 0:,} | {money(row['cost_usd'])} |" for row in item["hydro"]]
         lines.append("")
+        if item["provider"] == "Groq":
+            lines += ["Image questions: not tested. This Groq model cannot read images.", ""]
         if item["images"]:
             lines += ["| Image question | Answer | Time | Tokens | Cost |", "|---|---|---|---|---|"]
             lines += [f"| {row['case']} | {row['answer'] or 'No answer'} | {(row['latency_ms'] or 0) / 1000:.1f} s | {row['tokens'] or 0:,} | {money(row['cost_usd'])} |"
@@ -204,38 +258,37 @@ def write() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--provider", choices=tuple(KEYS), help="test one provider only")
+    parser.add_argument("--provider", choices=tuple(KEYS))
+    parser.add_argument("--missing", action="store_true", help="run only what this provider has not answered yet")
     parser.add_argument("--write", action="store_true", help="update the document from the saved results")
     options = parser.parse_args()
     if options.write:
         write()
         return
-    only = options.provider
-    if httpx.get(f"{URL}/ready", timeout=20).status_code != 200:
-        sys.exit("Start the local demo first: bash scripts/run_demo.sh")
-    keys = {}
-    for name, pattern in KEYS.items():
-        if only and name != only:
-            continue
-        while value := getpass(f"Paste your {NAMES[name]} key (hidden), then press Enter: ").strip():
-            if pattern.fullmatch(value):
-                keys[name] = value
-                break
-            other = next((NAMES[item] for item, form in KEYS.items() if form.fullmatch(value)), None)
-            print(f"  That is a key from {other}. This prompt needs one from {NAMES[name]}." if other else
-                  f"  That is not a complete {NAMES[name]} key. Copy it again in full, or press Enter to skip.")
-    started = datetime.now(timezone.utc).isoformat()
-    print(f"\nTesting {', '.join(NAMES[name] for name in keys) or 'nothing'}. Free Gemini and Groq keys run slowly, to stay inside their limits.\n")
-    results = [item for item in saved() if item["provider"] not in {NAMES[name] for name in keys}]  # Earlier results of the others stay.
-    for name, key in keys.items():
+    if not (name := options.provider):
+        parser.error("choose a provider")
+    with silent():
+        if httpx.get(f"{URL}/ready", timeout=20).status_code != 200:
+            sys.exit("Start the local demo first: bash scripts/run_demo.sh")
+        before = saved()
+        earlier = next((item for item in before if item["provider"] == NAMES[name]), None) if options.missing else None
+        steps = steps_for(earlier, options.missing)
+        if not steps:
+            sys.exit(f"{NAMES[name]} has answered everything.")
+        print(f"HydroShield: real AI test with {NAMES[name]}\nParts: {', '.join(steps)}\n")
+        key, started = ask_key(name), datetime.now(timezone.utc).isoformat()
+        print(f"\nTesting. {'A free key runs slowly, to stay inside its limits.' if name in PAUSE else ''}\n")
         try:
-            results.append({"started_at_utc": started, **run_provider(name, key)})
+            new = {"started_at_utc": started, **run_provider(name, key, steps)}
         except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as error:
-            results.append({"started_at_utc": started, "provider": NAMES[name], "cases": [], "hydro": [], "stopped": f"{type(error).__name__}: {error}"[:200]})
-            print(f"LOOK  {NAMES[name]}  {results[-1]['stopped']}")
+            new = {"started_at_utc": started, "provider": NAMES[name], "cases": [], "images": [], "hydro": [], "stopped": type(error).__name__}
+            print(f"LOOK  {NAMES[name]}  {new['stopped']}")
+        if not any(new.get(part) for part in ("cases", "images", "hydro")):
+            sys.exit(f"Nothing was tested and nothing was saved. {KEY.sub('[key removed]', str(new['stopped']))}")
+        results = [item for item in before if item["provider"] != NAMES[name]] + [joined(earlier, new)]
         REPORT.parent.mkdir(exist_ok=True)
         REPORT.write_text(KEY.sub("[key removed]", json.dumps({"providers": results}, indent=1, ensure_ascii=False)))
-    print(f"\nDone. Results are in {REPORT.relative_to(ROOT)}, without keys. You can close this window." if keys else "Nothing to test.")
+        print(f"\nDone. Results are in runs/{REPORT.name}, without the key. You can close this window.")
 
 
 if __name__ == "__main__":

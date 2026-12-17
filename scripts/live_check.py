@@ -23,11 +23,11 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = {"local": "http://127.0.0.1:8765", "public": "https://hydroshield-demo.vercel.app"}
-KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]+"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+"),
-        "groq": re.compile(r"gsk_[A-Za-z0-9]+")}
+KEYS = {"openrouter": re.compile(r"sk-or-[A-Za-z0-9_-]{16,200}"), "gemini": re.compile(r"AIza[A-Za-z0-9_-]{30,60}|AQ\.[A-Za-z0-9_.-]{20,200}"),
+        "groq": re.compile(r"gsk_[A-Za-z0-9]{20,200}")}
 PAUSE = {"gemini": 6, "groq": 45}  # Seconds between AI checks, so that a free key is not refused.
 NAMES = {"openrouter": "OpenRouter", "gemini": "Gemini", "groq": "Groq"}
-KEY = re.compile("|".join(pattern.pattern for pattern in KEYS.values()))
+KEY = re.compile(r"sk-or-[A-Za-z0-9_-]+|AIza[A-Za-z0-9_-]+|AQ\.[A-Za-z0-9_.-]+|gsk_[A-Za-z0-9]+")  # Also removes a part of a key.
 ROLES = {"Analyst": "What should an analyst compare?", "Auditor": "What does the audit record show?",
          "Buyer": "What can a buyer evaluate?"}
 QUESTION = "Why is INTAKE-02 on hold?"

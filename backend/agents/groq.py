@@ -35,9 +35,9 @@ def wait_seconds(reply: httpx.Response) -> int | None:
 def explain(reply: httpx.Response) -> tuple[str, str]:
     code = reply.status_code
     if code == 429:
-        if reply.headers.get("x-ratelimit-remaining-requests") == "0":
-            return "DAILY_QUOTA", "This Groq key has used its requests for today."
         wait = wait_seconds(reply)
+        if reply.headers.get("x-ratelimit-remaining-requests") == "0":
+            return "DAILY_QUOTA", f"This Groq key has used its requests for today.{f' Try again in {-(-wait // 60)} minutes.' if wait else ''}"
         return "RATE_LIMIT", f"This Groq key has reached a limit. {f'Try again in {wait} seconds.' if wait else 'Wait a minute, then try again.'}"
     if code == 400:
         try:

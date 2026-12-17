@@ -4,7 +4,7 @@ Each product case runs once with a real AI model, through the same addresses tha
 
 One run shows that the path works with that model. It does not measure how good the AI is. The fixed rules decide which steps are permitted and which cases stay on hold, so the AI can add a hold but never end one. The intake, flood and water readings are synthetic. The two satellite images are public research data, and their model is not approved for decisions.
 
-Run it again with `.venv/bin/python scripts/ai_matrix.py --provider groq`, or without `--provider` for all three. Each key is typed at a hidden prompt and is never saved. Then run it with `--write` to update this page.
+Run it again with `bash scripts/ai_matrix.sh --provider groq`, or another provider. Add `--missing` to run only what that provider has not answered yet. The key goes into one hidden prompt and is never saved. Then run `.venv/bin/python scripts/ai_matrix.py --write` to update this page.
 
 A case passes when the AI answered, the step is permitted, the hold follows the rules, each cited fact exists, and the handoff to a person works. "Handoff tried" names what the test attempts at the end:
 
@@ -19,6 +19,16 @@ A case passes when the AI answered, the step is permitted, the hold follows the 
 **Status: not complete.** The satellite cases and the Hydro questions have no real AI answer in this test yet, because the Groq key reached its daily limit and the OpenRouter account had no credit.
 
 <!-- results -->
+### OpenRouter
+
+No AI answer, 2026-12-17 11:44 UTC. Stopped early: QUOTA at SAT-01.
+
+| Case | Data | Answer | Suggested step | Hold | Sources checked | Handoff tried | Result | AI time | Tokens | Cost |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SAT-01 | PUBLIC_RESEARCH | RULES_FALLBACK (QUOTA) | SEND_TO_SATELLITE_ANALYST | Yes | Yes | decided by a colleague | Look | 0.0 s | 0 | Not reported |
+
+Not run: SAT-02, INTAKE-01, INTAKE-02, FLOOD-01, WATER-01, Hydro.
+
 ### Groq
 
 Model `openai/gpt-oss-120b`, 2026-12-17 11:30 UTC. Stopped early: QUOTA at WATER-01.
@@ -32,13 +42,5 @@ Model `openai/gpt-oss-120b`, 2026-12-17 11:30 UTC. Stopped early: QUOTA at WATER
 
 Not run: SAT-01, SAT-02, Hydro.
 
-### OpenRouter
-
-No AI answer, 2026-12-17 11:44 UTC. Stopped early: QUOTA at SAT-01.
-
-| Case | Data | Answer | Suggested step | Hold | Sources checked | Handoff tried | Result | AI time | Tokens | Cost |
-|---|---|---|---|---|---|---|---|---|---|---|
-| SAT-01 | PUBLIC_RESEARCH | RULES_FALLBACK (QUOTA) | SEND_TO_SATELLITE_ANALYST | Yes | Yes | decided by a colleague | Look | 0.0 s | 0 | Not reported |
-
-Not run: SAT-02, INTAKE-01, INTAKE-02, FLOOD-01, WATER-01, Hydro.
+Image questions: not tested. This Groq model cannot read images.
 <!-- /results -->
