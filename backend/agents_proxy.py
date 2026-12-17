@@ -78,6 +78,10 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
     async def run(trace_id: TraceId, request: Request) -> Response:
         return await forward(request, f"/api/runs/{trace_id}")
 
+    @router.get("/api/duty/{case_id}")
+    async def duty(case_id: Annotated[str, PathParameter(pattern=r"^[A-Z]{2,10}-\d{2}$")], request: Request) -> Response:
+        return await forward(request, f"/api/duty/{case_id}")
+
     @router.get("/api/runs/{trace_id}/conversation")
     async def conversation(trace_id: TraceId, request: Request) -> Response:
         return await forward(request, f"/api/runs/{trace_id}/conversation")

@@ -491,6 +491,95 @@ Response, schema `duty-reply`: `note`, `receipt`.
 }
 ```
 
+#### `GET /agents/api/duty/{case_id}`
+
+One case in three steps: the reading, the rule and the human decision. Reading it starts nothing.
+
+```bash
+curl http://127.0.0.1:8765/agents/api/duty/WATER-01
+```
+
+Response, schema `case-now`: `case_id`, `run_id`, `view`.
+
+`run_id` is empty until somebody starts a review.
+
+```json
+{
+  "case_id": "WATER-01",
+  "run_id": null,
+  "view": {
+    "choices": [
+      {
+        "action": "ACKNOWLEDGE",
+        "done_at": null,
+        "open": false,
+        "roles": [
+          "operator"
+        ]
+      },
+      {
+        "action": "FORWARD",
+        "done_at": null,
+        "open": false,
+        "roles": [
+          "supervisor"
+        ]
+      },
+      {
+        "action": "FLAG_GAP",
+        "done_at": null,
+        "open": false,
+        "roles": [
+          "operator",
+          "supervisor"
+        ]
+      }
+    ],
+    "decision": null,
+    "met": true,
+    "passages": [
+      {
+        "cited_by": "RULE",
+        "heading": "Flood and water contamination: what does a signal mean?",
+        "text": "A signal is a reason for a person to look, never a finding. The demo rule for FLOOD-01 and WATER-01 needs two readings in a row past a placeholder band and a second source that points the same way. The agents can suggest a field check, a laboratory sample or more evidence. They can't confirm a flood or contamination, issue a warning or judge health or compliance."
+      }
+    ],
+    "person": "No review yet.",
+    "reading": "Usable readings: 3 of 3.",
+    "readings": [
+      {
+        "at": "2026-12-08T14:00:00Z",
+        "id": "R1",
+        "measure": "Free chlorine",
+        "place": "SYN-ZONE-03",
+        "quality": "VALID",
+        "unit": "mg/L",
+        "value": 0.55
+      },
+      {
+        "at": "2026-12-08T14:05:00Z",
+        "id": "R2",
+        "measure": "Free chlorine",
+        "place": "SYN-ZONE-03",
+        "quality": "VALID",
+        "unit": "mg/L",
+        "value": 0.31
+      },
+      {
+        "at": "2026-12-08T14:10:00Z",
+        "id": "R3",
+        "measure": "Free chlorine",
+        "place": "SYN-ZONE-03",
+        "quality": "VALID",
+        "unit": "mg/L",
+        "value": 0.26
+      }
+    ],
+    "rule": "Hold set: R2, R3 below the 0.40 mg/L limit."
+  }
+}
+```
+
 #### `GET /agents/{name}/instructions`
 
 The instructions of one agent, read from the running code.

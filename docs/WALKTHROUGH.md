@@ -72,6 +72,12 @@ Ask "What is water governance?" to see a background answer. It comes from our sh
 
 ## 7. Finish on the results
 
+Every page under **Indicators** starts with the same three steps: **1 · Reading**, **2 · Rule** and **3 · Human decision**. A chip says whether the data is real, synthetic or simulated. Below that is one chart or table. Everything else is in closed sections.
+
+- **Flood review** and **Water** show the cases FLOOD-01 and WATER-01. Select **Start a review**, then acknowledge, forward or flag a gap as on the case page. The time is recorded.
+- **Cybersecurity** has the same three choices for OT-01. They stay in this browser tab.
+- **Turbidity replay**, **Review timing**, **One daily review**, **Satellite** and **Pilot results** have no buttons, because nothing is decided there.
+
 Open **Indicators**, then **Pilot results**. These numbers are synthetic and are not results from a real utility.
 
 ## 8. Connect another AI app

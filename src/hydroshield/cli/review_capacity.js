@@ -78,6 +78,8 @@
       ? 'Limited coverage · Approved readings end on 3 February. No approved Bayou Perot levels were available to test the upstream inputs.'
       : '';
     el('cards').replaceChildren(...windows.map(([h, label]) => card(h, label, cohort.reachable[h], lookup, matched)));
+    window.HydroShieldFrame?.line('capacity', 'reading', cohort.approved.toLocaleString('en-US') + ' approved readings from ' + cohort.name + '.');
+    window.HydroShieldFrame?.line('capacity', 'rule', 'One review a day. Early warnings within 2 hours: model ' + lookup('both', 120).useful + ', current reading ' + lookup('current', 120).useful + '.');
     const used = cohort.two_review_days;
     el('workload').replaceChildren(
       text('b', count(cohort.separate_review_times,'review time')), ' with separate limits → ',

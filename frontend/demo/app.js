@@ -14,7 +14,7 @@ const caseSpecs = [
   },
   {
     id: 'OT-01', domain: 'Defensive SCADA', title: 'Repeated authentication anomalies',
-    unit: 'denials', source: 'Synthetic OT access summary', threshold: 6, stepMinutes: 5,
+    unit: 'denied', source: 'Synthetic OT access summary', threshold: 6, stepMinutes: 5,
     destination: 'OT security lead', rule: 'At least 6 denied authentications in two consecutive 5-minute bins',
     samples: [
       {time: '2026-12-05T02:10:00Z', value: 1, quality: 'valid'},
@@ -130,6 +130,17 @@ const cases = caseSpecs.map((spec) => ({...spec, ...evaluateSignal(spec), handof
 let selectedCase = cases[0];
 let selectedKey = '';
 let cameraStatus;
+
+// OT-01 has no agent review. Its choices stay in this tab, next to the handoff that Case review records.
+const cyberNotes = {};
+const cyberView = window.HydroShieldDuty.mount('cyber-case', async (shown, action, gap, reviewer) => {
+  const time = new Date().toISOString();
+  const record = cases.find((item) => item.id === 'OT-01');
+  const supervisor = window.HydroShieldRoles.current() === 'supervisor';
+  if (action === 'FORWARD') record.handoff = {reviewer, time};
+  else cyberNotes[action] = {gap, reviewer, time, closes: action === 'FLAG_GAP' && supervisor};
+  renderOperations();
+}, () => showCyberCase());
 
 function pill(text, tone) {
   return element('span', text, 'pill ' + tone);
@@ -550,16 +561,13 @@ function renderUsage() {
 }
 
 function renderWater() {
-  byId('water-grid').replaceChildren(...waterEvidence.map((layer) => {
-    const card = element('article', undefined, 'panel water-card');
-    card.append(
-      element('p', layer.owner, 'eyebrow'),
-      element('h2', layer.title),
-      pill(layer.status, layer.tone),
-      table(['Indicator', 'Fixture', 'Evidence'], layer.indicators, 'compact'),
-      element('p', layer.control, 'muted'),
-    );
-    return card;
+  byId('water-table').replaceChildren(table(['Point', 'Indicator', 'Reading', 'Evidence'],
+    waterEvidence.flatMap((layer) => layer.indicators.map(([name, value, state]) => [
+      layer.title, name, value, state === 'Current' ? state : pill(state, layer.tone)])), 'compact'));
+  byId('water-checks').replaceChildren(...waterEvidence.map((layer) => {
+    const item = element('li');
+    item.append(element('strong', layer.title), ' · ', element('span', layer.owner), ' · ', element('span', layer.control));
+    return item;
   }));
 }
 
@@ -567,15 +575,9 @@ function renderSatelliteEvidence() {
   const {sentinel_1: radar, sentinel_2: optical, imerg, next_decision, claim_ceiling,
     unresolved_assumptions} = HYDROSHIELD_DEMO_EVIDENCE;
   const number = new Intl.NumberFormat('en');
-  const coverage = (imerg ? 3 : 2) + ' / 3';
-  byId('summary-satellite-coverage').textContent = coverage;
-  byId('satellite-coverage').textContent = coverage;
-  byId('satellite-intervals').textContent = imerg
-    ? imerg.valid_intervals + ' / ' + imerg.expected_intervals : 'Unavailable';
-  byId('satellite-grid').textContent = imerg
-    ? 'Half-hours · one ' + imerg.native_grid_degrees + '° cell' : 'Native-cell observations pending';
-  byId('satellite-rainfall').textContent = imerg ? imerg.accumulation_mm.toFixed(3) + ' mm' : 'Unavailable';
-  byId('satellite-window').textContent = imerg ? imerg.window_utc[0].slice(0, 10) + ' UTC · one cell' : 'Catalogue coverage only';
+  const layers = imerg ? 3 : 2;
+  byId('summary-satellite-coverage').textContent = layers + ' / 3';
+  window.HydroShieldFrame.line('evidence', 'reading', `Layers present: ${layers} of 3.`);
   byId('satellite-layers').replaceChildren(table(
     ['Source', 'Date (UTC)', 'Coverage and quality'],
     [
@@ -584,7 +586,7 @@ function renderSatelliteEvidence() {
       ['Sentinel-2 L2A · scene classification', optical.acquired_utc.slice(0, 10),
         number.format(optical.valid_pixels) + ' of ' + number.format(optical.input_pixels) + ' pixels passed masking'],
       ['GPM IMERG · native cell', imerg ? imerg.window_utc[0].slice(0, 10) : '—',
-        imerg ? imerg.valid_intervals + ' of ' + imerg.expected_intervals + ' half-hours verified' : 'Native-cell pixels missing'],
+        imerg ? imerg.accumulation_mm.toFixed(3) + ' mm of rain in one ' + imerg.native_grid_degrees + '° cell, ' + imerg.valid_intervals + ' of ' + imerg.expected_intervals + ' half-hours verified' : 'Native-cell pixels missing'],
     ],
   ));
   byId('satellite-decision').textContent = next_decision === 'REQUEST_INDEPENDENT_REVIEW' ? 'Request independent review' : 'Review status unavailable';
@@ -761,16 +763,9 @@ function renderFrameworkReceipt() {
 }
 
 function renderCyber() {
-  const available = cyberFeeds.filter((feed) => feed.received === feed.expected).length;
-  const otCase = cases.find((record) => record.id === 'OT-01');
-  byId('cyber-feeds').textContent = available + ' / ' + cyberFeeds.length;
-  byId('cyber-gap').textContent = cyberFeeds.reduce(
-    (gaps, feed) => gaps + feed.expected - feed.received, 0
-  );
-  byId('cyber-review').textContent = otCase.triggered && !otCase.handoff ? '1' : '0';
-  byId('cyber-review-state').textContent = otCase.handoff
-    ? 'Referral recorded · adjudication open'
-    : 'Authentication anomaly for review';
+  const current = cyberFeeds.filter((feed) => feed.received === feed.expected).length;
+  const missing = cyberFeeds.reduce((gaps, feed) => gaps + feed.expected - feed.received, 0);
+  byId('cyber-feeds').textContent = `Feeds that are current: ${current} of ${cyberFeeds.length}. Missing exports: ${missing}.`;
   byId('cyber-table').replaceChildren(table(
     ['Source', 'Valid / expected', 'Last seen', 'State'],
     cyberFeeds.map((feed) => [
@@ -779,6 +774,30 @@ function renderCyber() {
     ]),
     'compact',
   ));
+  showCyberCase();
+}
+
+function showCyberCase() {
+  const {samples, threshold, triggered, handoff, destination} = cases.find((item) => item.id === 'OT-01');
+  const clock = (time) => time.slice(11, 16) + ' UTC';
+  const {ACKNOWLEDGE: seen, FLAG_GAP: gap} = cyberNotes;
+  const open = !handoff && !gap?.closes;
+  const past = samples.filter((sample) => sample.value >= threshold).length;
+  cyberView.show({case_id: 'OT-01', run_id: 'OT-01', view: {
+    readings: samples.map((sample, index) => ({id: `R${index + 1}`, measure: 'Denied sign-ins in 5 minutes', place: 'SYN-OT-01', at: sample.time,
+      value: sample.value, unit: 'denied', quality: sample.quality === 'valid' ? 'VALID' : 'FAILED_CHECK'})),
+    reading: `Usable readings: ${samples.filter((sample) => sample.quality === 'valid').length} of ${samples.length}.`,
+    rule: triggered ? `Rule met: ${past} windows in a row with ${threshold} or more denied sign-ins.` : 'The rule is not met.',
+    person: handoff ? `Forwarded to ${destination} at ${clock(handoff.time)}.`
+      : gap ? `Gap flagged at ${clock(gap.time)}. ${gap.closes ? 'Not forwarded.' : 'Waiting for the supervisor.'}`
+        : seen ? `Acknowledged at ${clock(seen.time)}. Waiting for the supervisor.` : 'Waiting for a person.',
+    met: triggered, passages: [], decision: null,
+    choices: [
+      {action: 'ACKNOWLEDGE', roles: ['operator'], open: open && triggered && !seen, done_at: seen?.time ?? null},
+      {action: 'FORWARD', roles: ['supervisor'], open: open && triggered, done_at: handoff?.time ?? null},
+      {action: 'FLAG_GAP', roles: gap ? ['supervisor'] : ['operator', 'supervisor'], open, done_at: gap?.time ?? null}],
+  }});
+  byId('cyber-case-source').hidden = false;
 }
 
 const pilotMinutes = (value) => value === null ? '—' : value + ' min';
@@ -979,6 +998,7 @@ function renderPilotCases() {
 
 pilotCaseFilter.addEventListener('change', renderPilotCases);
 byId('pilot-open-cases').addEventListener('click', () => byId('pilot-case-title').focus());
+const showPilotLine = (step, text) => window.HydroShieldFrame.line('pilot', step, text);
 
 function renderReplay(replay) {
   const hasRoutes = Boolean(replay?.routes?.length);
@@ -1105,6 +1125,8 @@ function renderPilotSummary(receipt) {
   guardrails.replaceChildren();
   guardrails.hidden = true;
   if (!receipt) {
+    showPilotLine('reading', 'The two reports do not match.');
+    showPilotLine('rule', 'No comparison. Both reports must cover the same cases.');
     for (const id of ['pilot-median', 'pilot-improvement', 'pilot-coverage',
       'pilot-coverage-counts', 'pilot-decision', 'pilot-decision-reason', 'pilot-horizon']) {
       byId(id).textContent = '';
@@ -1116,6 +1138,8 @@ function renderPilotSummary(receipt) {
     relative_reduction_percent: reduction, meets_25_percent_hypothesis: target,
   } = receipt;
   const ack = pilot.acknowledgement;
+  showPilotLine('reading', `Acknowledged in time: ${ack.acknowledged_cases} of ${ack.mature_cases} cases.`);
+  showPilotLine('rule', `${target === null ? 'The 25% target could not be checked.' : target ? 'The 25% target is met.' : 'The 25% target is not met.'} Limits broken: ${guardrail_failures.length} of 5.`);
   byId('pilot-median').textContent = pilotMinutes(ack.median_acknowledgement_minutes);
   const improvement = saved === null ? 'Median comparison unavailable'
     : saved === 0 ? 'No median change'

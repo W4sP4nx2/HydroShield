@@ -94,6 +94,8 @@ def examples() -> str:
         part("`POST /agents/api/duty`", "The operator acknowledges a case that meets its rule (`ACKNOWLEDGE`) or flags a gap. The decision and the hold stay open. "
              "A supervisor who flags a gap also rejects the suggested step, and gets a receipt. Forwarding is `APPROVE` in the decision above.",
              "/agents/api/duty", ("duty-request", gap), ("duty-reply", noted), sign_in="-b cookies.txt "),
+        part("`GET /agents/api/duty/{case_id}`", "One case in three steps: the reading, the rule and the human decision. Reading it starts nothing.",
+             "/agents/api/duty/WATER-01", None, ("case-now", client.get("/api/duty/WATER-01").json), "`run_id` is empty until somebody starts a review."),
         part("`GET /agents/{name}/instructions`", "The instructions of one agent, read from the running code.", "/agents/challenger/instructions", None,
              ("agent-instructions", card)),
     ]

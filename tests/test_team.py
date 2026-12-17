@@ -272,6 +272,19 @@ def test_each_case_shows_its_readings_its_rule_and_a_procedure(make, case, rule,
     assert view["passages"][0]["cited_by"] == "RULE" and view["passages"][0]["text"]
 
 
+def test_a_case_page_reads_the_case_without_starting_a_review(make):  # noqa: F811
+    client = make()
+    now = client.get("/api/duty/FLOOD-01").json
+    assert now["run_id"] is None and now["view"]["person"] == "No review yet." and now["view"]["rule"] == "Hold set: R2, R3 above the 2.40 m limit."
+    assert not any(item["open"] for item in now["view"]["choices"]) and client.get("/api/runs").json["runs"] == []
+    result = run(client)
+    after = client.get("/api/duty/FLOOD-01").json
+    assert after["run_id"] == result["review_id"] and after["view"] == talk(client, result)["view"]
+    assert duty(client, result, "operator", "ACKNOWLEDGE").status_code == 200
+    assert client.get("/api/duty/FLOOD-01").json["view"]["person"].startswith("Acknowledged at ")
+    assert client.get("/api/duty/NONE-01").status_code == 404 and make().get("/api/duty/WATER-01").json["run_id"] is None
+
+
 def test_the_operator_acknowledges_and_only_the_supervisor_forwards(make):  # noqa: F811
     client = make()
     result = run(client)

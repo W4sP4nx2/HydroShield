@@ -56,7 +56,7 @@ def samples(make):  # noqa: F811
         "refusal": {"reason": "WRONG_ROLE", "role": "analyst", "attempted": "APPROVE", "status": 403},
         "duty-request": {"review_id": "b" * 32, "action": "FLAG_GAP", "gap": "READING", "reviewer": "T"},
         "duty-note": (note := {"action": "FLAG_GAP", "gap": "READING", "role": "operator", "reviewer": "T", "at": "2026-12-17T14:00:00+00:00"}),
-        "duty-reply": {"note": note, "receipt": None}, "case-view": talk["view"],
+        "duty-reply": {"note": note, "receipt": None}, "case-view": talk["view"], "case-now": {"case_id": "FLOOD-01", "run_id": None, "view": talk["view"]},
         "agent-instructions": client.get("/agents/triage/instructions").json,
         "intake-step": {"case_id": "INTAKE-01", "step": "ACKNOWLEDGED"},
         "system-overview": client.get("/api/overview").json, "log-event": client.get("/api/events").json["events"][0],

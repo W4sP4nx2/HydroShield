@@ -1124,17 +1124,6 @@ td small {
   }
 }
 
-.water-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-.water-card h2 {
-  margin-bottom: 7px;
-}
-.water-card .table-wrap {
-  margin-top: 14px;
-}
 .water-card p {
   margin: 9px 0 0;
 }
@@ -2164,6 +2153,15 @@ summary:focus-visible {
   }
 }
 
+@media (max-width: 360px) {
+  .masthead {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block: 8px;
+  }
+}
+
 .headline-metrics {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
@@ -2226,6 +2224,54 @@ summary:focus-visible {
 .duty-step h4 {
   margin: 0;
   font-size: 15px;
+}
+
+.case-frame {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 4px 28px;
+}
+
+@media (min-width: 1000px) {
+  .case-frame:has(.duty-readings) {
+    grid-template-columns: 2.4fr 1.1fr 1.1fr;
+  }
+}
+
+.case-frame .duty-readings {
+  font-size: 13px;
+}
+
+.case-frame .duty-readings li {
+  column-gap: 7px;
+}
+
+details.panel.fold:not([open]) {
+  padding-block: 6px;
+}
+
+.case-frame .duty-step {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.case-frame h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.case-frame p {
+  margin: 0 0 8px;
+}
+
+.limits-line {
+  max-width: 78ch;
+  margin: 8px 0 16px;
+  font-size: 13px;
+}
+
+.view .page-intro {
+  margin-bottom: 14px;
 }
 
 .duty-line {

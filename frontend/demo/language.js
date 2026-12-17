@@ -10,6 +10,9 @@ window.HydroShieldLang = (() => {
   const ENGLISH = ['pilot', 'flood', 'evidence', 'turbidity', 'timing', 'capacity', 'duplicate-review', 'playground', 'controls'].map((id) => `#${id}`)
     .concat('.overview-research > :not(summary)', '.dev-details > :not(summary)').join(',');
   const SKIP = `script,style,code,pre,textarea,[data-keep],${ENGLISH}`;
+  const ALWAYS = 'script,style,code,pre,textarea,[data-keep]';
+  // The three steps, the title and the limits line of a research page are translated all the same.
+  const skipped = (element) => Boolean(element.closest(element.closest('[data-translate]') ? ALWAYS : SKIP));
   const NOTES = {
     'pt-BR': 'Texto em português traduzido por máquina. Falta a revisão de um falante nativo. Páginas de pesquisa, cenários, políticas e fontes ficam em inglês.',
     th: 'ข้อความภาษาไทยแปลด้วยเครื่อง ยังไม่ได้ตรวจโดยเจ้าของภาษา หน้าวิจัย สถานการณ์ นโยบาย และแหล่งที่มาเป็นภาษาอังกฤษ',
@@ -114,7 +117,7 @@ window.HydroShieldLang = (() => {
 
   function showText(node) {
     const parent = node.parentElement;
-    if (!parent || parent.closest(SKIP)) return;
+    if (!parent || skipped(parent)) return;
     const before = originals.get(node);
     const english = before && node.data === before.shown ? before.english : node.data;
     const {shown, known} = language === 'en' ? {shown: english, known: true} : swap(english);
@@ -124,7 +127,7 @@ window.HydroShieldLang = (() => {
   }
 
   function showNames(element) {
-    if (element.closest(SKIP)) return;
+    if (skipped(element)) return;
     const before = originals.get(element) ?? {};
     const after = {};
     for (const name of NAMES) {
@@ -175,6 +178,7 @@ window.HydroShieldLang = (() => {
     language = name;
     document.documentElement.lang = name;
     for (const part of document.querySelectorAll(ENGLISH)) part.lang = 'en';
+    for (const part of document.querySelectorAll('[data-translate]')) part.lang = name;
     show(document.body);
     if (name !== 'en') {
       watcher.observe(document.body, {childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: NAMES});

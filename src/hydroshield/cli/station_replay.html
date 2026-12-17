@@ -40,22 +40,17 @@
     }
   </style>
   <div class="page-intro">
-    <div>
-      <p class="eyebrow">USGS · LOUISIANA ESTUARIES</p>
-      <h1>Turbidity replay</h1>
-      <p class="lede">Would either model have flagged a new rise? Inspect one half-hour at a time, then reveal what happened.</p>
-    </div>
+    <h1>Turbidity replay</h1>
     <span class="pill neutral">Historical research</span>
   </div>
-  <!-- LATEST_OBSERVATION -->
-  <article class="panel" aria-label="Observation history">
+  <article class="panel stacked" aria-label="Observation history">
     <div class="timeline-controls">
       <label>Monitoring station<select id="ts-station"></select></label>
       <label>Day · UTC<select id="ts-date"></select></label>
       <label>Time · UTC<select id="ts-time"></select></label>
       <div class="time-buttons">
-        <button type="button" class="button subtle" id="ts-prev" aria-label="Previous half hour">−30 min</button>
-        <button type="button" class="button subtle" id="ts-next" aria-label="Next half hour">+30 min</button>
+        <button type="button" class="button subtle" id="ts-prev" aria-label="−30 min, previous half hour">−30 min</button>
+        <button type="button" class="button subtle" id="ts-next" aria-label="+30 min, next half hour">+30 min</button>
         <button type="button" class="button subtle" id="ts-flag">Next review</button>
       </div>
     </div>
@@ -70,6 +65,8 @@
       <p class="muted" id="ts-history"></p>
     </div>
   </article>
+  <details class="panel stacked fold page-more"><summary>Would the models have flagged a rise?</summary>
+  <p class="muted">Would either model have flagged a new rise? Inspect one half-hour at a time, then reveal what happened.</p>
   <div id="ts-live" aria-live="polite" aria-atomic="true">
     <div class="proof-grid" id="ts-cards"></div>
     <article class="panel" aria-label="Review comparison">
@@ -83,7 +80,9 @@
       <div id="ts-outcome" class="comparison" hidden></div>
     </article>
   </div>
-  <article class="panel stacked">
+  </details>
+  <details class="panel stacked fold page-more"><summary>Latest reading, method and source</summary>
+  <!-- LATEST_OBSERVATION -->
     <details>
       <summary>Compare results across both stations</summary>
       <div class="comparison" id="ts-comparison"></div>
@@ -96,5 +95,5 @@
       <p class="muted">These are research cutoffs, separate from any plant rule. Only approved historical observations enter this replay.</p>
     </details>
     <p class="muted footnote" id="ts-source"></p>
-  </article>
+  </details>
 </section>

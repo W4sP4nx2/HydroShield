@@ -29,8 +29,6 @@
     const scenario = byId('flood-scenario');
     const overlay = byId('flood-mask');
     const image = byId('flood-image');
-    const disposition = byId('flood-disposition');
-    const recorded = new Set();
     const refresh = byId('flood-model-refresh');
     const badge = byId('flood-service-status');
     const status = byId('flood-api-status');
@@ -352,29 +350,11 @@
         : canShowMask
         ? 'Illustrative camera evidence · The drawn outline and water fraction preview what the released model can support.'
         : 'Frame quality hold · The stale frame is excluded from mask display.';
-      const decision = byId('flood-decision');
-      decision.className = 'pill ' + (canShowMask ? 'amber' : 'rose');
-      decision.textContent = canShowMask ? 'Review suspected inundation' : 'Evidence HOLD';
-      byId('flood-action').textContent = canShowMask
-        ? 'Compare the water outline with the visible access path, rising level and the approved site procedure. Send the evidence to the duty operator for verification and acknowledgement.'
-        : frame.abstained
-        ? 'Ask the duty operator for a manual check using the current level reading and site procedure.'
-        : 'The level reading still needs review. Ask the duty operator for a manual check or a fresh frame before using camera evidence.';
-      disposition.textContent = canShowMask ? 'Simulate operator acknowledgement' : 'Simulate manual check request';
-      const recordedText = canShowMask
-        ? 'Simulated acknowledgement recorded for the current packet in this browser session.'
-        : 'Simulated manual check requested in this browser session. Camera evidence stays on HOLD.';
-      disposition.disabled = recorded.has(scenario.value);
-      byId('flood-disposition-status').textContent = disposition.disabled ? recordedText : '';
     }
 
     scenario.addEventListener('change', render);
     overlay.addEventListener('click', () => {
       overlay.setAttribute('aria-pressed', String(overlay.getAttribute('aria-pressed') !== 'true'));
-      render();
-    });
-    disposition.addEventListener('click', () => {
-      recorded.add(scenario.value);
       render();
     });
     refresh.addEventListener('click', loadModelStatus);

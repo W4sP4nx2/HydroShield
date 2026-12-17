@@ -28,6 +28,7 @@
   <script defer src="run-history.js"></script>
   <script defer src="system-overview.js"></script>
   <script defer src="hydro-chat.js"></script>
+  <script defer src="case-frame.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -85,6 +86,7 @@
         <div class="page-intro municipal-intro">
           <h1>Municipal review queue</h1>
         </div>
+        <p class="muted limits-line" data-translate></p>
         <div class="metrics headline-metrics" role="group" aria-label="Headline measures from the synthetic pilot">
           <article class="stat"><span class="stat-name">Time to acknowledgement, simulated pilot</span><strong id="headline-time"></strong><span id="headline-time-detail"></span></article>
           <article class="stat"><span class="stat-name">False reviews per station-day, simulated pilot</span><strong id="headline-false"></strong><span id="headline-false-detail"></span></article>
@@ -175,43 +177,34 @@
         </div>
       </section>
       <section class="view" id="water" data-group="indicators" hidden>
-        <div class="page-intro"><div><p class="eyebrow">WATER OPERATIONS</p><h1>Water evidence</h1><p class="lede">Three separate control points for duty operators and water-quality analysts.</p></div></div>
-        <div class="water-grid" id="water-grid"></div>
-        <article class="panel stacked">
-          <div class="panel-heading"><h2>Minimum review controls</h2></div>
-          <p class="muted">Keep the sample point, observed time, report time, unit, method or calibration, quality flag and source revision with every record.</p>
-          <a class="button subtle" href="/intake-rehearsal">Open intake rehearsal</a>
-          <div class="context-banner"><strong>Missing evidence stays visible</strong><p>Check the expected feed and sampling schedule before showing a status. Route qualified laboratory results to the water-quality analyst. Site procedures and approved permit conditions govern interpretation.</p></div>
+        <div class="page-intro"><h1>Water security</h1></div>
+        <article class="panel stacked" aria-labelledby="water-table-title">
+          <h2 id="water-table-title">Other water points, example readings</h2>
+          <div id="water-table"></div>
+          <details class="fold"><summary>What must be checked</summary>
+            <ul id="water-checks"></ul>
+            <p class="muted">Keep the sample point, observed time, report time, unit, method or calibration, quality flag and source revision with every record.</p>
+            <p class="muted">Missing evidence stays visible. Site procedures and approved permit conditions govern interpretation.</p></details>
+          <p><a class="button subtle" href="/intake-rehearsal">Open intake rehearsal</a></p>
         </article>
       </section>
 
       <section class="view" id="cyber" data-group="indicators" hidden>
-        <div class="page-intro"><div><p class="eyebrow">DEFENSIVE OT</p><h1>Cybersecurity dashboard</h1><p class="lede">Passive source health, defensive alerts and named human referral.</p></div><span class="pill amber">Read-only</span></div>
-        <div class="metrics evidence-metrics">
-          <article class="stat"><span class="stat-name">Current feeds</span><strong id="cyber-feeds"></strong><span>Against the fixture export schedule</span></article>
-          <article class="stat"><span class="stat-name">Evidence gaps</span><strong id="cyber-gap"></strong><span>Missing scheduled export</span></article>
-          <article class="stat"><span class="stat-name">Awaiting analyst</span><strong id="cyber-review"></strong><span id="cyber-review-state"></span></article>
-        </div>
-        <div class="secondary-grid">
-          <article class="panel">
-            <div class="panel-heading"><h2>Passive feed health</h2></div>
-            <div id="cyber-table"></div>
-          </article>
-          <article class="panel">
-            <div class="panel-heading"><h2>Analyst review</h2></div>
-            <p class="muted">The authentication fixture matched its persistence rule. Maintenance cause and incident status await adjudication.</p>
-            <div class="context-banner"><strong>Referral authority</strong><p>The duty operator can refer the record to the OT security lead. A trained analyst checks the approved scope, source integrity and maintenance context.</p></div>
-            <button class="button primary" data-nav="operations" data-case-id="OT-01">Open OT review</button>
-          </article>
-        </div>
+        <div class="page-intro"><h1>Cybersecurity and OT</h1></div>
+        <article class="panel stacked" aria-labelledby="cyber-title">
+          <h2 id="cyber-title">Feed health</h2>
+          <p id="cyber-feeds" class="duty-line"></p>
+          <div id="cyber-table"></div>
+          <details class="fold"><summary>Who checks what</summary>
+            <p class="muted">HydroShield only reads these feeds. The duty supervisor can forward the record to the OT security lead. A trained analyst checks the approved scope, source integrity and maintenance context. A maintenance window or a service account may explain the pattern.</p></details>
+        </article>
       </section>
 
       <section class="view" id="pilot" data-group="indicators" hidden>
         <div class="page-intro">
           <div>
-            <span class="pill amber">Synthetic comparison</span>
             <h1>Pilot results</h1>
-            <p class="lede">Verify the two cohorts before comparing acknowledgement and workload.</p>
+            <p class="muted limits-line"></p>
           </div>
           <div class="pilot-export">
             <button type="button" class="button primary" id="download-pilot-csv" aria-describedby="pilot-export-scope" disabled>Download pilot results (CSV)</button>
@@ -219,7 +212,7 @@
             <p id="pilot-export-status" role="status"></p>
           </div>
         </div>
-        <article class="panel" aria-labelledby="pilot-cohort-title">
+        <article class="panel stacked" aria-labelledby="pilot-cohort-title">
           <div class="panel-heading">
             <h2 id="pilot-cohort-title">Cohort gate</h2>
             <span class="pill" id="pilot-cohort-verdict"></span>
@@ -244,6 +237,14 @@
           </details>
         </article>
         <div id="pilot-results" hidden>
+          <article class="panel">
+            <h2>Baseline versus pilot</h2>
+            <div id="pilot-table"></div>
+            <details class="fold"><summary>How to read this table</summary>
+              <p class="muted">The clock starts when the frozen rule first qualifies and stops at the first qualified human acknowledgement. <span id="pilot-horizon"></span></p>
+              <p class="muted">The 25% median reduction is a workflow hypothesis. A real comparison uses authorized incident logs, an independently defined cohort and agreed workload bounds.</p></details>
+          </article>
+          <details class="panel stacked fold page-more" id="pilot-more"><summary>Decision, replays, workload and single cases</summary>
           <div class="metrics evidence-metrics">
             <article class="stat"><span class="stat-name">Median among on-time acknowledgements</span><strong id="pilot-median"></strong><span id="pilot-improvement"></span></article>
             <article class="stat"><span class="stat-name">Acknowledged by horizon</span><strong id="pilot-coverage"></strong><span id="pilot-coverage-counts"></span></article>
@@ -255,11 +256,6 @@
               <button type="button" class="text-button" id="pilot-open-cases">Review cases</button>
             </article>
           </div>
-          <article class="panel">
-            <div class="panel-heading"><div><h2>Baseline versus pilot</h2><p class="muted">The clock starts when the frozen rule first qualifies and stops at the first qualified human acknowledgement. <span id="pilot-horizon"></span></p></div></div>
-            <div id="pilot-table"></div>
-            <p class="context-inline">The 25% median reduction is a workflow hypothesis. A real comparison uses authorized incident logs, an independently defined cohort and agreed workload bounds.</p>
-          </article>
           <article class="panel stacked" id="pilot-replay-panel" aria-labelledby="pilot-replay-title" hidden>
             <h2 id="pilot-replay-title">Replayed cases</h2>
             <p class="muted" id="pilot-replay-description"></p>
@@ -334,33 +330,30 @@
             <div id="pilot-case-table"></div>
             <section id="pilot-case-detail" class="context-banner" aria-labelledby="pilot-case-detail-title" hidden></section>
           </article>
+          </details>
         </div>
       </section>
       <section class="view" id="flood" data-group="indicators" hidden>
-        <div class="page-intro">
-          <div><h1>Flood review</h1><p class="lede">Review suspected inundation at an intake camera with a separate level reading.</p></div>
-        </div>
-        <article class="panel" aria-labelledby="flood-see-title">
-          <div class="panel-heading"><h2 id="flood-see-title">See · Intake evidence</h2><span class="pill" id="flood-input-status"></span></div>
-          <label for="flood-scenario">Evidence packet</label>
-          <select id="flood-scenario"><option value="current">Current camera and level</option><option value="stale">Stale camera, current level</option><option value="abstained">Current camera, simulated model abstention</option></select>
-          <div id="flood-inputs" class="context-inline">
-            <p id="flood-gauge-evidence"></p>
-            <p id="flood-camera-evidence"></p>
-          </div>
+        <div class="page-intro"><h1>Flood review</h1></div>
+        <article class="panel stacked" aria-labelledby="flood-see-title">
+          <div class="panel-heading"><h2 id="flood-see-title">Camera view, drawn example</h2><span class="pill" id="flood-input-status"></span></div>
           <figure class="flood-figure">
             <div class="flood-grid" id="flood-image" role="img"></div>
             <figcaption id="flood-legend" class="muted"></figcaption>
           </figure>
-        </article>
-        <article class="panel stacked" aria-labelledby="flood-segment-title">
-          <div class="panel-heading"><h2 id="flood-segment-title">Segment · Camera region of interest</h2><span class="pill neutral">Drawn example</span></div>
-          <p id="flood-mask-result" class="context-inline" role="status"></p>
+          <p id="flood-mask-result" class="duty-line" role="status"></p>
           <button type="button" class="button subtle" id="flood-mask" aria-pressed="false">Water mask</button>
-          <p class="muted">The walkthrough uses a drawing with a hand-made mask, not a camera frame. A released SegFormer-B0 checkpoint would predict water and background in a qualified camera frame. Excluded pixels stay out of the area calculation.</p>
-        </article>
-        <article class="panel stacked" aria-labelledby="flood-model-title">
-          <div class="panel-heading"><h2 id="flood-model-title">Camera model</h2><span id="flood-service-status" class="pill amber">Live vision unavailable</span></div>
+          <details class="fold"><summary>Try a stale or unsure camera</summary>
+            <label for="flood-scenario">Evidence packet</label>
+            <select id="flood-scenario"><option value="current">Current camera and level</option><option value="stale">Stale camera, current level</option><option value="abstained">Current camera, simulated model abstention</option></select>
+            <div id="flood-inputs">
+              <p id="flood-gauge-evidence" class="muted"></p>
+              <p id="flood-camera-evidence" class="muted"></p>
+            </div>
+            <p class="muted">This is a drawing with a hand-made mask, not a camera frame. Excluded cells stay out of the area calculation.</p></details>
+          <details class="fold"><summary>Camera model status</summary>
+          <section aria-labelledby="flood-model-title">
+          <div class="panel-heading"><h3 id="flood-model-title">Camera model</h3><span id="flood-service-status" class="pill amber">Live vision unavailable</span></div>
           <p id="flood-api-status" class="context-inline" role="status">Checking the camera model service.</p>
           <div class="button-row">
             <button type="button" id="flood-model-refresh" class="button subtle">Check model status</button>
@@ -384,32 +377,22 @@
             <summary>Camera API requirements</summary>
             <p class="muted"><code>POST /v1/vision/analyze</code> requires an approved camera release, permission to evaluate cases and a frame in the approved scope.</p>
           </details>
-        </article>
-        <article class="panel stacked" aria-labelledby="flood-decide-title">
-          <div class="panel-heading"><h2 id="flood-decide-title">Decide · Operator review</h2><span class="pill" id="flood-decision"></span></div>
-          <p id="flood-action" role="status"></p>
-          <p class="muted">The duty operator verifies the evidence against the site procedure and acknowledges the case. A supervisor approves any simulated handoff. Physical isolation remains a separate authorized site decision.</p>
-          <button class="button subtle" type="button" id="flood-disposition"></button>
-          <p id="flood-disposition-status" class="context-inline" role="status"></p>
+          </section>
+          </details>
         </article>
       </section>
       <section class="view" id="evidence" data-group="indicators" hidden>
-        <div class="page-intro"><div><p class="eyebrow">EVIDENCE EXPLORER</p><h1>Satellite evidence</h1><p class="lede">Historical public observations for the Itajaí–Blumenau research area.</p></div><span class="pill teal">Public research</span></div>
-        <div class="metrics evidence-metrics" aria-label="Public evidence indicators">
-          <article class="stat"><span class="stat-name">Layers present</span><strong id="satellite-coverage"></strong><span>Configured source coverage</span></article>
-          <article class="stat"><span class="stat-name">IMERG observations</span><strong id="satellite-intervals"></strong><span id="satellite-grid">Half-hours</span></article>
-          <article class="stat"><span class="stat-name">IMERG precipitation</span><strong id="satellite-rainfall"></strong><span id="satellite-window">One native cell</span></article>
-        </div>
-        <article class="panel">
-          <div class="panel-heading"><div><p class="eyebrow">SOURCE MANIFEST</p><h2>Observed layers</h2></div><span class="pill amber">Independent review pending</span></div>
+        <div class="page-intro"><h1>Satellite evidence</h1></div>
+        <article class="panel stacked" aria-labelledby="satellite-title">
+          <h2 id="satellite-title">Public research layers</h2>
           <div id="satellite-layers"></div>
-          <div class="context-banner">
-            <strong id="satellite-decision"></strong>
+          <details class="fold"><summary>What these layers can and cannot show</summary>
+            <p><strong id="satellite-decision"></strong></p>
             <p id="satellite-claim"></p>
             <p id="satellite-assumptions"></p>
-          </div>
-          <button class="button subtle" data-nav="playground" data-preset="/demo/v1/provenance">Inspect provenance in playground</button>
+            <button class="button subtle" data-nav="playground" data-preset="/demo/v1/provenance">Inspect provenance in playground</button></details>
         </article>
+        <details class="panel stacked fold"><summary>Map of the study area</summary>
         <figure class="map-panel stacked">
           <div class="panel-heading"><div><h2>Itajaí–Blumenau</h2></div><span class="pill teal">Public geography</span></div>
           <div class="map-display">
@@ -423,6 +406,7 @@
             <a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener">Basemap source</a>
           </figcaption>
         </figure>
+        </details>
       </section>
       <section class="view" id="settings" data-group="technical" hidden>
         <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your AI key, and what each role may do.</p></div></div>

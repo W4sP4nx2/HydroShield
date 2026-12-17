@@ -35,11 +35,10 @@
     @media(max-width:560px){#timing .clock-controls label{width:100%}#timing .lag button{min-width:2.4rem;padding:0 .4rem}}
   </style>
   <div class="page-intro">
-    <div><p class="eyebrow">RESEARCH · 2025 UTC</p><h1>Review timing</h1>
-    <p class="lede">How many warnings would reach a reviewer before turbidity crossed 60.3 FNU?</p></div>
+    <h1>Review timing</h1>
     <button class="button subtle" type="button" id="timing-open" data-nav="turbidity">Inspect one reading</button>
   </div>
-  <article class="panel" aria-label="Timing assumptions">
+  <article class="panel stacked" aria-label="Timing assumptions">
     <div class="clock-controls">
       <label>Station<select id="timing-site"></select></label>
       <label>Workload rule<select id="timing-rule">
@@ -53,22 +52,23 @@
         <div class="lag" id="timing-lag" role="group" aria-labelledby="timing-lag-label"></div>
       </div>
     </div>
-    <p class="note" style="margin-top:.8rem" id="timing-note"></p>
   </article>
   <div role="status" aria-atomic="true">
     <div class="time-cards" id="timing-cards"></div>
-    <article class="panel">
+  </div>
+  <details class="panel fold page-more"><summary>Method, more results and source</summary>
+    <p class="note" style="margin-top:.8rem" id="timing-note"></p>
+    <article>
       <h2>Both LoRA windows together</h2>
       <p id="timing-joint" style="margin-top:.35rem"></p>
       <p class="note">Original daily schedules, one review per window. Simultaneous selections count once. A single daily allowance shared by both windows would need its own replay.</p>
     </article>
-  </div>
-  <article class="panel" id="timing-upstream">
+  <article id="timing-upstream">
     <details><summary>Did upstream observations help with sudden jumps?</summary>
     <div id="timing-findings"></div>
     <p class="note">Separate Hackberry study of 41 jumps, using water and weather data at least an hour old. The delay controls above affect only the original LoRA and current reading. Rain from either airport gave no consistent gain.</p></details>
   </article>
-  <article class="panel">
+  <article>
     <details><summary>Training, delivery and review definitions</summary>
     <p id="timing-fit"></p>
     <p>Both horizons use supervised binary classification with frozen rank-2 LoRA adapters. The reference method uses the latest available turbidity alone. Scores rank checks. Each method can spend one simulated review per UTC day per horizon.</p>
@@ -76,4 +76,5 @@
     <p>Delivery times are assumed. Historical sensor records do not establish when data were available or how operators would respond. No new observations enter model inference.</p></details>
   </article>
   <p class="note" style="margin-top:1rem" id="timing-scope"></p>
+  </details>
 </section>

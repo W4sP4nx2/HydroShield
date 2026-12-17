@@ -5,6 +5,7 @@ Forwarding is the supervisor's approval in records.py. The operator acknowledges
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import NoReturn
@@ -17,8 +18,9 @@ from hydroshield.roles import Permission, RoleId, RoleRefused
 from . import team
 from .access import current_role, require
 from .contracts import checked, read
-from .duty_contracts import GAPS, CaseView, DutyReply, DutyRequest
+from .duty_contracts import GAPS, CaseNow, CaseView, DutyReply, DutyRequest
 from .findings import TITLE, passage
+from .crew import AgentInputError
 from .flow import AlreadyDecided, Flow, RunNotFound
 from .http_input import RequestError, read_body
 from .store import RecordLog
@@ -79,6 +81,23 @@ def _seen(store: RecordLog, scope: str, run_id: str) -> tuple[list[dict], dict]:
 
 
 def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str], count: Callable[[str], None], spend: Callable[[], None]) -> None:
+    @app.get("/api/duty/<case_id>")
+    def case_now(case_id: str) -> Response:
+        """The three steps of a case for its own page. Reading it starts nothing and records nothing."""
+        crew, owner = flow.crew, scope()
+        try:
+            crew.check_case(case_id)
+        except AgentInputError:
+            raise RequestError(404, "Unknown case.") from None
+        newest = next((run for run in reversed([json.loads(row.body) for row in store.rows("run", owner)]) if run["case_id"] == case_id), None)
+        messages = team.messages(store, owner, newest["trace_id"]) if newest else []
+        shown = view(messages, newest["sources"]) if messages else None
+        if shown and shown["readings"]:  # A run from before this view existed kept none, so the page shows the case as it is now.
+            return jsonify(checked(CaseNow, {"case_id": case_id, "run_id": newest["trace_id"], "view": shown}))
+        found = crew.findings(case_id, crew.evidence_agent(case_id))
+        before = {**view([{"kind": "Evidence", "found": found, "hold": False}], []), "person": "No review yet."}
+        return jsonify(checked(CaseNow, {"case_id": case_id, "run_id": None, "view": before}))
+
     @app.post("/api/duty")
     def on_duty() -> Response:
         """Acknowledge a case or flag a gap. A supervisor who flags a gap also rejects the suggested step."""

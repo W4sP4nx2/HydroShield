@@ -91,6 +91,9 @@
     el('diff').textContent = value === null ? 'No interpolation' : value === cutoff ?
       'At research cutoff' : format(Math.abs(value-cutoff)) + (value < cutoff ? ' below' : ' above') + ' cutoff';
     el('at').textContent = stamp(position) + ' UTC';
+    const step = (name, line) => window.HydroShieldFrame?.line('turbidity', name, line);
+    step('reading', value === null ? 'No approved reading at this time.' : 'Turbidity ' + format(value) + ' at ' + stamp(position) + ' UTC.');
+    step('rule', value === null ? 'No check without a reading.' : format(value) + ' is ' + (value > cutoff ? 'above' : 'not above') + ' the ' + format(cutoff) + ' research limit.');
     const observed = last => record.rows.slice(Math.max(0,position-last),position+1).filter(r => r[0] !== null).length;
     el('coverage').textContent = 'Past 12 hours · ' + observed(24) + ' of 25 readings · gaps left blank';
     el('history').textContent = 'Forecast inputs · ' + observed(4) + ' of 5';

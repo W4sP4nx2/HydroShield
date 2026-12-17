@@ -8,7 +8,7 @@ from pydantic import Field, model_validator
 
 from hydroshield.roles import RoleId
 
-from .contracts import CONTRACTS, Contract, Decision, Digest, Receipt, ReviewId, Text
+from .contracts import CONTRACTS, CaseId, Contract, Decision, Digest, Receipt, ReviewId, Text
 from .run_contracts import Time
 
 DutyAction = Literal["ACKNOWLEDGE", "FORWARD", "FLAG_GAP"]
@@ -107,7 +107,16 @@ class CaseView(Contract):
     decision: Decision | None
 
 
+class CaseNow(Contract):
+    """One case as it stands: its newest review, or only what the fixed rule says when nobody has started a review yet."""
+
+    case_id: CaseId
+    run_id: ReviewId | None
+    view: CaseView
+
+
 CONTRACTS.update({
+    "case-now": (CaseNow, "Record log", "Flood and Water pages", "Without a review, no choice is open."),
     "duty-request": (DutyRequest, "Operator or supervisor", "Review coordinator", "Acknowledge, or flag a gap with its kind."),
     "duty-note": (DutyNote, "Operator or supervisor", "Review coordinator", "It decides nothing."),
     "duty-reply": (DutyReply, "Review coordinator", "Agentic actions page", "A receipt only when a supervisor flags a gap."),

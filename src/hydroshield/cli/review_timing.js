@@ -66,6 +66,9 @@
     Array.from(el('lag').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===lag)));
     el('note').textContent=notes[rule]+' Both bars start at zero and span all reachable rises.';
     el('cards').replaceChildren(panel(site,'30',0,rule),panel(site,'120',1,rule));
+    const two=method=>totals(site.timing,rule,'120',method);
+    window.HydroShieldFrame?.line('timing','reading',site.count.toLocaleString('en-US')+' approved readings from '+site.name+'.');
+    window.HydroShieldFrame?.line('timing','rule','Early warnings before 60.3 FNU, within 2 hours: model '+two('lora').useful+', current reading '+two('current').useful+'.');
     const j=site.timing.joint_lora;
     el('joint').textContent=j.selections+' selections · '+j.same_time+' simultaneous pairs · '+
       j.distinct_times+' distinct review times on '+j.review_days+' days. '+j.two_review_days+' days had two review times.';

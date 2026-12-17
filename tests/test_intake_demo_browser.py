@@ -296,6 +296,7 @@ def test_flood_review_displays_signed_training_evidence(intake_url):
         try:
             page = browser.new_page(viewport={"width": 390, "height": 844})
             assert page.goto(f"{intake_url}/#flood").status == 200
+            page.get_by_text("Camera model status", exact=True).click()
             sync.expect(page.locator("#flood-service-status")).to_have_text("Synthetic rehearsal ready")
             sync.expect(page.locator("#flood-training-receipt")).to_have_text("2026-11-26 04:23 UTC · Fixture time")
             sync.expect(page.locator("#flood-model-score")).to_have_text(
@@ -476,6 +477,7 @@ def test_flood_review_displays_only_target_metrics_bound_to_readiness(intake_url
             page.route("**/edge/v1/vision/target-metrics", target_metrics)
             assert page.goto(f"{intake_url}/#flood").status == 200
             target = page.locator("#flood-target-metrics")
+            page.get_by_text("Camera model status", exact=True).click()
             sync.expect(target).to_be_visible()
             sync.expect(target.get_by_text("40 frames · 6 event groups", exact=True)).to_be_visible()
             sync.expect(target.get_by_text("85.0% · 80.0% minimum · 3 px tolerance")).to_be_visible()
@@ -911,6 +913,7 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
 
             pair.select_option("matched")
             sync.expect(page.get_by_text("Cohort matched", exact=True)).to_be_visible()
+            page.locator("#pilot-more > summary").click()
             sync.expect(page.get_by_text("HOLD", exact=True)).to_be_visible()
             sync.expect(
                 page.get_by_text("25% hypothesis met", exact=False)
@@ -1250,7 +1253,8 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
                 "button", name="See how camera evidence reaches the app"
             ).click()
             sync.expect(page.get_by_text("Inputs current", exact=True)).to_be_visible()
-            model = page.get_by_role("article", name="Camera model", exact=True)
+            page.get_by_text("Camera model status", exact=True).click()
+            model = page.get_by_role("region", name="Camera model", exact=True)
             sync.expect(
                 model.get_by_text("Model service offline", exact=True)
             ).to_be_visible()
@@ -1260,7 +1264,7 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
             model.get_by_text("Camera API requirements", exact=True).click()
             sync.expect(endpoint).to_be_visible()
             sync.expect(
-                page.get_by_text("Drawn example", exact=True)
+                page.get_by_role("heading", name="Camera view, drawn example")
             ).to_be_visible()
             mask = page.get_by_role("button", name="Water mask", exact=True)
             mask.click()
@@ -1268,22 +1272,15 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
             sync.expect(
                 page.get_by_role("img", name="Drawn mask", exact=False)
             ).to_be_visible()
-            sync.expect(
-                page.get_by_text("Review suspected inundation", exact=True)
-            ).to_be_visible()
-            page.get_by_role("button", name="Simulate operator acknowledgement").click()
-            sync.expect(
-                page.get_by_text("Simulated acknowledgement recorded", exact=False)
-            ).to_be_visible()
+            for step in ("1 · Reading", "2 · Rule", "3 · Human decision"):
+                sync.expect(page.get_by_role("region", name=step)).to_be_visible()
+            sync.expect(page.get_by_text("Invented river gauge, case FLOOD-01")).to_be_visible()
+            page.get_by_text("Try a stale or unsure camera", exact=True).click()
             page.get_by_label("Evidence packet").select_option("stale")
             sync.expect(mask).to_be_disabled()
             sync.expect(mask).to_have_attribute("aria-pressed", "false")
             sync.expect(page.get_by_text("Evidence HOLD", exact=True)).to_be_visible()
             sync.expect(page.get_by_text("Mask withheld", exact=False)).to_be_visible()
-            page.get_by_role("button", name="Simulate manual check request").click()
-            sync.expect(
-                page.get_by_text("Camera evidence stays on HOLD", exact=False)
-            ).to_be_visible()
             page.get_by_label("Evidence packet").select_option("abstained")
             sync.expect(page.get_by_text("Inputs current", exact=True)).to_be_visible()
             sync.expect(mask).to_be_disabled()
@@ -1320,6 +1317,7 @@ def test_browser_routing_handoff_requires_separate_human_approval(
             page.on("pageerror", lambda error: errors.append(str(error)))
             assert page.goto(url + "/#pilot").status == 200
             page.wait_for_load_state("networkidle")
+            page.locator("#pilot-more > summary").click()
             case_panel = page.get_by_role("article", name="Case drill-down")
             case_panel.get_by_label("Case filter").select_option("missed")
             handoff = case_panel.get_by_role("region", name="Routing review handoff")
@@ -1409,14 +1407,16 @@ def test_station_replay_keeps_public_context_and_future_outcomes_separate(intake
             page.set_viewport_size({"width": width, "height": 900})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert target("plot").is_visible()
-        before = target("cards").inner_text()
+        before = target("cards").text_content()
         assert "39 of 310" in before and "69 of 310" in before
+        page.get_by_text("Latest reading, method and source", exact=True).click()
+        page.get_by_text("Would the models have flagged a rise?", exact=True).click()
         target("check").click()
         sync.expect(target("latest-value")).to_contain_text("Delayed · 81.90 FNU · Provisional")
         target("check").click()
         sync.expect(target("latest-value")).to_contain_text("No verified reading")
         assert "81.90" not in target("latest-value").inner_text()
-        assert target("cards").inner_text() == before and len(requests) == 2
+        assert target("cards").text_content() == before and len(requests) == 2
         target("reveal").click()
         sync.expect(target("outcome")).to_contain_text("Current reading false review")
         target("flag").click()

@@ -65,6 +65,7 @@ def test_indicator_contract_and_timing(versioned_server, intake_url):
             for mode, long in [("fixed", ["35", "32"]), ("receipt_day", ["35", "35"]), ("matched", ["35", "29"])]:
                 page.select_option("#timing-rule", mode)
                 assert counts() == ["0", "0", *long]
+            page.get_by_text("Method, more results and source", exact=True).click()
             page.locator("#timing-upstream > details > summary").click()
             sync.expect(page.locator("#timing-findings")).to_contain_text("0 of 96 comparisons")
             sync.expect(page.locator("#timing-findings")).to_contain_text("11 jumps · 38 rises overall · 107 false")
@@ -76,6 +77,7 @@ def test_indicator_contract_and_timing(versioned_server, intake_url):
             sync.expect(page.locator("#turbidity h1")).to_be_focused()
             sync.expect(page.locator("#ts-station")).to_have_value("1")
             page.select_option("#ts-station", "0")
+            page.get_by_text("Would the models have flagged a rise?", exact=True).click()
             page.locator("#ts-reveal").click()
             sync.expect(page.locator("#ts-outcome")).to_be_visible()
             page.locator("#ts-next").click()
