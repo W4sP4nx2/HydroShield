@@ -248,5 +248,5 @@ window.HydroShieldRoles = (() => {
     if (table) head();
   }
 
-  return {icon, can, who, watch, syncIntake, called};
+  return {icon, can, who, current: () => card()?.id ?? 'everyone', watch, syncIntake, called};
 })();

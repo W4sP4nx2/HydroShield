@@ -333,8 +333,8 @@ class Flow:
             raise PermissionError(f"The {name} step may not write that field.")
         update = {field: _FIELDS[field].validate_python(value) for field, value in update.items()}
         extra = dict(more[0]) if more else {}
-        done = extra.pop("done", [])  # What the step did, for the conversation.
-        self.store.append(context.scope, *team.after(name, state.model_dump(), update, goto, {**extra, "done": done}, context.scope,
+        shown = {"done": extra.pop("done", []), "found": extra.pop("found", None)}  # What the step did and read, for the conversation.
+        self.store.append(context.scope, *team.after(name, state.model_dump(), update, goto, {**extra, **shown}, context.scope,
                                                      get_config()["configurable"]["trace_id"]))
         if name in ("review", "person"):  # The trace is written by the review step, so it lists the steps before it.
             return update, goto
@@ -366,7 +366,7 @@ class Flow:
             lines.append(("challenger", "Calls its read tools, then looks for a reason to hold the proposed step."))
         if effort != "RULES":
             lines.append(("citations", "Drops any claim its sources do not support."))
-        lines += [("review", "Assembles the result and saves the trace."), ("person", "Approves or rejects. Nobody else can.")]
+        lines += [("review", "Assembles the result and saves the trace."), ("person", "Acknowledges, forwards or flags a gap. No agent can.")]
         plan = checked(CasePlan, {
             "trace_id": state.trace_id, "case_id": state.case_id, "effort": effort, "effort_reason": reason,
             "token_cap": get_config()["configurable"]["token_cap"], "blocks": [{"block": name, "why": text} for name, text in lines]})
@@ -393,13 +393,16 @@ class Flow:
 
     def _evidence(self, state: ReadInput, context: RunContext) -> tuple:
         packet = self._timed("evidence", self.crew.evidence_agent, state.case_id)
-        return {"packet": packet, "held": packet["state"] == "HELD"}, ["brief"], {"done": self.crew.rule_checks(state.case_id, packet)}
+        return {"packet": packet, "held": packet["state"] == "HELD"}, ["brief"], self._checked(state.case_id, packet)
+
+    def _checked(self, case_id: str, packet: dict) -> dict:
+        return {"done": self.crew.rule_checks(case_id, packet), "found": self.crew.findings(case_id, packet)}
 
     def _satellite(self, state: ReadInput, context: RunContext) -> tuple:
         packet = self._timed("satellite", self.crew.satellite_agent, state.case_id)
         camera = {"status": "RESEARCH_ONLY", "blockers": ["MODEL_FAILED_PROMOTION"], "evidence_basis": "none",
                   "fact": "The satellite flood model is RESEARCH_ONLY. It cannot release this hold."}
-        return {"packet": packet, "camera": camera, "held": True}, ["brief"]
+        return {"packet": packet, "camera": camera, "held": True}, ["brief"], self._checked(state.case_id, packet)
 
     def _vision(self, state: ReadInput, context: RunContext) -> tuple:
         try:

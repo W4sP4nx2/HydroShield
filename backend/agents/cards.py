@@ -31,13 +31,15 @@ TITLES = {"HOLD_REVIEW": "{0} is on hold. What should happen next?",
           "CHALLENGER_CONCERN": "The second check raised a concern on {0}. Review it?",
           "ALERT": "A new model version was pushed. Review it?",
           "SERVICE": "A service does not answer.",
-          "DECISION_WAITING": "{0}: the agents suggest a step. Approve it?",
+          "DECISION_WAITING": "{0}: the agents suggest a step. Forward it?",
           "HANDED_OFF": "{0} was handed to you. Mark it as received."}
-DETAILS = {"DECISION_WAITING": "The agents have finished. Approve or reject their suggested step. Nothing happens until you decide.",
+DETAILS = {"DECISION_WAITING": "The agents have finished. Forward their suggested step or flag a gap. Nothing happens until you decide.",
+           "GAP": "The operator flagged a gap. Read it before you decide.",
            "HANDED_OFF": "A supervisor approved the step. This is a simulation, so nothing was sent."}
 # The newest run of each case, with what is still open. `earlier` counts the runs of the case that already waited for a decision before it.
 OPEN = """SELECT e.case_id, e.trace_id, e.created_at, e.kind, e.to_role, e.hold,
-    (SELECT COUNT(*) FROM agent_case_events p WHERE p.scope = e.scope AND p.case_id = e.case_id AND p.kind = e.kind AND p.record_seq < e.record_seq) AS earlier
+    (SELECT COUNT(*) FROM agent_case_events p WHERE p.scope = e.scope AND p.case_id = e.case_id AND p.kind = e.kind AND p.record_seq < e.record_seq) AS earlier,
+    (SELECT COUNT(*) FROM agent_case_events p WHERE p.scope = e.scope AND p.trace_id = e.trace_id AND p.kind = 'gap_flagged') AS gaps
   FROM agent_case_events e WHERE e.scope = ? AND (
     (e.kind = 'waiting_for_decision' AND NOT EXISTS (SELECT 1 FROM agent_case_events d WHERE d.trace_id = e.trace_id AND d.kind = 'decided'))
     OR (e.kind = 'handed_off' AND NOT EXISTS (SELECT 1 FROM agent_case_events d WHERE d.trace_id = e.trace_id AND d.kind = 'acknowledged')))
@@ -96,7 +98,7 @@ def _from_event(event: dict, tenant: str) -> dict:
     """A case event that asks somebody for work. The pop-up is only for the first waiting decision of a case."""
     kind = "DECISION_WAITING" if event["kind"] == "waiting_for_decision" else "HANDED_OFF"
     return {"id": hashlib.sha256(f"{event['kind']}:{event['trace_id']}".encode()).hexdigest()[:16], "kind": kind,
-            "title": TITLES[kind].format(event["case_id"]), "detail": DETAILS[kind], "case_id": event["case_id"], "review_id": event["trace_id"],
+            "title": TITLES[kind].format(event["case_id"]), "detail": DETAILS["GAP" if event["gaps"] and kind == "DECISION_WAITING" else kind], "case_id": event["case_id"], "review_id": event["trace_id"],
             "hold": bool(event["hold"]), "created_at": event["created_at"], "roles": [event["to_role"]], "tenant": tenant,
             "popup": kind == "DECISION_WAITING" and not event["earlier"]}
 

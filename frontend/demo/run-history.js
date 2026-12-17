@@ -89,7 +89,8 @@ window.HydroShieldRuns = (() => {
     button.addEventListener('click', async () => {
       try {
         window.HydroShieldAgentActivity.record(await call(`runs/${run.trace_id}/resume`, 'POST', {question: ''}));
-        byId('activity-title').focus();
+        await window.HydroShieldTeam.open(run.trace_id);
+        byId('duty-person').focus();
       } catch (error) {
         say(error.message, true);
       }

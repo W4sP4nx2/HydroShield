@@ -91,7 +91,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
         return await forward(request, "/api/cards/ack")
 
     @router.post("/api/{name}")
-    async def write(name: Literal["key", "review", "decision", "live-test", "review-focus", "satellite", "image-check", "intake"], request: Request) -> Response:
+    async def write(name: Literal["key", "review", "decision", "duty", "live-test", "review-focus", "satellite", "image-check", "intake"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/api/hydro/status")

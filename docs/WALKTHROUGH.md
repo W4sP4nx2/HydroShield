@@ -55,7 +55,7 @@ Open **Overview**. The two figures at the top are what a pilot would measure: th
    | SAT-01, SAT-02 | Satellite water maps from a research model | Yes |
 
 3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
-4. As the **Supervisor**, under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
+4. Under **Human decision**, enter an alias. The **Operator** can select **Acknowledge** or **Flag a gap**. The **Supervisor** can select **Forward** or **Flag a gap**.
 5. Still as the Supervisor, under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
 6. Read **Handover checks**. The monitor lists what a person should look at: a case that has waited for more than 30 minutes, a decision that differs from the agents' step, a likely false alarm, or a missing record. A late case or a missing record goes to the supervisor's bell, and the other checks go to the analyst's. The monitor can't decide or release anything.
 7. Under **Run history**, open a run to see its plan, steps, sources and AI tokens. If an AI step failed, it shows why, such as a used-up quota. **Open for a decision** brings back a run that still waits for a person, also after a restart.
@@ -143,7 +143,7 @@ Under **Agentic actions**, select **Run all cases**. Open a case under **How a c
 | Citation check | Every claim and the source it names | Fixed check | Drop a claim that its source doesn't support |
 | Handover monitor | Every run, handoff, decision and receipt of one visitor | Fixed rules | Tell people with a note and a card. It can't change anything |
 | Hydro chat | The demo scenarios, and labelled background for questions about governance | Scenario search, plus your AI model with a key | Explain a case or policy. It does not feed the decision |
-| Person | The suggested step, the facts and any hold | Human judgement | Approve or reject, which writes the receipt |
+| Person | The suggested step, the facts and any hold | Human judgement | Forward or flag a gap, which writes the receipt |
 
 Triage and challenger normally use the same model, so the second check is not independent. The satellite model and the camera model are separate. Neither can release a hold.
 

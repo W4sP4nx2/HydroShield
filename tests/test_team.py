@@ -251,6 +251,72 @@ def test_another_visitor_sees_nothing(make, monkeypatch):  # noqa: F811
     assert "refused" not in kinds(first)
 
 
+# ---- one view for the person on duty --------------------------------------------------------------------------------
+
+def duty(client, result, role, action, gap=None):
+    return acting(client, role).post("/api/duty", json={"review_id": result["review_id"], "action": action, "reviewer": "T", **({"gap": gap} if gap else {})})
+
+
+def opened(client, result):
+    return {item["action"]: item["open"] for item in talk(client, result)["view"]["choices"]}
+
+
+@pytest.mark.parametrize("case, rule, qualities", [
+    ("FLOOD-01", "Hold set: R2, R3 above the 2.40 m limit.", ["VALID"] * 3), ("WATER-01", "Hold set: R2, R3 below the 0.40 mg/L limit.", ["VALID"] * 3),
+    ("INTAKE-01", "Rule met, no hold: R1, R2 above the 30 NTU limit.", ["VALID"] * 2), ("INTAKE-02", "Hold set: no usable reading for R2.", ["VALID", "MISSING"])])
+def test_each_case_shows_its_readings_its_rule_and_a_procedure(make, case, rule, qualities):  # noqa: F811
+    client = make()
+    view = talk(client, run(client, case))["view"]
+    assert view["rule"] == rule and [row["quality"] for row in view["readings"]] == qualities and view["person"] == "Waiting for a person."
+    assert all(row["place"] and row["at"] and row["unit"] for row in view["readings"])
+    assert view["passages"][0]["cited_by"] == "RULE" and view["passages"][0]["text"]
+
+
+def test_the_operator_acknowledges_and_only_the_supervisor_forwards(make):  # noqa: F811
+    client = make()
+    result = run(client)
+    assert opened(client, result) == {"ACKNOWLEDGE": True, "FORWARD": True, "FLAG_GAP": True}
+    for role in ("everyone", "energy", "analyst", "supervisor"):
+        assert duty(client, result, role, "ACKNOWLEDGE").status_code in (401, 403)
+    reply = duty(client, result, "operator", "ACKNOWLEDGE")
+    assert reply.status_code == 200 and reply.json["receipt"] is None and reply.json["note"]["at"]
+    assert duty(client, result, "operator", "ACKNOWLEDGE").status_code == 409 and decide(client, result, "operator").status_code == 403
+    found = talk(client, result)
+    assert {"HOLD", "SEEN", "WAITING"} <= set(found["chips"]) and found["view"]["person"].startswith("Acknowledged at ")
+    assert decide(client, result).json["hold"] is True
+    view = talk(client, result)["view"]
+    assert view["person"].startswith("Forwarded to Field verification lead at ") and not any(item["open"] for item in view["choices"])
+
+
+def test_a_case_that_does_not_meet_its_rule_cannot_be_acknowledged(make):  # noqa: F811
+    client = make()
+    result = run(client, "INTAKE-02")
+    assert duty(client, result, "operator", "ACKNOWLEDGE").status_code == 409 and not opened(client, result)["ACKNOWLEDGE"]
+    assert duty(client, result, "operator", "FLAG_GAP").status_code == 400 and duty(client, result, "operator", "ACKNOWLEDGE", "RULE").status_code == 400
+    assert duty(client, result, "operator", "FLAG_GAP", "READING").status_code == 200
+    found = talk(client, result)
+    assert found["waiting"] and "GAP" in found["chips"] and found["chips"][0] == "HOLD"
+    card = next(card for card in cards(acting(client, "supervisor"), "INTAKE-02") if card["group"] == "DECIDE")
+    assert card["hold"] and [message["kind"] for message in found["messages"]].count("DutyNote") == 1
+
+
+def test_a_gap_from_the_supervisor_rejects_the_step_and_keeps_the_hold(make):  # noqa: F811
+    client = make()
+    result = run(client)
+    receipt = duty(client, result, "supervisor", "FLAG_GAP", "PROCEDURE").json["receipt"]
+    assert (receipt["decision"], receipt["hold"], receipt["handoff_to"]) == ("REJECT", True, None)
+    found = talk(client, result)
+    assert found["view"]["person"].endswith("Not forwarded.") and {"HOLD", "GAP", "REJECTED"} <= set(found["chips"])
+    assert decide(client, result).status_code == 409 and duty(client, result, "operator", "ACKNOWLEDGE").status_code == 409
+
+
+def test_another_visitor_cannot_act_on_a_run(make, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("HYDROSHIELD_AGENT_KEY_MODE", "header")
+    first, second = make(), make()
+    result = run(first)
+    assert duty(second, result, "operator", "ACKNOWLEDGE").status_code == 404 and "SEEN" not in talk(first, result)["chips"]
+
+
 # ---- instructions ---------------------------------------------------------------------------------------------------
 
 def test_instructions_show_the_prompt_that_the_model_really_gets(make):  # noqa: F811

@@ -41,7 +41,8 @@ sequenceDiagram
     G->>G: citation check, then review
     G->>R: CaseEvent waiting_for_decision (ReviewResult)
     R-->>UI: Bell, Decide now (supervisor) + one pop-up
-    Sup->>API: Approve or reject (HumanChoice)
+    Op->>API: Acknowledge, or flag a gap (DutyNote)
+    Sup->>API: Forward, or flag a gap (HumanChoice)
     API->>G: resume after interrupt
     G->>R: CaseEvent decided + HandoffRecord
     R-->>UI: Indicator: Approved or Rejected. Bell, Review (receiving role)
@@ -112,7 +113,9 @@ flowchart LR
 | `handed_off` | person | `HandoffRecord` | Handed off | Review, receiving role | none |
 | `acknowledged` | receiving role | `CardSeen` | Handoff received | removed from Review | none, the bell says it |
 | `monitor_note` | handover monitor | `MonitorNote` | Waiting too long, if late | Review, analyst or supervisor | none |
-| `refused` | API (wrong role, second decision, hold release) | `Refusal` | unchanged | none, it shows as a red line in the conversation | none, the page says it |
+| `case_acknowledged` | operator | `DutyNote` | Acknowledged | none | none |
+| `gap_flagged` | operator or supervisor | `DutyNote` | Gap flagged | the waiting decision card says so | none |
+| `refused` | API (wrong role, rule not met, second decision, hold release) | `Refusal` | unchanged | none, it shows as a red line in the conversation | none, the page says it |
 
 ## 4. From A to B
 
@@ -128,25 +131,46 @@ Each message says who sent it, who gets it, what it asks, the typed reply it exp
 | Challenger | Citation check | `ConcernNote` |
 | Citation check | Review coordinator | `CitationCheck` |
 | Review coordinator | Person | `ReviewResult` or `Refusal` |
-| Person | Review coordinator, receiving team | `HumanChoice`, `HandoffRecord` |
+| Person | Review coordinator, receiving team | `DutyNote`, `HumanChoice`, `HandoffRecord` |
 | Receiving team | Handover monitor | `CardSeen` |
 | Handover monitor | Person | `MonitorNote` |
 
 Under each message, the page lists what the agent did: each rule check with its numbers, each tool call with how much it returned, and the cited facts. These lines come from the record. Hidden model reasoning is never read, stored or shown.
 
-## 5. Where it is in the code
+## 5. One view for the person on duty
+
+The page groups the messages under three steps. Each step has one line, worked out from the recorded messages.
+
+| Step | Shows | Agents |
+|---|---|---|
+| 1 · Reading | Each reading with its place, time, unit, value and quality flag | Evidence, camera, satellite |
+| 2 · Rule | The rule result and the procedure passage behind it. With an AI key, also each passage that the AI cited | Orchestrator, brief, triage, challenger, citation check, review coordinator |
+| 3 · Human decision | What a person did and when | Person, receiving team, handover monitor |
+
+A person has three choices. The server checks the role and records the time.
+
+| Choice | Who | Result |
+|---|---|---|
+| Acknowledge | Operator, when the case meets its rule | Recorded. The supervisor still decides. |
+| Forward | Supervisor | Approves the suggested step and hands it to the named team. |
+| Flag a gap | Operator | Recorded with its kind: reading, rule or procedure. The supervisor still decides. |
+| Flag a gap | Supervisor | Recorded, and the suggested step is rejected. |
+
+None of them releases a hold or sends a command to a pump, valve or controller. The passages are demo scenario text from [SCENARIOS.md](SCENARIOS.md). No approved procedure exists yet, and the page says so. These acknowledgements belong to the agents' run. They do not count in the intake rehearsal's pilot indicators.
+
+## 6. Where it is in the code
 
 1. **Types**: `backend/agents/team_contracts.py` has `CaseEvent`, `TeamMessage` and the table of who may send to whom.
 2. **One place to write**: `team.after` in `backend/agents/team.py` runs after each step, from `Flow.step`. Both engines use it. Agents don't call it.
 3. **Storage**: messages and events are two kinds in the existing hash-chained log. `agent_case_events` is an append-only table for the bell.
 4. **Second engine**: `backend/agents/adk_engine.py`. It loads only when somebody picks Google ADK. A stopped ADK run can't be continued, so the case has to run again.
-5. **Page**: `frontend/demo/team-view.js` draws the robot heads and the conversation.
+5. **Page**: `frontend/demo/team-view.js` draws the robot heads and the conversation. `duty-view.js` draws the three steps and the choices. `findings.py` and `duty.py` in `backend/agents/` work them out.
 6. **Pop-up rule**: at most one for each case, only for the supervisor, and only for the first waiting decision.
 7. **Delivery**: a run is one request. On your own computer the page asks for new events every 0.7 seconds while it runs, so lines appear as they happen. The hosted site saves a visitor's records when a request ends, so there the page plays the messages back after the run. The bell still checks once a minute.
 8. **Instructions**: `backend/agents/instructions.py` builds each agent's card from its running prompt, tools and limits.
 
 The receiving team is a job title, such as field verification lead. A demo account plays it: `RECEIVERS` in `team.py` has the list.
 
-## 6. Tests
+## 7. Tests
 
 `tests/test_team.py` runs all six cases in both engines and compares the messages and holds. It also checks that each message follows the graph, that a case gives one pop-up and only to the supervisor, that the three kinds of refusal change nothing, that another visitor sees nothing, and that the instructions hold the prompt that the model really gets.

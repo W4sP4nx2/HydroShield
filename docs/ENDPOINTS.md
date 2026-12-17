@@ -119,7 +119,7 @@ This run has 7 events: started, evidence_checked, ai_skipped, waiting_for_decisi
 
 ```json
 {
-  "cursor": 19,
+  "cursor": 32,
   "events": [
     {
       "case_id": "FLOOD-01",
@@ -159,7 +159,7 @@ Every typed message of a run, with who sent it, what it asks, and which message 
 curl http://127.0.0.1:8765/agents/api/runs/11111111111111111111111111111111/conversation
 ```
 
-Response, schema `conversation`: `run_id`, `case_id`, `engine`, `chips`, `waiting`, `messages`.
+Response, schema `conversation`: `run_id`, `case_id`, `engine`, `chips`, `waiting`, `view`, `messages`.
 
 This run has 8 messages. The example shows two.
 
@@ -216,7 +216,7 @@ This run has 8 messages. The example shows two.
           },
           {
             "block": "person",
-            "why": "Approves or rejects. Nobody else can."
+            "why": "Acknowledges, forwards or flags a gap. No agent can."
           }
         ],
         "case_id": "FLOOD-01",
@@ -232,7 +232,7 @@ This run has 8 messages. The example shows two.
         "Task for Camera: Checks whether the camera model may be used.",
         "Task for Brief: Joins the results into one set of checked facts.",
         "Task for Review coordinator: Assembles the result and saves the trace.",
-        "Task for Person: Approves or rejects. Nobody else can."
+        "Task for Person: Acknowledges, forwards or flags a gap. No agent can."
       ],
       "summary": "There is no AI key, so the fixed rules choose.",
       "to_agents": [
@@ -252,6 +252,41 @@ This run has 8 messages. The example shows two.
       "case_id": "FLOOD-01",
       "created_at": "2026-12-17T14:00:00.000000+00:00",
       "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+      "found": {
+        "met": true,
+        "outcome": "Hold set: R2, R3 above the 2.40 m limit.",
+        "passage": "Flood and water contamination: what does a signal mean?",
+        "passage_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "readings": [
+          {
+            "at": "2026-12-07T02:10:00Z",
+            "id": "R1",
+            "measure": "River level",
+            "place": "SYN-RIVER-01",
+            "quality": "VALID",
+            "unit": "m",
+            "value": 2.18
+          },
+          {
+            "at": "2026-12-07T02:15:00Z",
+            "id": "R2",
+            "measure": "River level",
+            "place": "SYN-RIVER-01",
+            "quality": "VALID",
+            "unit": "m",
+            "value": 2.45
+          },
+          {
+            "at": "2026-12-07T02:20:00Z",
+            "id": "R3",
+            "measure": "River level",
+            "place": "SYN-RIVER-01",
+            "quality": "VALID",
+            "unit": "m",
+            "value": 2.62
+          }
+        ]
+      },
       "from_agent": "evidence",
       "hold": true,
       "id": "2222222222222222",
@@ -296,6 +331,76 @@ This run has 8 messages. The example shows two.
     }
   ],
   "run_id": "11111111111111111111111111111111",
+  "view": {
+    "choices": [
+      {
+        "action": "ACKNOWLEDGE",
+        "done_at": null,
+        "open": false,
+        "roles": [
+          "operator"
+        ]
+      },
+      {
+        "action": "FORWARD",
+        "done_at": "2026-12-17T14:00:00.000000+00:00",
+        "open": false,
+        "roles": [
+          "supervisor"
+        ]
+      },
+      {
+        "action": "FLAG_GAP",
+        "done_at": null,
+        "open": false,
+        "roles": [
+          "operator",
+          "supervisor"
+        ]
+      }
+    ],
+    "decision": "APPROVE",
+    "met": true,
+    "passages": [
+      {
+        "cited_by": "RULE",
+        "heading": "Flood and water contamination: what does a signal mean?",
+        "text": "A signal is a reason for a person to look, never a finding. The demo rule for FLOOD-01 and WATER-01 needs two readings in a row past a placeholder band and a second source that points the same way. The agents can suggest a field check, a laboratory sample or more evidence. They can't confirm a flood or contamination, issue a warning or judge health or compliance."
+      }
+    ],
+    "person": "Forwarded to Field verification lead at 14:00 UTC.",
+    "reading": "Usable readings: 3 of 3.",
+    "readings": [
+      {
+        "at": "2026-12-07T02:10:00Z",
+        "id": "R1",
+        "measure": "River level",
+        "place": "SYN-RIVER-01",
+        "quality": "VALID",
+        "unit": "m",
+        "value": 2.18
+      },
+      {
+        "at": "2026-12-07T02:15:00Z",
+        "id": "R2",
+        "measure": "River level",
+        "place": "SYN-RIVER-01",
+        "quality": "VALID",
+        "unit": "m",
+        "value": 2.45
+      },
+      {
+        "at": "2026-12-07T02:20:00Z",
+        "id": "R3",
+        "measure": "River level",
+        "place": "SYN-RIVER-01",
+        "quality": "VALID",
+        "unit": "m",
+        "value": 2.62
+      }
+    ],
+    "rule": "Hold set: R2, R3 above the 2.40 m limit."
+  },
   "waiting": false
 }
 ```
@@ -348,6 +453,41 @@ Any other role gets status 403, and the attempt shows up in the conversation:
 ```json
 {
   "error": "Only this role can do that: Supervisor. Sign in with that demo account at the top of the page."
+}
+```
+
+#### `POST /agents/api/duty`
+
+The operator acknowledges a case that meets its rule (`ACKNOWLEDGE`) or flags a gap. The decision and the hold stay open. A supervisor who flags a gap also rejects the suggested step, and gets a receipt. Forwarding is `APPROVE` in the decision above.
+
+```bash
+curl -b cookies.txt -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8765' \
+  -d '{"review_id": "11111111111111111111111111111111", "action": "FLAG_GAP", "gap": "READING", "reviewer": "Demo"}' http://127.0.0.1:8765/agents/api/duty
+```
+
+Request, schema `duty-request`: `review_id`, `action`, `gap` (optional), `reviewer`.
+
+```json
+{
+  "review_id": "11111111111111111111111111111111",
+  "action": "FLAG_GAP",
+  "gap": "READING",
+  "reviewer": "Demo"
+}
+```
+
+Response, schema `duty-reply`: `note`, `receipt`.
+
+```json
+{
+  "note": {
+    "action": "FLAG_GAP",
+    "gap": "READING",
+    "role": "operator",
+    "reviewer": "Demo",
+    "at": "2026-12-17T14:00:00.000000+00:00"
+  },
+  "receipt": null
 }
 ```
 

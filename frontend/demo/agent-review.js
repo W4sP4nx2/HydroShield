@@ -228,7 +228,7 @@ window.HydroShieldAgentReview = (() => {
 
   byId('agent-decide-link').addEventListener('click', (event) => {
     event.preventDefault();
-    byId('activity-title').focus();
+    byId('duty-person').focus();
   });
 
   return {load, choose: (id) => { byId('agent-case').value = id; }, call, keyHeader, useKey, forgetKey, watchKey: (listener) => { onKeyChange = listener; }};

@@ -20,6 +20,7 @@
   <script defer src="account.js"></script>
   <script defer src="agent-contract.js"></script>
   <script defer src="agent-review.js"></script>
+  <script defer src="duty-view.js"></script>
   <script defer src="team-view.js"></script>
   <script defer src="agent-activity.js"></script>
   <script defer src="action-cards.js"></script>
@@ -527,11 +528,26 @@
           <section id="team-panel" class="team-panel" aria-labelledby="team-title" hidden>
             <div class="panel-heading"><div><h3 id="team-title" tabindex="-1">Agent conversation</h3><p class="muted" id="team-case"></p></div>
               <button type="button" class="button subtle" id="team-replay" hidden>Replay</button></div>
+            <p class="muted">Read-only. HydroShield sends no commands to pumps, valves or controllers.</p>
             <p class="muted" id="team-agents-hint">Choose a head to read that agent’s instructions.</p>
             <ul id="team-agents" class="team-agents" aria-labelledby="team-agents-hint"></ul>
             <ul id="team-chips" class="team-chips" aria-label="Case state"></ul>
             <p class="muted">Robot heads are agents. Open a line to see what the agent did and the checked message it sent.</p>
-            <ol id="team-messages" class="team-messages"></ol>
+            <section class="duty-step" aria-labelledby="duty-reading"><h4 id="duty-reading" tabindex="-1"><span>1</span> · <span>Reading</span></h4><p class="duty-line" id="duty-reading-line"></p>
+              <ul id="duty-readings" class="duty-readings"></ul>
+              <ol id="team-reading" class="team-messages"></ol></section>
+            <section class="duty-step" aria-labelledby="duty-rule"><h4 id="duty-rule" tabindex="-1"><span>2</span> · <span>Rule</span></h4><p class="duty-line" id="duty-rule-line"></p>
+              <div id="duty-passages"></div>
+              <p class="muted" id="duty-source" hidden>Demo scenario text, not an approved procedure. A site must supply its own.</p>
+              <ol id="team-rule" class="team-messages"></ol></section>
+            <section class="duty-step" aria-labelledby="duty-person"><h4 id="duty-person" tabindex="-1"><span>3</span> · <span>Human decision</span></h4><p class="duty-line" id="duty-person-line"></p>
+              <div id="duty-fields" class="duty-fields" hidden>
+                <label>Your alias <input id="duty-alias" maxlength="40" autocomplete="off" spellcheck="false"></label>
+                <label id="duty-gap-label">What is missing? <select id="duty-gap"><option value="">Choose one</option><option value="READING">A reading is missing or looks wrong.</option><option value="RULE">The rule or its limit does not fit this case.</option><option value="PROCEDURE">The procedure is missing or unclear.</option></select></label>
+              </div>
+              <ul id="duty-choices" class="duty-choices"></ul>
+              <p id="duty-status" role="status" aria-live="polite"></p>
+              <ol id="team-person" class="team-messages"></ol></section>
           </section>
           <dialog id="team-instructions" class="team-dialog" aria-labelledby="team-instructions-title">
             <h2 id="team-instructions-title"></h2>
@@ -557,7 +573,7 @@
               <div><dt id="agent-vision-label">Camera model</dt><dd id="agent-vision"></dd></div>
             </dl>
             <p id="agent-usage" class="muted"></p>
-            <p class="muted">Approve or reject it under <a href="#agent-contract" id="agent-decide-link">Cases and handoffs</a>.</p>
+            <p class="muted">Decide it under <a href="#agent-contract" id="agent-decide-link">Human decision</a>.</p>
           </section>
         </article>
         <article class="panel" aria-labelledby="activity-title">
@@ -565,9 +581,7 @@
             <div><h2 id="activity-title" tabindex="-1">Cases and handoffs</h2><p class="muted">Agents suggest. A person decides. The list stays in this tab, and every handoff is simulated.</p></div>
             <button type="button" id="activity-run" class="button primary">Run all cases</button>
           </div>
-          <p class="muted">These are risk signals. A person or a laboratory must confirm them. Approving a step never releases a hold.</p>
-          <p id="activity-role" class="muted"></p>
-          <label class="activity-name" id="activity-name">Your name or alias <input id="activity-reviewer" maxlength="40" autocomplete="off" placeholder="Needed to approve or reject"></label>
+          <p class="muted">These are risk signals. A person or a laboratory must confirm them. Forwarding a step never releases a hold.</p>
           <p id="activity-status" role="status" aria-live="polite"></p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Cases and handoffs table"><table class="activity-table">
             <thead><tr><th scope="col">Case</th><th scope="col">Next step</th><th scope="col">Handoffs</th><th scope="col">Hold</th><th scope="col">Decision and receipt</th></tr></thead>

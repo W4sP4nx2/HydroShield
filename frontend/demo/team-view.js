@@ -23,8 +23,11 @@ window.HydroShieldTeam = (() => {
   const CHIPS = {HOLD: ['On hold', 'amber'], NO_HOLD: ['No hold', 'neutral'], AI_REVIEWED: ['AI reviewed', 'teal'], RULES_ONLY: ['Rules only', 'neutral'],
     NOT_CHECKED: ['AI check did not run', 'amber'], CLAIM_DROPPED: ['Claim dropped', 'amber'], WAITING: ['Waiting for a decision', 'amber'],
     APPROVED: ['Approved', 'teal'], REJECTED: ['Rejected', 'neutral'], HANDED_OFF: ['Handed off', 'neutral'], ACKNOWLEDGED: ['Handoff received', 'teal'],
-    LATE: ['Waiting too long', 'amber']};
+    LATE: ['Waiting too long', 'amber'], SEEN: ['Acknowledged', 'teal'], GAP: ['Gap flagged', 'amber']};
   const ENGINES = {langgraph: 'LangGraph', adk: 'Google ADK'};
+  // Where each sender's messages go: what was read, what the rule and the agents made of it, and what people did.
+  const STEPS = {reading: ['evidence', 'vision', 'satellite'], person: ['person', 'receiver', 'monitor']};
+  const PLACES = ['team-reading', 'team-rule', 'team-person'];
   const LOOK_MS = 700;
   const STEP_MS = 350;
   const byId = (id) => document.getElementById(id);
@@ -136,8 +139,8 @@ window.HydroShieldTeam = (() => {
       ...(ask.expects ? [' ', make('span', {className: 'muted', textContent: 'Expected reply'}), ': ', make('code', {textContent: ask.expects})] : [])));
     const steps = message.steps.length ? [make('ol', {className: 'team-steps'}, ...message.steps.map((textContent) => make('li', {textContent})))] : [];
     const node = make('li', {className: 'team-message'}, make('details', {}, line,
-      make('div', {className: 'team-more'}, ...answers(message, found), ...steps, make('h4', {textContent: 'Asks'}), make('ul', {className: 'team-steps'}, ...asks),
-        make('p', {className: 'muted', textContent: source(message)}), make('div', {className: 'button-row'}, button, ...told(message.from_agent)), json)));
+      make('div', {className: 'team-more'}, ...answers(message, found), ...steps, make('h5', {textContent: 'Asks'}), make('ul', {className: 'team-steps'}, ...asks),
+        make('p', {className: 'muted'}, make('span', {textContent: source(message)}), ' · ', make('span', {textContent: `${message.created_at.slice(11, 19)} UTC`})), make('div', {className: 'button-row'}, button, ...told(message.from_agent)), json)));
     node.id = `message-${message.id}`;
     node.classList.toggle('refused', message.kind === 'Refusal');
     return node;
@@ -149,20 +152,28 @@ window.HydroShieldTeam = (() => {
     byId('team-chips').replaceChildren(...chips.map((chip) => make('li', {className: `pill ${CHIPS[chip][1]}`, textContent: CHIPS[chip][0]})));
   }
 
+  function clear() {
+    for (const id of PLACES) byId(id).replaceChildren();
+    window.HydroShieldDuty.show(null);
+  }
+
   // Show a conversation. With `from`, the first lines are already there and the others follow one at a time.
   async function show(found, from = 0, paced = false) {
     const mine = ++turn;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     shown = found;
     frame({...found, chips: paced ? [] : found.chips});
-    const list = byId('team-messages');
-    if (!from) list.replaceChildren();
+    window.HydroShieldDuty.show(null);
+    if (!from) clear();
     for (const message of found.messages.slice(from)) {
-      list.append(bubble(message, found.messages));
+      const {from_agent: sender, kind} = message;
+      const step = kind === 'Refusal' ? 'person' : Object.keys(STEPS).find((name) => STEPS[name].includes(sender)) ?? 'rule';
+      byId(`team-${step}`).append(bubble(message, found.messages));
       if (paced && !still) await wait(STEP_MS);
       if (mine !== turn) return;
     }
     frame(found);
+    if (found.messages.some((message) => message.kind === 'ReviewResult')) window.HydroShieldDuty.show(found);
     byId('team-replay').hidden = false;
   }
 
@@ -173,7 +184,8 @@ window.HydroShieldTeam = (() => {
       byId('team-panel').hidden = false;
       byId('team-chips').replaceChildren();
       byId('team-case').textContent = '';
-      byId('team-messages').replaceChildren(make('li', {className: 'muted', textContent: error.message}));
+      clear();
+      byId('team-reading').replaceChildren(make('li', {className: 'muted', textContent: error.message}));
     }
   }
 
@@ -183,7 +195,8 @@ window.HydroShieldTeam = (() => {
     let runId = null;
     let busy = true;
     turn += 1;  // Stops a replay of the run before.
-    for (const id of ['team-messages', 'team-chips']) byId(id).replaceChildren();
+    clear();
+    byId('team-chips').replaceChildren();
     byId('team-case').textContent = caseId;
     const look = async () => {
       const {cursor} = await call('case-events');
@@ -222,5 +235,5 @@ window.HydroShieldTeam = (() => {
     return make('li', {}, button);
   }));
   byId('team-replay').addEventListener('click', () => { if (shown) void show(shown, 0, true); });
-  return {open, follow, refresh: () => { if (shown) void open(shown.run_id); }};
+  return {open, follow, refresh: async () => { if (shown) await open(shown.run_id); }};
 })();

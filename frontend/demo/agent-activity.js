@@ -38,16 +38,13 @@ window.HydroShieldAgentActivity = (() => {
       return make('td', {}, `${verb} by ${record.reviewer}${record.reviewer_role ? ` (${record.reviewer_role})` : ''}.${next} `,
         make('code', {textContent: `Receipt ${record.record_sha256.slice(0, 12)}`}));
     }
-    const {can, who} = window.HydroShieldRoles;
-    const choices = [['APPROVE', 'Approve'], ['REJECT', 'Reject']].filter(([decision]) => can(decision.toLowerCase()));
-    if (!choices.length) return make('td', {className: 'muted', textContent: `Waiting for: ${who('approve')}`});
-    const buttons = choices.map(([decision, text]) => {
-      const button = make('button', {type: 'button', className: 'button subtle', textContent: text, disabled: running});
-      button.setAttribute('aria-label', `${text} the next step for ${review.case_id}`);
-      button.addEventListener('click', () => { void decide(review, decision); });
-      return button;
+    const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Open case', disabled: running});
+    button.setAttribute('aria-label', `Open case ${review.case_id}`);
+    button.addEventListener('click', async () => {
+      await window.HydroShieldTeam.open(review.review_id);
+      byId('duty-person').focus();
     });
-    return make('td', {}, make('div', {className: 'button-row'}, ...buttons));
+    return make('td', {}, button);
   }
 
   function caseRow(review) {
@@ -63,7 +60,7 @@ window.HydroShieldAgentActivity = (() => {
   function decisionPath(review) {
     const {record} = review;
     const human = record ? `${record.decision === 'APPROVE' ? 'Approved' : 'Rejected'} by ${record.reviewer}. Receipt ${record.record_sha256.slice(0, 12)}.`
-      : 'No decision yet. Only a person can approve or reject.';
+      : 'No decision yet. Only a person can forward it or flag a gap.';
     const rows = [...review.trace.map((step) => [AGENTS[step.agent], step.read, step.engine, step.detail]),
       ['Hydro chat', 'The demo scenarios, when you ask', 'Scenario search, plus your AI key if you add one', 'Explains a case or policy. It does not feed this decision.'],
       ['Person', 'The suggested step, the facts and any hold', 'Human judgement', human]];
@@ -103,28 +100,6 @@ window.HydroShieldAgentActivity = (() => {
     const review = reviews.get(receipt.case_id);
     if (review?.review_id === receipt.review_id) review.record = receipt;
     render();
-  }
-
-  async function decide(review, decision) {
-    const reviewer = byId('activity-reviewer').value.trim();
-    if (!reviewer) {
-      say('Enter your name or alias before you decide.', true);
-      byId('activity-reviewer').focus();
-      return;
-    }
-    try {
-      const receipt = await window.HydroShieldAgentReview.call('decision', 'POST',
-        {review_id: review.review_id, decision, reviewer});
-      decided(receipt);
-      say(`Decision recorded for ${receipt.case_id}. Simulation only: nothing was sent.`);
-      void window.HydroShieldRuns.load();
-      window.HydroShieldCards.load();
-      window.HydroShieldTeam.refresh();
-      byId('activity-title').focus();
-    } catch (error) {
-      window.HydroShieldTeam.refresh();  // A refused attempt shows up there too.
-      say(error.message, true);
-    }
   }
 
   async function runAll() {
@@ -175,12 +150,6 @@ window.HydroShieldAgentActivity = (() => {
     void window.HydroShieldAgentReview.load();
   }
 
-  window.HydroShieldRoles.watch((role) => {
-    const decides = window.HydroShieldRoles.can('approve');
-    byId('activity-name').hidden = !decides;
-    byId('activity-role').textContent = decides ? '' : `Your role is ${role.name}. Only this role can decide: ${window.HydroShieldRoles.who('approve')}. Sign in with that demo account at the top of the page.`;
-    render();
-  });
   byId('activity-run').addEventListener('click', () => { void runAll(); });
   return {load, record, decided};
 })();

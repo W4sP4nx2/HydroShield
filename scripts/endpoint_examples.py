@@ -31,6 +31,7 @@ def steady(text: str) -> str:
     text = re.sub(r"\b[0-9a-f]{64}\b", "0" * 64, text)
     text = re.sub(r"\b[0-9a-f]{32}\b", "1" * 32, text)
     text = re.sub(r"\b[0-9a-f]{16}\b", "2" * 16, text)
+    text = re.sub(r"((?:Forwarded to [^.\"]*|flagged|Acknowledged|Decided) at )\d\d:\d\d", r"\g<1>14:00", text)
     return re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+\+00:00", "2026-12-17T14:00:00.000000+00:00", text)
 
 
@@ -61,6 +62,9 @@ def examples() -> str:
     refused = send("/api/decision", choice)
     client.post("/api/session", json={"account": "demo-supervisor"}, headers=ORIGIN)
     receipt = checked(CONTRACTS["receipt"][0], send("/api/decision", choice))
+    client.post("/api/session", json={"account": "demo-operator"}, headers=ORIGIN)
+    gap = {"review_id": send("/api/review", {"case_id": "INTAKE-02"})["review_id"], "action": "FLAG_GAP", "gap": "READING", "reviewer": "Demo"}
+    noted = checked(CONTRACTS["duty-reply"][0], send("/api/duty", gap))
     feed = client.get("/api/case-events?case_id=FLOOD-01").json
     talk = client.get(f"/api/runs/{run}/conversation").json
     card = client.get("/agents/challenger/instructions").json
@@ -87,6 +91,9 @@ def examples() -> str:
              f"/agents/api/runs/{run}/conversation", None, ("conversation", shown), f"This run has {len(talk['messages'])} messages. The example shows two."),
         part("`POST /agents/api/decision`", "A supervisor approves or rejects. The hold stays.", "/agents/api/decision", ("decision-request", choice),
              ("receipt", receipt), sign_in="-b cookies.txt ") + "\n\nAny other role gets status 403, and the attempt shows up in the conversation:\n\n" + block(refused),
+        part("`POST /agents/api/duty`", "The operator acknowledges a case that meets its rule (`ACKNOWLEDGE`) or flags a gap. The decision and the hold stay open. "
+             "A supervisor who flags a gap also rejects the suggested step, and gets a receipt. Forwarding is `APPROVE` in the decision above.",
+             "/agents/api/duty", ("duty-request", gap), ("duty-reply", noted), sign_in="-b cookies.txt "),
         part("`GET /agents/{name}/instructions`", "The instructions of one agent, read from the running code.", "/agents/challenger/instructions", None,
              ("agent-instructions", card)),
     ]

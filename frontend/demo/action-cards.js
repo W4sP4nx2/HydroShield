@@ -66,7 +66,7 @@ window.HydroShieldCards = (() => {
         window.HydroShieldAgentActivity.record(await window.HydroShieldAgentReview.call(`runs/${card.review_id}/resume`, 'POST', {question: ''}));
       }
       await window.HydroShieldTeam.open(card.review_id);
-      byId('team-title').focus();
+      byId(card.group === 'DECIDE' ? 'duty-person' : 'team-title').focus();
     } else byId('agent-case').focus();
   }
 

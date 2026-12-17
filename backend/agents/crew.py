@@ -14,6 +14,7 @@ from backend.intake_rehearsal import INTAKE_LIMIT, evaluated_cases
 
 from .cache import ToolCache
 from .contracts import EvidenceHandoff, ReadinessReport, VisionHandoff, checked, read
+from .findings import findings
 from .providers import Providers
 from .satellite import ModelUnavailable, SatelliteModel
 from .tool_agents import ToolAgents
@@ -103,6 +104,9 @@ class Crew:
 
     def rule_checks(self, case_id: str, packet: dict) -> list[str]:
         return rule_checks(case_id, packet, {} if case_id.startswith("SAT-") or case_id in signal_cases.SIGNALS else self.cases())
+
+    def findings(self, case_id: str, packet: dict) -> dict:
+        return findings(case_id, packet, {} if case_id.startswith("SAT-") or case_id in signal_cases.SIGNALS else self.cases())
 
     def sources_disagree(self, case_id: str) -> bool:
         """The sensor is above the limit while the laboratory is not, or the other way round."""

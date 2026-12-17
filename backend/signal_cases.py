@@ -22,11 +22,12 @@ class Signal:
     at: str
     readings: tuple[tuple[str, float], ...]  # Time and value, five minutes apart.
     second: tuple[float, float]  # Satellite water extent before and now, in km2. Or usual and current complaints.
+    place: str = "SYN-SITE"
 
 
 SIGNALS = {item.case_id: item for item in (
-    Signal("FLOOD-01", "2026-12-07T02:20:00Z", (("02:10", 2.18), ("02:15", 2.45), ("02:20", 2.62)), (1.2, 1.9)),
-    Signal("WATER-01", "2026-12-08T14:10:00Z", (("14:00", 0.55), ("14:05", 0.31), ("14:10", 0.26)), (1, 5)))}
+    Signal("FLOOD-01", "2026-12-07T02:20:00Z", (("02:10", 2.18), ("02:15", 2.45), ("02:20", 2.62)), (1.2, 1.9), "SYN-RIVER-01"),
+    Signal("WATER-01", "2026-12-08T14:10:00Z", (("14:00", 0.55), ("14:05", 0.31), ("14:10", 0.26)), (1, 5), "SYN-ZONE-03"))}
 
 
 def is_met(signal: Signal) -> bool:

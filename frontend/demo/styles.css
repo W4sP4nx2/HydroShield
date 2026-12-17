@@ -1681,12 +1681,6 @@ figure.map-panel {
   display: block;
 }
 
-.activity-name {
-  display: grid;
-  gap: 6px;
-  max-width: 320px;
-}
-
 .activity-contracts {
   margin-top: 28px;
 }
@@ -2170,6 +2164,70 @@ summary:focus-visible {
   margin-top: 16px;
 }
 
+.duty-step {
+  margin-top: 12px;
+}
+
+.duty-step h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.duty-line {
+  margin: 2px 0 6px;
+  font-weight: 600;
+}
+
+.duty-readings,
+.duty-choices {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.duty-readings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 3px 0;
+}
+
+.duty-value {
+  font-weight: 600;
+}
+
+.duty-passage summary {
+  min-height: 32px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.duty-passage p {
+  margin: 4px 0 8px;
+}
+
+.duty-fields,
+.duty-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.duty-fields[hidden] {
+  display: none;
+}
+
+.duty-fields {
+  align-items: end;
+  margin-bottom: 10px;
+}
+
+.duty-choices .pill {
+  margin-right: 6px;
+}
+
 .team-chips {
   display: flex;
   flex-wrap: wrap;
@@ -2296,7 +2354,7 @@ summary:focus-visible {
   background: var(--panel-deep);
 }
 
-.team-more h4 {
+.team-more h5 {
   margin: 8px 0 4px;
   font-size: 13px;
 }

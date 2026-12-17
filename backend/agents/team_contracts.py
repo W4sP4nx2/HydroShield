@@ -13,19 +13,21 @@ from hydroshield.roles import RoleId, TenantId
 from .contracts import (
     CONTRACTS, CardSeen, CaseId, ConcernNote, Contract, Decision, Digest, EvidenceHandoff, HandoffRecord, Reason, ReviewId, ReviewResult,
     Text, TriageHandoff, VisionHandoff, read)
+from .duty_contracts import CaseView, DutyNote, Findings
 from .run_contracts import CasePlan, HumanChoice, StepFailure, Time
 
 EventKind = Literal["started", "evidence_checked", "ai_reviewed", "ai_skipped", "not_checked", "citation_dropped", "waiting_for_decision",
-                    "decided", "handed_off", "acknowledged", "monitor_note", "refused"]
+                    "decided", "handed_off", "acknowledged", "monitor_note", "refused", "case_acknowledged", "gap_flagged"]
 Member = Literal["plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "review", "person", "receiver", "monitor"]
 Chip = Literal["HOLD", "NO_HOLD", "AI_REVIEWED", "RULES_ONLY", "NOT_CHECKED", "CLAIM_DROPPED", "WAITING", "APPROVED", "REJECTED", "HANDED_OFF",
-               "ACKNOWLEDGED", "LATE"]
+               "ACKNOWLEDGED", "LATE", "SEEN", "GAP"]
 Engine = Literal["langgraph", "adk"]
 EventId = Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]
 # Where the bell puts each event. None means that the bell does not show it.
 GROUPS: dict[str, str | None] = {
     "started": None, "evidence_checked": "FYI", "ai_reviewed": None, "ai_skipped": None, "not_checked": "REVIEW", "citation_dropped": "REVIEW",
-    "waiting_for_decision": "DECIDE", "decided": None, "handed_off": "REVIEW", "acknowledged": None, "monitor_note": "REVIEW", "refused": "FYI"}
+    "waiting_for_decision": "DECIDE", "decided": None, "handed_off": "REVIEW", "acknowledged": None, "monitor_note": "REVIEW", "refused": "FYI",
+    "case_acknowledged": None, "gap_flagged": None}  # The card of the waiting decision mentions a gap, so it adds no card.
 
 
 def fingerprint(value: object) -> str:
@@ -66,9 +68,9 @@ class CitationCheck(Contract):
 class Refusal(Contract):
     """An attempt that the service refused. Nothing changed."""
 
-    reason: Literal["WRONG_ROLE", "ALREADY_DECIDED", "HOLD_RELEASE"]
+    reason: Literal["WRONG_ROLE", "ALREADY_DECIDED", "HOLD_RELEASE", "RULE_NOT_MET"]
     role: RoleId
-    attempted: Decision | Literal["RELEASE_HOLD"]
+    attempted: Decision | Literal["RELEASE_HOLD", "ACKNOWLEDGE", "FLAG_GAP"]
     status: int = Field(ge=400, le=499)
 
 
@@ -79,9 +81,9 @@ class MonitorNote(Contract):
 
 MESSAGES: dict[str, type[BaseModel]] = {model.__name__: model for model in (
     CasePlan, EvidenceHandoff, VisionHandoff, TriageHandoff, ConcernNote, CitationCheck, ReviewResult, HumanChoice, HandoffRecord, CardSeen,
-    StepFailure, Refusal, MonitorNote)}
+    StepFailure, Refusal, MonitorNote, DutyNote)}
 MessageKind = Literal["CasePlan", "EvidenceHandoff", "VisionHandoff", "TriageHandoff", "ConcernNote", "CitationCheck", "ReviewResult",
-                      "HumanChoice", "HandoffRecord", "CardSeen", "StepFailure", "Refusal", "MonitorNote"]
+                      "HumanChoice", "HandoffRecord", "CardSeen", "StepFailure", "Refusal", "MonitorNote", "DutyNote"]
 
 
 TITLES: dict[str, str] = {
@@ -99,9 +101,9 @@ ASKS: dict[str, tuple[str, str | None]] = {
     "satellite": ("Compare the two water maps of this scene.", "EvidenceHandoff"), "brief": ("Join the results into one set of facts.", "EvidenceHandoff"),
     "triage": ("Propose one permitted step and cite facts.", "TriageHandoff"), "challenger": ("Look for a reason to hold this step.", "ConcernNote"),
     "citations": ("Check each claim against its sources.", "CitationCheck"), "review": ("Put the result together for a person.", "ReviewResult"),
-    "person": ("Approve or reject the suggested step.", "HumanChoice"), "receiver": ("Mark the handoff as received.", "CardSeen"),
+    "person": ("Acknowledge, forward or flag a gap.", "HumanChoice"), "receiver": ("Mark the handoff as received.", "CardSeen"),
     "monitor": ("Watch for late or missing handovers.", None)}
-TOLD = {"HumanChoice": "Record this decision.", "Refusal": "Read why this was refused.", "MonitorNote": "Look at this handover."}  # These end a request.
+TOLD = {"HumanChoice": "Record this decision.", "Refusal": "Read why this was refused.", "MonitorNote": "Look at this handover.", "DutyNote": "Record this note."}  # These end a request.
 
 
 class AiUsed(Contract):
@@ -130,6 +132,7 @@ class SavedMessage(Contract):
     fingerprint: Digest
     hold: bool | None
     ai: AiUsed | None  # None: plain code or a person.
+    found: Findings | None = None  # Only from the evidence and satellite agents.
     created_at: Time
 
     @model_validator(mode="after")
@@ -165,6 +168,7 @@ class Conversation(Contract):
     engine: Engine
     chips: list[Chip]
     waiting: bool  # True until a person decides.
+    view: CaseView  # Reading, rule and human decision.
     messages: list[TeamMessage] = Field(min_length=1)
 
 

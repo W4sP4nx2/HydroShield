@@ -27,7 +27,7 @@ from hydroshield.sessions import ACCESS, Signer, signing_secret
 
 from backend.signal_cases import SIGNALS
 
-from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, runs, team
+from . import a2a, access, alerts, cards, duty, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, runs, team
 from .access import current_role
 from .cleanup import sweep
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
@@ -405,7 +405,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     alerts.register(app, crew, scenes, watch, scope, store, owned_by)
     access.register(app, Signer(owned_by, signing_secret()), header_mode, metrics.count)
     handovers = monitor.register(app, store, scope)
-    team.register(app, store, scope, handovers)
+    team.register(app, store, scope, handovers, duty.view)
+    duty.register(app, store, flow, scope, metrics.count, lambda: limits.spend("decision", g.session_id))
     instructions.register(app)
     waiting = cards.register(app, watch, crew, scenes, store, scope, owned_by, metrics.count, handovers)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),

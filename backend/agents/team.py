@@ -28,6 +28,7 @@ MAX_REFUSED = 10  # For one run, so that repeated attempts can't fill the log.
 RECEIVERS = {"Water-quality analyst": RoleId.ANALYST, "Satellite analyst": RoleId.ANALYST, "Qualified laboratory": RoleId.ANALYST,
              "Field verification lead": RoleId.ANALYST, "OT lead": RoleId.ENERGY, "Duty operator": RoleId.OPERATOR}
 REFUSED = {"WRONG_ROLE": "Refused: this role cannot decide. Nothing changed.",
+           "RULE_NOT_MET": "Refused: the rule is not met, so there is nothing to acknowledge. Nothing changed.",
            "ALREADY_DECIDED": "Refused: a decision is already recorded. Nothing changed.",
            "HOLD_RELEASE": "Refused: nobody can release a hold here. Only new evidence can. Nothing changed."}
 Told = tuple[str, dict, str]  # The kind of message, its payload and one plain sentence.
@@ -39,12 +40,13 @@ def _id(name: str) -> str:
 
 def _items(scope: str, case_id: str, run_id: str, position: int, sender: str, receivers: list[str], told: Told, events: list[tuple[str, RoleId | None]],
            hold: bool | None, ai: dict | None = None, key: str = "",
-           steps: list[str] | None = None) -> list[Item]:
+           steps: list[str] | None = None, found: dict | None = None) -> list[Item]:
     kind, payload, summary = told
     at, print_ = datetime.now(UTC).isoformat(), fingerprint(payload)
     name = f"{run_id}:{sender}:{kind}{key}"
     message = {"id": _id(name), "run_id": run_id, "case_id": case_id, "position": position, "from_agent": sender, "to_agents": receivers, "kind": kind,
-               "summary": summary, "steps": steps or [], "payload": payload, "fingerprint": print_, "hold": hold, "ai": ai, "created_at": at}
+               "summary": summary, "steps": steps or [], "payload": payload, "fingerprint": print_, "hold": hold, "ai": ai, "created_at": at,
+               **({"found": found} if found else {})}
     return [Item("team_message", name, message, at)] + [Item("case_event", f"{run_id}:{event}{key}", {
         "id": _id(f"{run_id}:{event}{key}"), "case_id": case_id, "run_id": run_id, "tenant_id": tenant_of(scope),
         "kind": event, "from_step": sender, "to_role": role, "hold": hold, "group": GROUPS[event], "fingerprint": print_, "created_at": at}, at)
@@ -143,7 +145,7 @@ def after(name: str, state: dict, update: dict, goto: list[str], extra: dict, sc
     case_id = state.get("case_id") or state["packet"]["case_id"]
     told, events = _told(name, state, update, goto, extra)
     hold = update["result"]["hold"] if name == "review" else update.get("held")
-    return _items(scope, case_id, run_id, ORDER[name], name, goto, told, events, hold, _ai(extra), steps=_steps(name, state, update, goto, extra["done"]))
+    return _items(scope, case_id, run_id, ORDER[name], name, goto, told, events, hold, _ai(extra), steps=_steps(name, state, update, goto, extra["done"]), found=extra.get("found"))
 
 
 def refused(store: RecordLog, scope: str, result: dict, reason: str, role: str, attempted: str, status: int) -> None:
@@ -157,6 +159,13 @@ def refused(store: RecordLog, scope: str, result: dict, reason: str, role: str, 
                                 [("refused", RoleId.SUPERVISOR)], result["hold"], key=f":{number}"))
 
 
+def noted(scope: str, result: dict, note: dict, text: str) -> list[Item]:
+    """A person acknowledged the case or flagged a gap. The hold is copied, never chosen."""
+    event = ("case_acknowledged", None) if note["action"] == "ACKNOWLEDGE" else ("gap_flagged", RoleId.SUPERVISOR)
+    return _items(scope, result["case_id"], result["review_id"], LATER, "person", ["review"], ("DutyNote", note, text), [event], result["hold"],
+                  key=f":{note['action']}:{note['role']}")
+
+
 def acknowledged(scope: str, case_id: str, run_id: str, seen: dict) -> list[Item]:
     """The receiving role has seen the handoff."""
     return _items(scope, case_id, run_id, LATER, "receiver", ["monitor"], ("CardSeen", seen, "Handoff received."), [("acknowledged", None)], seen["hold"])
@@ -168,6 +177,7 @@ def chips(events: list[dict], late: bool = False) -> list[str]:
     found = ["HOLD"] if any(event["hold"] for event in events) else ["NO_HOLD"] if "evidence_checked" in kinds else []
     found += [chip for kind, chip in (("ai_reviewed", "AI_REVIEWED"), ("ai_skipped", "RULES_ONLY"), ("not_checked", "NOT_CHECKED"),
                                       ("citation_dropped", "CLAIM_DROPPED")) if kind in kinds]
+    found += [chip for kind, chip in (("case_acknowledged", "SEEN"), ("gap_flagged", "GAP")) if kind in kinds]
     if "decided" in kinds:
         found.append("APPROVED" if "handed_off" in kinds else "REJECTED")  # Only an approved step is handed on.
     elif "waiting_for_decision" in kinds:
@@ -211,8 +221,12 @@ def _placed(found: list[dict]) -> list[dict]:
     return placed
 
 
-def conversation(store: RecordLog, scope: str, run_id: str, notes: dict) -> dict:
-    found = sorted(_bodies(store, "team_message", scope, run_id), key=lambda item: item["position"])  # Stable, so later ones keep their order.
+def messages(store: RecordLog, scope: str, run_id: str) -> list[dict]:
+    return sorted(_bodies(store, "team_message", scope, run_id), key=lambda item: item["position"])  # Stable, so later ones keep their order.
+
+
+def conversation(store: RecordLog, scope: str, run_id: str, notes: dict, view: Callable[[list[dict], list[dict]], dict]) -> dict:
+    found = messages(store, scope, run_id)
     if not found:
         raise RequestError(404, "No conversation is kept for this run.")
     runs = [body for body in (json.loads(row["body"]) for row in store.read(
@@ -226,10 +240,12 @@ def conversation(store: RecordLog, scope: str, run_id: str, notes: dict) -> dict
                           "ai": None, "created_at": note["at"]})
     state = chips(events, any(note["review_id"] == run_id and note["kind"] == "STALE_HANDOVER" for note in notes["notes"]))
     return checked(Conversation, {"run_id": run_id, "case_id": found[0]["case_id"], "engine": (runs[0].get("engine") if runs else None) or "langgraph",
-                                  "chips": state, "waiting": "WAITING" in state, "messages": _placed([checked(SavedMessage, item) for item in found])})
+                                  "chips": state, "waiting": "WAITING" in state,
+                                  "view": view(found, runs[0]["sources"] if runs else []), "messages": _placed([checked(SavedMessage, item) for item in found])})
 
 
-def register(app: Flask, store: RecordLog, scope: Callable[[], str], handovers: Callable[[], dict]) -> None:
+def register(app: Flask, store: RecordLog, scope: Callable[[], str], handovers: Callable[[], dict],
+             view: Callable[[list[dict], list[dict]], dict]) -> None:
     @app.get("/api/case-events")
     def case_events() -> Response:
         try:
@@ -244,4 +260,4 @@ def register(app: Flask, store: RecordLog, scope: Callable[[], str], handovers: 
 
     @app.get("/api/runs/<trace_id>/conversation")
     def run_conversation(trace_id: str) -> Response:
-        return jsonify(conversation(store, scope(), trace_id, handovers()))
+        return jsonify(conversation(store, scope(), trace_id, handovers(), view))

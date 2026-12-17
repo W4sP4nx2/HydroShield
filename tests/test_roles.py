@@ -26,9 +26,9 @@ VIEW, LABEL, MCP = Permission.VIEW, Permission.LABEL, Permission.MCP
 EXPECTED = {  # Written out in full, so a changed right must also be changed here.
     "everyone": {VIEW},
     "energy": {VIEW, MCP, Permission.LOGS},
-    "operator": {VIEW, LABEL, MCP, Permission.ACKNOWLEDGE},
+    "operator": {VIEW, LABEL, MCP, Permission.ACKNOWLEDGE, Permission.FLAG_GAP},
     "analyst": {VIEW, LABEL, MCP},
-    "supervisor": {VIEW, LABEL, MCP, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS},
+    "supervisor": {VIEW, LABEL, MCP, Permission.REFER, Permission.FLAG_GAP, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS},
 }
 no = lambda role: 401 if role == "everyone" else 403  # noqa: E731  Signed out, or signed in without the right.
 EVERY = pytest.mark.parametrize("role", EXPECTED)

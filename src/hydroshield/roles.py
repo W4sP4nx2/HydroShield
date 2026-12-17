@@ -32,6 +32,7 @@ class Permission(StrEnum):
     VIEW = "view"
     ACKNOWLEDGE = "acknowledge"
     REFER = "refer"
+    FLAG_GAP = "flag_gap"
     APPROVE = "approve"
     REJECT = "reject"
     LABEL = "label_runs"
@@ -43,9 +44,10 @@ class Permission(StrEnum):
 
 NAMES = {
     Permission.VIEW: "View cases, ask Hydro and run a review",
-    Permission.ACKNOWLEDGE: "Acknowledge an intake case",
+    Permission.ACKNOWLEDGE: "Acknowledge a case that meets its rule",
     Permission.REFER: "Refer an intake case to a specialist",
-    Permission.APPROVE: "Approve the agents' suggested step",
+    Permission.FLAG_GAP: "Flag a gap in a case",
+    Permission.APPROVE: "Forward the agents' suggested step (approve)",
     Permission.REJECT: "Reject the agents' suggested step",
     Permission.LABEL: "Label a run good or bad",
     Permission.EXPORT: "Download receipts and handoffs",
@@ -100,10 +102,10 @@ ROLES: dict[RoleId, RoleCard] = {card.id: card for card in (
     RoleCard(id=RoleId.ENERGY, name="Energy and control", does="Reads the sensor-feed status and plant alarms. Controls nothing and cannot decide a water case.",
              may=[Permission.VIEW, Permission.MCP, Permission.LOGS]),
     RoleCard(id=RoleId.OPERATOR, name="Operator", does="Acknowledges a case that meets the intake rule.",
-             may=[*_WORK, Permission.ACKNOWLEDGE]),
+             may=[*_WORK, Permission.ACKNOWLEDGE, Permission.FLAG_GAP]),
     RoleCard(id=RoleId.ANALYST, name="Water-quality analyst", does="Compares the readings, the lab result and the satellite maps.", may=_WORK),
     RoleCard(id=RoleId.SUPERVISOR, name="Supervisor", does="Approves or rejects each step and each referral.",
-             may=[*_WORK, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS]),
+             may=[*_WORK, Permission.REFER, Permission.FLAG_GAP, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS]),
 )}
 
 
