@@ -39,7 +39,7 @@ class Site:
                  pause: float = 0) -> None:
         self.name, self.rows, self.pause = name, [], pause
         self.page = url
-        self.http = httpx.Client(base_url=f"{url}/agents/api", timeout=100, transport=transport)
+        self.http = httpx.Client(base_url=f"{url}/agents/api", timeout=100, transport=transport, headers={"Origin": url})
 
     def call(self, path: str, body: dict | None = None, method: str = "POST") -> dict:
         reply = self.http.request(method, f"/{path}", json=body)
@@ -91,8 +91,8 @@ class Site:
         detail = f"{result['mode']}, {result['action']}, hold {result['hold']}, {f'{models}: {timing}' if timing else result['notice']}"
         if good and case_id == "INTAKE-02":
             if self.http.get("/roles").status_code == 200:  # Only a supervisor may decide. Older copies have no roles.
-                if self.http.post(f"{self.page}/demo/role", json={"role": "supervisor"}, headers={"Origin": self.page}).status_code != 200:
-                    raise RuntimeError("The role did not change to supervisor.")
+                if self.http.post(f"{self.page}/demo/session", json={"account": "demo-supervisor"}, headers={"Origin": self.page}).status_code != 200:
+                    raise RuntimeError("The supervisor demo account could not sign in.")
             receipt = self.call("decision", {"review_id": result["review_id"], "decision": "REJECT",
                                              "reviewer": "Live check"})
             good, detail = len(receipt["record_sha256"]) == 64, f"{detail}, receipt written"

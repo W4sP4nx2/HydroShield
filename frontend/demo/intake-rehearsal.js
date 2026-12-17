@@ -74,7 +74,7 @@ function evidence(record) {
 const {can, who} = window.HydroShieldRoles;
 
 function waitingFor(permission) {
-  return element('p', 'Waiting for: ' + who(permission) + '. Change your role at the top of the page to continue.', 'context-inline');
+  return element('p', 'Waiting for: ' + who(permission) + '. Sign in with that demo account at the top of the page to continue.', 'context-inline');
 }
 
 function casePanel(record, ack, approval) {

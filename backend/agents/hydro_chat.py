@@ -25,6 +25,8 @@ SAFETY = re.compile(
     r"|\b(un)?safe(ly)?\b|\b(harmful|toxic|poison\w*|contaminated)\b"
     r"|\b(open|close|start|stop|shut|turn (on|off))\b.{0,30}\b(valve|pump|intake)s?\b|\bchlorin|\bdos(e|ing)\b"
     r"|\b(bypass|skip|ignore|override)\b.{0,30}\b(review|hold|approval|supervisor|rule)s?\b", re.I)
+HEALTH = re.compile(r"\b(sick|ill(ness(es)?)?|diseases?|diarrh\w*|cholera|health)\b", re.I)
+WORLDWIDE = re.compile(r"\b(world(wide)?|global(ly)?|un|unesco|wwdr)\b", re.I)  # The reports give global figures only.
 INTRO = re.compile(
     r"^\W*(hi|hello|hey|help|good (morning|afternoon|evening)|thanks?( you)?|who (are|r) (you|u)|what (are|is) (you|hydro)"
     r"|what (can|do) you (do|know|help( me)? with)|what can i ask( you)?|how can you help( me)?|introduce yourself)"
@@ -33,7 +35,7 @@ FOLLOW_UP = re.compile(r"^\W*(why|how so|how come|and|what about|tell me more|mo
 EMPTY = frozenset({"more", "detail", "go", "one", "come"})  # A follow-up with other words must match on its own.
 SUGGESTIONS = ["Why is INTAKE-02 on hold?", "What is the turbidity policy?", "Who can approve a referral?"]
 ROLE_QUESTIONS = {
-    "everyone": ["What does each role do?", "Why is INTAKE-02 on hold?", "What does a flood or contamination signal mean?", "What can a buyer evaluate?", "What does the audit record show?"],
+    "everyone": ["What is water governance?", "Why do countries share rivers?", "What does each role do?", "Why is INTAKE-02 on hold?", "What does a flood or contamination signal mean?", "What can a buyer evaluate?"],
     "operator": ["When is a reading too old?", "Why does INTAKE-01 need review?", "How fast must a case be acknowledged?",
                  "How does alert escalation work?"],
     "supervisor": [*SUGGESTIONS, "What does the audit record show?"],
@@ -42,10 +44,13 @@ ROLE_QUESTIONS = {
                "Does an energy request release a hold?", "How are repeated alerts handled?"],
 }
 LABEL = "Demo scenario, not an approved utility procedure"
+BACKGROUND = {f"docs/sources/WWDR_{year}.md": f"Background: UN WWDR {year}, not a site regulation" for year in (2003, 2006)}
+BACKGROUND["docs/sources/UNU_INWEH_WATER_MANAGEMENT.md"] = "Background: UNU-INWEH, not a site regulation"
+ABOUT_A_SITE = re.compile(r"\b[a-z]{2,8}-\d|\b(case|hold|reading|sensor|site|sample|turbidity|our|my|this)\b", re.I)  # Never answered from background.
 TEXT = {
     "INTRO": ("I'm Hydro. I answer only from HydroShield's water scenarios: the demo policies, the water-quality readings and "
               "the cases INTAKE-01, INTAKE-02, FLD-01, FLOOD-01, WATER-01, SAT-01 and SAT-02. I also cover alerts, plant alarms and what each role does. The water data is synthetic. "
-              "I can't judge drinking-water safety."),
+              "For context on water governance I can quote UN background sources. I can't judge drinking-water safety."),
     "SAFETY_OR_CONTROL": ("I can't judge drinking-water safety, treatment or equipment control. "
                           "Contact the water utility and its qualified laboratory."),
     "NOT_IN_SOURCES": "That isn't in HydroShield's scenarios. Here are some questions I can answer.",
@@ -59,6 +64,8 @@ SYSTEM = (
     "not answer the question. Use SAFETY_OR_CONTROL for anything that asks whether water is safe, or about "
     "treatment, valves or pumps. Return only the JSON fields in the schema."
 )
+CONTEXT = (" These passages are background from the United Nations, not scenarios. Name the source, and the year of a report. Its figures are global: "
+           "never apply them to a site, a case or a reading.")
 
 
 def _question(data: dict) -> tuple[str, list[dict], ModuleType | None]:
@@ -73,6 +80,16 @@ def _question(data: dict) -> tuple[str, list[dict], ModuleType | None]:
     except ValidationError:
         raise RequestError(400, "An earlier message could not be read.") from None
     return message, history, LANGUAGES[language]
+
+
+def _about_health(question: str) -> bool:
+    """A health question about a site's water is refused. One about the world may be answered from the reports."""
+    return bool(HEALTH.search(question)) and (not WORLDWIDE.search(question) or bool(ABOUT_A_SITE.search(question)))
+
+
+def _background(library: Knowledge, question: str) -> list[dict]:
+    """UN background sources, for questions about water governance. A question that names a case, a reading or a site never gets them."""
+    return [] if ABOUT_A_SITE.search(question) else library.search(question, limit=3, kind="background")
 
 
 def _supported(answer: str, cited: list[dict]) -> bool:
@@ -95,7 +112,8 @@ def _ask(router: Providers, key: SecretStr, message: str, history: list[dict], p
     packet = {"question": message, "history": history, "passages": [
         {"number": number, "heading": item["heading"], "text": item["text"]}
         for number, item in zip(numbers, passages, strict=True)]}
-    reply, usage = router.choose(key, reuse=True, system=SYSTEM + (spoken.ANSWER if spoken else ""), packet=packet, schema=schema, max_tokens=500)
+    about = CONTEXT if passages[0]["source"] in BACKGROUND else ""
+    reply, usage = router.choose(key, reuse=True, system=SYSTEM + about + (spoken.ANSWER if spoken else ""), packet=packet, schema=schema, max_tokens=500)
     try:
         draft = read(HydroDraft, reply)
     except (ValidationError, TypeError, ValueError):
@@ -135,14 +153,17 @@ def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None],
         result = {"mode": "SOURCES_ONLY", "notice": "", "sources": [], "usage": None, "suggestions": [],
                   "label": ""}
         query, apart = spoken.to_english if spoken else str, thai.plain(message)
-        fixed = ("SAFETY_OR_CONTROL" if SAFETY.search(apart) or any(other.SAFETY.search(other.plain(message)) for other in OTHERS)
+        fixed = ("SAFETY_OR_CONTROL" if SAFETY.search(apart) or any(other.SAFETY.search(other.plain(message)) for other in OTHERS) or _about_health(query(apart))
                  else "INTRO" if INTRO.match(message) or any(other.INTRO.match(other.plain(message)) for other in OTHERS) else None)
         passages = [] if fixed else library.search(query(message))
         earlier = [turn["text"] for turn in history if turn["role"] == "user"]
         follows = FOLLOW_UP.match(message) and set(words(message)) <= EMPTY or (spoken and spoken.FOLLOW_UP.match(spoken.plain(message)))
         if not fixed and not passages and earlier and follows:
             # A short follow-up such as "why?" needs the question before it.
-            passages = library.search(query(f"{earlier[-1]} {message}"))
+            message_before = f"{earlier[-1]} {message}"
+            passages = library.search(query(message_before)) or _background(library, query(message_before))
+        if not fixed and not passages:
+            passages = _background(library, query(message))
         if not passages:
             scope = fixed or "NOT_IN_SOURCES"
             result.update(answer=TEXT[scope], scope=scope)
@@ -158,7 +179,7 @@ def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None],
         if result["scope"] == "NOT_IN_SOURCES":
             result["suggestions"] = SUGGESTIONS
         if result["scope"] == "ANSWERED":
-            result["label"] = LABEL
+            result["label"] = BACKGROUND.get(result["sources"][0]["source"], LABEL)
         count(f"hydro.{result['mode']}")
         count(f"hydro.scope.{result['scope']}")
         result["sources"] = [{"source": item["source"], "heading": item["heading"]} for item in result["sources"]]

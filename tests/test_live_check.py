@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
 from tests.agent_mocks import openrouter_tools  # noqa: E402
+from tests.test_agents import acting  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
 Site = runpy.run_path(str(Path(__file__).parents[1] / "scripts/live_check.py"))["Site"]
@@ -34,8 +35,11 @@ def test_live_check_covers_the_ai_path(tmp_path, monkeypatch, mode, capsys):
     browser = create_app(transport=httpx.MockTransport(provider), state_dir=tmp_path).test_client()
 
     def forward(request):
-        assert request.url.path != "/agents/api/role", "The page owns the role. The proxy refuses this address."
-        reply = browser.open(request.url.path.removeprefix("/agents").replace("/demo/role", "/api/role"), method=request.method, data=request.content,
+        assert request.url.path != "/agents/api/session", "The page owns the role. The proxy refuses this address."
+        if request.url.path == "/demo/session":  # The dashboard's part. The agents only check the token.
+            acting(browser, json.loads(request.content)["account"].removeprefix("demo-"))
+            return httpx.Response(200, json={})
+        reply = browser.open(request.url.path.removeprefix("/agents"), method=request.method, data=request.content,
                              headers={name: value for name, value in request.headers.items() if name != "host"})
         return httpx.Response(reply.status_code, content=reply.data)
 

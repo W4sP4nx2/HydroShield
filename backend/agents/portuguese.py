@@ -31,13 +31,15 @@ WORDS = {
         "ready": "pronto", "energy": "energia", "control": "controle", "plant": "planta estacao", "alarm": "alarme alarmes",
         "arrive": "chegarem", "together": "juntos", "request": "pedido", "release": "encerra libera", "repeated": "repetidos",
         "handled": "tratados", "flood": "inundacao enchente cheia", "contamination": "contaminacao", "signal": "sinal sinais",
-        "mean": "significa", "river": "rio", "level": "nivel", "sensor": "sensor sensores", "laboratory": "laboratorio",
+        "mean": "significa", "river": "rio rios", "level": "nivel", "sensor": "sensor sensores", "laboratory": "laboratorio",
         "satellite": "satelite", "scene": "cena cenas", "operator": "operador", "supervisor": "supervisor", "decision": "decisao",
         "decide": "decide decidir", "limit": "limite", "rule": "regra regras", "intake": "captacao", "drinking": "tratada",
         "wastewater": "esgoto", "outfall": "lancamento", "ph": "ph", "missing": "falta ausente", "stale": "desatualizado",
         "response": "resposta", "time": "prazo", "receipt": "recibo recibos", "water": "agua aguas", "need": "precisa",
         "scenario": "cenario cenarios", "pilot": "piloto", "fatigue": "fadiga", "two": "dois duas", "complaints": "reclamacoes",
         "see": "ver", "load shedding": "racionamento", "evidence": "evidencia evidencias", "gauge": "regua",
+        "governance": "governanca", "countries": "paises", "share": "compartilham compartilhar", "disease": "doenca doencas doente", "health": "saude",
+        "world": "mundo mundial",
     }.items()}
 GLOSSARY = {word: english for english, found in WORDS.items() for word in found}
 SMALL = frozenset(

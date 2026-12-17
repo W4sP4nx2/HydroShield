@@ -11,7 +11,6 @@ import hashlib
 import hmac
 import json
 import logging
-import os
 import sqlite3
 import zlib
 from collections import OrderedDict
@@ -24,9 +23,11 @@ from uuid import uuid4
 
 from flask import Flask, Response, g, request
 
+from hydroshield.redis_link import connect, problem, redis_address
+
 from .contracts import SharedRecords
 from .http_input import RequestError
-from .store import LOCAL_DATABASES, SqliteStore
+from .store import SqliteStore
 from .tables import MIGRATIONS
 
 LOG = logging.getLogger("hydroshield.agents")
@@ -45,21 +46,6 @@ KEEP_LAST_STEP = (
 CURRENT: ContextVar[Path | None] = ContextVar("visitor_records", default=None)
 
 
-def redis_address() -> str | None:
-    """REDIS_URL, or the same name with the prefix that the Vercel integration was given."""
-    return os.getenv("REDIS_URL") or next((value for name, value in sorted(os.environ.items()) if name.endswith("_REDIS_URL") and value), None)
-
-
-def problem(url: str) -> str | None:
-    """Why an address may not be used. The address itself is never shown."""
-    parts = urlsplit(url)
-    if parts.scheme not in ("redis", "rediss"):
-        return "The Redis address is not valid."
-    if parts.scheme == "redis" and parts.hostname not in LOCAL_DATABASES and os.getenv("HYDROSHIELD_ALLOW_PLAIN_REDIS") != "1":
-        return "The Redis connection is not encrypted, so it is not used. Use a plan with TLS, or allow it with HYDROSHIELD_ALLOW_PLAIN_REDIS=1."
-    return None
-
-
 class VisitorStore(SqliteStore):
     """A record store that works on the file of the visitor whose request is running."""
 
@@ -70,15 +56,7 @@ class VisitorStore(SqliteStore):
         self.trouble, self._redis, self._errors = problem(url), None, (OSError,)
         self._local: OrderedDict[str, bytes] = OrderedDict()  # Used only while Redis does not answer.
         if not self.trouble:
-            import redis
-            from redis.backoff import ExponentialBackoff
-            from redis.retry import Retry
-
-            self._errors = (redis.RedisError, OSError)
-            pool = redis.BlockingConnectionPool.from_url(
-                url, max_connections=CONNECTIONS, timeout=5, socket_timeout=4, socket_connect_timeout=4, health_check_interval=30,
-                retry=Retry(ExponentialBackoff(cap=1, base=0.1), 2), retry_on_error=[redis.ConnectionError, redis.TimeoutError])
-            self._redis = redis.Redis(connection_pool=pool)
+            self._redis, self._errors = connect(url, CONNECTIONS)
         self._full = False  # Redis refused the last save.
         self._unsaved: set[str] = set()  # Visitors whose newest records are only in this copy.
         self.trimmed = 0
@@ -239,6 +217,10 @@ class VisitorStore(SqliteStore):
                 batch.hdel(sizes, *gone, *oldest)
                 batch.execute()
             self.trimmed += len(oldest)
+
+    def link(self) -> tuple:
+        """The Redis client and its errors, for the limits that every copy shares."""
+        return self._redis, self._errors
 
     def usage(self) -> SharedRecords | None:
         """How full Redis is. Numbers only. None when Redis is not used or does not answer."""

@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("flask")
-from backend.agents import contracts, hydro_chat, portuguese, thai  # noqa: E402
+from backend.agents import contracts, hydro_chat, limits, monitor, portuguese, thai  # noqa: E402
 from backend.agents.knowledge import Knowledge  # noqa: E402
-from hydroshield.roles import matrix, role_of  # noqa: E402
+from hydroshield.sessions import Signer  # noqa: E402
 from tests.test_hydro_chat import chat, client  # noqa: E402
 
 ROOT = Path(__file__).parents[1]
@@ -28,8 +28,9 @@ def test_every_english_entry_has_a_translation(name):
 
 
 def test_the_texts_that_keep_people_safe_are_translated():
-    table = matrix(role_of("everyone"), "demo").model_dump_json()
-    for text in [*contracts.ACTIONS.values(), *contracts.HANDOFFS.values(), *contracts.SCOPES.values(), *contracts.CONCERNS.values(), *hydro_chat.TEXT.values(), hydro_chat.LABEL,
+    table = Signer("demo", "x" * 40).table(None).model_dump_json()
+    for text in [*contracts.ACTIONS.values(), *contracts.HANDOFFS.values(), *contracts.SCOPES.values(), *contracts.CONCERNS.values(), *hydro_chat.TEXT.values(), hydro_chat.LABEL, *hydro_chat.BACKGROUND.values(), *monitor.TEXTS.values(), *monitor.TITLES.values(),
+                 *(text for limit in limits.LIMITS.values() for text in (limit.own, limit.shared)),
                  *{question for found in hydro_chat.ROLE_QUESTIONS.values() for question in found}]:
         assert not text or text in EN.values(), text
     for text in re.findall(r'"(?:name|does|notice)":"([^"]+)"', table):
@@ -76,7 +77,8 @@ def test_each_suggested_question_finds_the_same_scenario(question, name):
     if EN[question] not in {text for found in hydro_chat.ROLE_QUESTIONS.values() for text in found}:
         return
     library, (texts, spoken) = Knowledge(), OTHERS[name]
-    english, other = library.search(EN[question]), library.search(spoken.to_english(texts[question]))
+    kind = "scenario" if library.search(EN[question]) else "background"
+    english, other = library.search(EN[question], kind=kind), library.search(spoken.to_english(texts[question]), kind=kind)
     assert not spoken.SAFETY.search(spoken.plain(texts[question]))
     assert other and other[0]["heading"] == english[0]["heading"]
 

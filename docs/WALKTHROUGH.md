@@ -4,9 +4,9 @@ This takes about ten minutes. Start the local demo with `bash scripts/run_demo.s
 
 To check every step automatically, run `.venv/bin/python scripts/walkthrough_test.py`. It uses its own copy with empty records, so your demo is not touched. Add `--key` to test the AI steps with your own key at a hidden prompt.
 
-## 1. Choose your role
+## 1. Sign in with a demo account
 
-Select your role at the top right. You start as **Everyone**, who can only look.
+Select **Sign in** at the top right and choose a demo account. There is one for each role, and none has a password. Signed out, you are **Everyone** and can only look.
 
 | Role | What it sees first | What it can do |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Select your role at the top right. You start as **Everyone**, who can only look.
 
 Every role can start a review, and INTAKE-02 stays on hold for all of them. The agents get the history tool for every role except Everyone.
 
-The bell, the buttons and Hydro's questions follow your role. No role can release a hold. You pick the role yourself, so it is not security until HydroShield has user accounts. The full table is under **Technical settings**.
+The bell, the buttons and Hydro's questions follow your role. No role can release a hold. To act as another role, sign in with its account. Your access lasts ten minutes and renews by itself while the page is open. Anyone can use these accounts, so they don't prove who you are. [ADR-023](ADR-023-SIGN-IN-TOKENS-AND-SESSIONS.md) explains how sign-in works. The full table is under **Technical settings**.
 
 ### Choose your language
 
@@ -31,8 +31,8 @@ Open **Overview**. The two figures at the top are what a pilot would measure: th
 ## 3. Handle a water alert
 
 1. Select **Review and acknowledge**. You can also open **Intake rehearsal** under **Human controls**.
-2. Choose **Operator** at the top right. Under INTAKE-01, enter a name, tick **I reviewed this evidence** and select **Acknowledge intake case**. It records 09:17 UTC.
-3. Choose **Supervisor** at the top right, tick the approval box and select **Approve simulated handoff**. The case goes to the water-quality analyst.
+2. Sign in as the **Operator** at the top right. Under INTAKE-01, enter a name, tick **I reviewed this evidence** and select **Acknowledge intake case**. It records 09:17 UTC.
+3. Sign in as the **Supervisor** at the top right, tick the approval box and select **Approve simulated handoff**. The case goes to the water-quality analyst.
 4. Under INTAKE-02, approve the handoff the same way. The sensor fault goes to the OT lead. The case stays on hold.
 
 ## 4. Run the agents and the satellite model
@@ -51,7 +51,8 @@ Open **Overview**. The two figures at the top are what a pilot would measure: th
 3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
 4. As the **Supervisor**, under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
 5. Still as the Supervisor, under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
-6. Under **Run history**, open a run to see its plan, steps, sources and AI tokens. If an AI step failed, it shows why, such as a used-up quota. **Open for a decision** brings back a run that still waits for a person, also after a restart.
+6. Read **Handover checks**. The monitor lists what a person should look at: a case that has waited for more than 30 minutes, a decision that differs from the agents' step, a likely false alarm, or a missing record. Each one is also a card under the bell. The monitor can't decide or release anything.
+7. Under **Run history**, open a run to see its plan, steps, sources and AI tokens. If an AI step failed, it shows why, such as a used-up quota. **Open for a decision** brings back a run that still waits for a person, also after a restart.
 
 ## 5. Turn on the AI
 
@@ -59,7 +60,9 @@ Paste your OpenRouter, Gemini or Groq key in the Hydro chat and select **Check a
 
 ## 6. Ask Hydro
 
-Select the **Hydro** bubble at the bottom right. Ask "Why is INTAKE-02 on hold?" or "What is the turbidity policy?". Hydro answers only from the [water scenarios](SCENARIOS.md) and shows which one it used.
+Select the **Hydro** bubble at the bottom right. Ask "Why is INTAKE-02 on hold?" or "What is the turbidity policy?". Hydro answers questions about cases and policies only from the [water scenarios](SCENARIOS.md), and shows which one it used.
+
+Ask "What is water governance?" to see a background answer. It comes from our short summaries of two UN reports, [2003](sources/WWDR_2003.md) and [2006](sources/WWDR_2006.md), or of [UNU-INWEH's six areas](sources/UNU_INWEH_WATER_MANAGEMENT.md). Each one is labelled as background and not a site regulation. A question that names a case, a reading or a site never gets background, and background never changes a case or a hold.
 
 ## 7. Finish on the results
 
@@ -79,6 +82,19 @@ On your computer, an app such as Claude Desktop can read cases and run a review 
 
 A tenant is one organisation. The demo uses `demo`. Set `HYDROSHIELD_TENANT` to another name and start again, on the same database. The new tenant sees no runs, decisions or receipts from the first one, and can't open them by ID. The automatic walkthrough does this for you with a second copy.
 
+## Where HydroShield fits in water management
+
+UNU-INWEH, the UN University's institute for water, groups water management into [six areas](sources/UNU_INWEH_WATER_MANAGEMENT.md). We use them only to show where HydroShield fits. UNU-INWEH has not reviewed it.
+
+| Area | HydroShield |
+| --- | --- |
+| Support in decision-making | Its main job. Agents suggest a step, and a person decides |
+| Governance | Roles, hold rules, receipts and the record log |
+| Provision of services | The work of operators and analysts on an alert |
+| Direct intervention | None. It controls no pump, valve or setpoint |
+| Social impact | No claim. There is no evidence for one |
+| Centralization and decentralization | No position. Each organisation is its own tenant |
+
 ## Where records are kept
 
 | | On your computer | On the public site |
@@ -96,8 +112,14 @@ The public site uses a free Redis plan, so the service sets its own limits:
 | One visitor | 512 KB packed | The page asks for a new private window. A review needs about 10 KB |
 | Changes by one visitor | 40 a minute | The page asks to wait a minute |
 | Redis commands | 45 a second for each running copy, after a short burst | Requests wait their turn |
-| Connections | 3 for each running copy, of 30 in all | Requests wait their turn |
+| AI requests | 30 an hour for each visitor, 600 for the whole site | The page says when the limit is reached |
+| Decisions | 20 a minute for each visitor, 200 for the whole site | The page asks to wait a minute |
+| Connections | 3 for records and 2 for sign-in, for each running copy, of 30 in all | Requests wait their turn |
 | Redis full or down | | The running copy keeps the records itself, and `/ready` says so |
+
+A visitor is one browser session. Someone who clears their cookies gets a new share, so the limit for the whole site is the firm one.
+
+Old working data goes away by itself. Redis removes its copies after 6 hours. On your computer, the saved steps of a run go after a week, and files left by a stopped service go after a day. Records of decisions stay, unless you set `HYDROSHIELD_KEEP_RECORD_DAYS` to 30 or more. At the next start, a log with older records moves to `tmp/agents/archive/` and a new one begins. An archive is deleted once its newest record is that old too.
 
 Vercel decides how many copies run. With many copies at once, the total can still pass the plan's 100 commands a second.
 
@@ -113,7 +135,8 @@ Under **Agentic actions**, select **Run all cases**. Open a case under **How a c
 | Triage agent | What its [tools](#which-case-uses-which-tools) return | Your OpenRouter, Gemini or Groq model, or fixed rules without a key | Propose one permitted step, or ask for a second check |
 | Challenger agent | What its own tools return, and the suggested step | The same provider. Skipped without a key, and for a simple case | Add a hold. It can never remove one |
 | Citation check | Every claim and the source it names | Fixed check | Drop a claim that its source doesn't support |
-| Hydro chat | The demo scenarios | Scenario search, plus your AI model with a key | Explain a case or policy. It does not feed the decision |
+| Handover monitor | Every run, handoff, decision and receipt of one visitor | Fixed rules | Tell people with a note and a card. It can't change anything |
+| Hydro chat | The demo scenarios, and labelled background for questions about governance | Scenario search, plus your AI model with a key | Explain a case or policy. It does not feed the decision |
 | Person | The suggested step, the facts and any hold | Human judgement | Approve or reject, which writes the receipt |
 
 Triage and challenger normally use the same model, so the second check is not independent. The satellite model and the camera model are separate. Neither can release a hold.
@@ -146,6 +169,30 @@ Without a key, both use the fixed rules and no AI. A satellite case runs the sat
 
 The code sets the limits, not the AI. It offers only permitted steps, and stops AI calls at 12,000 tokens or 30 seconds for each run. All numbers come from code. An agent can quote a number from a fact, and the citation check drops a claim with any other number.
 
+### The coordinator and its workers
+
+The review coordinator is a fixed program, not an AI. It writes the plan, starts each worker, checks what comes back, and stops at a person. Each worker does one job and knows only its own inputs.
+
+```mermaid
+flowchart TB
+  accTitle: The coordinator, its workers and the person
+  accDescr: The review coordinator plans the review. It gives work to the evidence, camera status, satellite, triage, challenger and citation steps, and each one reports back to it. The coordinator then waits for a person, who approves or rejects. The handover monitor reads the handoffs, decisions and receipts, and sends notes to the person. It has no path back to the coordinator.
+  coordinator[Review coordinator<br/>fixed rules] <--> evidence[Evidence] & camera[Camera status] & satellite[Satellite]
+  coordinator <--> triage[Triage<br/>AI] & challenger[Challenger<br/>AI] & citations[Citation check]
+  coordinator --> person[Person] --> records[(Handoffs, decisions, receipts)]
+  records --> monitor[Handover monitor<br/>fixed rules] -.->|notes only| person
+```
+
+| Step in this walkthrough | Who works | What comes back | Who decides |
+| --- | --- | --- | --- |
+| 2. See what needs attention | Alerts, handover monitor | Cards under the bell | Nobody yet |
+| 3. Handle a water alert | Evidence | A qualified case or a hold | Operator acknowledges, supervisor refers |
+| 4. Run the agents | Coordinator, with every worker that the case needs | One suggested step, its facts and any hold | Supervisor approves or rejects |
+| 4. Read Handover checks | Handover monitor | Notes about delays, disagreements, likely false alarms and missing records | Analyst or supervisor |
+| 6. Ask Hydro | Hydro | An answer with its source | Nobody. Hydro never feeds a decision |
+
+A person's decision always stands. When it differs from the agents' step, the monitor writes a note and asks for a label, and the [test cases](#9-check-the-agents) can use that label later.
+
 ## Where each feature lives
 
 Each feature has one place on the dashboard.
@@ -164,6 +211,10 @@ Each feature has one place on the dashboard.
 | Labels and test cases | Run history | `/agents/api/runs/{trace_id}/label` | `backend/agents/runs.py`, `backend/evals/` |
 | Other AI apps (MCP) | None, local only | stdio or `127.0.0.1:8791/mcp` | `backend/agents_mcp.py` |
 | Research from arXiv | None, through MCP only | None | `backend/research_arxiv.py` |
+| Demo sign-in | Button at the top right | `/demo/session`, `/demo/roles` | `src/hydroshield/sessions.py`, `backend/role_routes.py` |
+| Handover monitor | Agentic actions, and the bell | `GET /agents/api/handovers` | `backend/agents/monitor.py` |
+| Request limits | None | Every AI and decision route | `backend/agents/limits.py` |
+| Removal of old data | None | None | `backend/agents/cleanup.py` |
 | Decision and receipt | Agentic actions | `POST /agents/api/decision` | `backend/agents/records.py` |
 | Record log, downloads and check | Agentic actions | `/agents/api/exports/...` | `backend/agents/store.py` |
 | Typed messages | Agentic actions | `/agents/api/contracts` | `backend/agents/contracts.py` |
@@ -209,9 +260,11 @@ The case type sets the tools. An agent can't name another case, tenant or role, 
 
 | Data in HydroShield-data | Case | Steps before triage | Read tools |
 | --- | --- | --- | --- |
-| Intake, river and treated-water readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02, FLOOD-01, WATER-01 | Evidence, camera status | `get_case_facts`, `get_camera_status`, `search_scenarios`, `get_recall_memory` |
+| Intake, river and treated-water readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02, FLOOD-01, WATER-01 | Evidence, camera status | `get_case_facts`, `get_camera_status`, `search_scenarios`, `search_background`, `get_recall_memory` |
 | Sen1Floods11 scenes (public) | SAT-01, SAT-02 | Satellite | `get_case_facts`, `get_satellite_result`, `get_recall_memory` |
 | BATADAL replay of tank levels and pressures (public, simulated) | None | None | None. It has no water-quality readings, and its [main check](WATER_QUALITY_AND_LLM_MVP.md#scores-in-the-batadal-replay) found 0 of 5 attacks |
+
+`search_background` finds the UN background pages. It returns no ID, so an agent can't cite one for a claim, a step or a hold. The run lists what was read as "Background read, not cited".
 
 A satellite case never gets the scenarios, because they say how the model scored against the expert label.
 

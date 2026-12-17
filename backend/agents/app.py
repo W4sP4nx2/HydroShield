@@ -22,16 +22,19 @@ from pydantic import SecretStr
 from hydroshield.byok import OpenRouterByok
 from hydroshield.events import EventLog, install
 from hydroshield.roles import tenant
+from hydroshield.sessions import ACCESS, Signer, signing_secret
 
 from backend.signal_cases import SIGNALS
 
-from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, overview, records, runs
+from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, monitor, overview, records, runs
 from .access import current_role
+from .cleanup import sweep
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
 from .crew import AgentInputError, Crew, evidence_agent
 from .flow import Flow, RunContext
 from .http_input import RequestError, read_body, read_text
 from .knowledge import Knowledge
+from .limits import Limits
 from .openrouter import ProviderError
 from .overview import AiUse
 from .providers import KEY_HELP, Providers
@@ -45,13 +48,13 @@ COOKIE = "hydroshield_agents"
 SESSION_ID = re.compile(r"[\w-]{43}")
 ACCESS_HEADER = "X-Access-Token"
 KEY_HEADERS = ("X-AI-Key", "X-OpenRouter-Key")  # The second is the older name and still works.
-SESSION_SECONDS, MAX_SESSIONS, MAX_REVIEWS = 3600, 200, 30
+SESSION_SECONDS, MAX_SESSIONS = 3600, 200
 # Other sites may read and run reviews here, but never record a decision.
 CORS_PATHS = {f"/api/{name}" for name in (
     "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
     "contracts", "overview", "hydro/status", "hydro/search", "hydro/chat")}
 # Asked for often or before any work, so they never start a session.
-POLLED = ("/api/alerts", "/api/cards", "/api/overview", "/api/events", "/api/roles", "/api/role")
+POLLED = ("/api/alerts", "/api/cards", "/api/overview", "/api/events", "/api/roles", "/api/session")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -111,7 +114,7 @@ class Sessions:
                     self._remove(min(self._items, key=lambda name: self._items[name]["seen"]))
                 if not (keep and session_id and SESSION_ID.fullmatch(session_id)):
                     session_id = secrets.token_urlsafe(32)
-                self._items[session_id] = {"key": None, "calls": deque(), "lock": Lock()}
+                self._items[session_id] = {"key": None}
             self._items[session_id]["seen"] = now
             return session_id, self._items[session_id]
 
@@ -152,6 +155,18 @@ def _host_allowed(host: str | None, extra: tuple[str, ...]) -> bool:
         host.endswith(name[1:]) if name.startswith("*.") else host == name for name in extra)
 
 
+def allowed_origins(text: str) -> set[str]:
+    """Exact addresses of other sites. A star, a path or an address without its scheme stops the start."""
+    found = {name.strip() for name in text.split(",") if name.strip()}
+    for name in found:
+        parts = urlsplit(name)
+        if "*" in name or parts.scheme not in ("http", "https") or not parts.hostname or name != f"{parts.scheme}://{parts.netloc}" or "@" in name:
+            raise ValueError("HYDROSHIELD_CORS_ORIGINS must list exact addresses, such as https://example.org, separated by commas.")
+        if parts.scheme == "http" and parts.hostname not in LOCAL_HOSTS:
+            raise ValueError("HYDROSHIELD_CORS_ORIGINS accepts http only for this computer. Use https for other sites.")
+    return found
+
+
 def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Client | None = None,
                state_dir: Path | None = None, satellite: SatelliteModel | None = None) -> Flask:
     app = Flask(__name__, static_folder=None)
@@ -159,6 +174,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     folder = Path(__file__).with_name("static")
     state_dir = Path(state_dir or os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents"))
     state_dir.mkdir(parents=True, exist_ok=True)
+    sweep(state_dir)
     owned_by = tenant()
     log = app.config["HYDROSHIELD_EVENTS"] = EventLog("agents", owned_by)
     # A hosted site without Postgres can share each visitor's records through Redis.
@@ -180,7 +196,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         log.add("settings", "ENV_FILE_OPEN", level="WARNING")
     scenes = satellite or SatelliteModel()
     # Exact addresses only. Empty, the default, keeps the service same-origin.
-    cors_origins = {name.strip() for name in os.getenv("HYDROSHIELD_CORS_ORIGINS", "").split(",") if name.strip()}
+    cors_origins = allowed_origins(os.getenv("HYDROSHIELD_CORS_ORIGINS", ""))
+    limits = Limits(owned_by, store.link) if isinstance(store, VisitorStore) else Limits(owned_by)
     library = Knowledge(tenant=owned_by)
     crew = Crew(router, vision=vision, satellite=scenes, observe=metrics.observe)
     flow = app.config["HYDROSHIELD_RUNS"] = Flow(crew, store, library, log=log)
@@ -200,6 +217,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         origin = request.headers.get("Origin")
         if request.method != "GET" and origin and origin != request.host_url.rstrip("/") and not cross_origin():
             raise RequestError(403, "Cross-site requests are blocked.")
+        if request.method not in ("GET", "HEAD", "OPTIONS") and not origin and ACCESS in request.cookies:
+            raise RequestError(403, "A signed-in request must name the page it comes from.")  # A browser always does.
         if request.method == "OPTIONS":
             return Response(status=204)
         if request.path in POLLED:
@@ -232,7 +251,10 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
 
     @app.errorhandler(RequestError)
     def request_error(error: RequestError) -> tuple[Response, int]:
-        return jsonify(error=error.message), error.status
+        reply = jsonify(error=error.message)
+        if error.retry_after:
+            reply.headers["Retry-After"] = str(error.retry_after)
+        return reply, error.status
 
     @app.errorhandler(AgentInputError)
     def agent_error(error: AgentInputError) -> tuple[Response, int]:
@@ -274,15 +296,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         return found_key()[1]
 
     def spend() -> None:
-        """Limit provider spending per browser session."""
-        calls, now = g.session["calls"], monotonic()
-        with g.session["lock"]:
-            while calls and now - calls[0] > 3600:
-                calls.popleft()
-            if len(calls) >= MAX_REVIEWS:
-                raise RequestError(429, "Limit of 30 AI requests an hour reached.")
-            own_key.spend(key(), request.remote_addr or "")
-            calls.append(now)
+        """Limit AI requests for each visitor and for the whole tenant."""
+        limits.spend("ai", g.session_id)
+        own_key.spend(key(), request.remote_addr or "")
 
     def run_review(case_id: str, question: str, trace_id: str | None = None) -> dict:
         """Start a run, or continue one from its last finished step."""
@@ -366,11 +382,12 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     image_check.register(app, router, scenes, paid_key, metrics.count)
     watch = alerts.Alerts(state_dir, store)
     alerts.register(app, crew, scenes, watch, scope, store, owned_by)
-    access.register(app, owned_by, metrics.count)
-    waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count)
+    access.register(app, Signer(owned_by, signing_secret()), header_mode, metrics.count)
+    handovers = monitor.register(app, store, scope)
+    waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count, handovers)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),
                       lambda: sum(evidence_agent(name)["state"] == "HELD" for name in WATER_CASES) + len(scenes.config["scenes"]), waiting)
-    records.register(app, store, flow, scope, owned_by, header_mode, metrics.count)
+    records.register(app, store, flow, scope, owned_by, header_mode, metrics.count, lambda: limits.spend("decision", g.session_id))
     runs.register(app, store, scope, run_review, metrics.count)
     a2a.register(app, crew, key, spend, run_review)
     hydro_chat.register(app, router, key, spend, metrics.count, library)

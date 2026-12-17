@@ -176,7 +176,7 @@ window.HydroShieldAgentActivity = (() => {
   window.HydroShieldRoles.watch((role) => {
     const decides = window.HydroShieldRoles.can('approve');
     byId('activity-name').hidden = !decides;
-    byId('activity-role').textContent = decides ? '' : `Your role is ${role.name}. Only this role can decide: ${window.HydroShieldRoles.who('approve')}. Change your role at the top of the page.`;
+    byId('activity-role').textContent = decides ? '' : `Your role is ${role.name}. Only this role can decide: ${window.HydroShieldRoles.who('approve')}. Sign in with that demo account at the top of the page.`;
     render();
   });
   byId('activity-run').addEventListener('click', () => { void runAll(); });

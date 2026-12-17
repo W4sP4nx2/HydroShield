@@ -11,7 +11,7 @@ pytest.importorskip("langchain")
 from pydantic import ValidationError  # noqa: E402
 
 from backend.agents import flow as graph  # noqa: E402
-from backend.agents import tool_agents  # noqa: E402
+from backend.agents import citations, tool_agents  # noqa: E402
 from backend.agents.cache import ToolCache  # noqa: E402
 from backend.agents.crew import Crew, evidence_agent  # noqa: E402
 from backend.agents.knowledge import Knowledge  # noqa: E402
@@ -54,9 +54,9 @@ def names(tools):
 
 
 def test_the_case_and_the_role_set_the_tools(tmp_path):
-    reads = ["get_case_facts", "get_camera_status", "search_scenarios", "get_recall_memory"]
+    reads = ["get_case_facts", "get_camera_status", "search_scenarios", "search_background", "get_recall_memory"]
     assert names(read_tools(desk(tmp_path))) == reads
-    assert names(read_tools(desk(tmp_path, "everyone"))) == reads[:3]  # Looking around does not open the case history.
+    assert names(read_tools(desk(tmp_path, "everyone"))) == reads[:4]  # Looking around does not open the case history.
     assert names(read_tools(desk(tmp_path, packet=dict(SCENE)))) == ["get_case_facts", "get_satellite_result", "get_recall_memory"]
     assert names(read_tools(Desk(evidence_agent("INTAKE-02")))) == reads[:2]
 
@@ -172,7 +172,7 @@ def test_scenario_search_is_cached_and_bounded(tmp_path, monkeypatch):
     monkeypatch.setattr(Knowledge, "search", lambda self, *args: searches.append(args) or real(self, *args))
     flow = build(tmp_path, provider(triage=GOOD))
     flow.start("INTAKE-02", graph.RunContext("local", SecretStr(KEY)))
-    assert len(searches) == 1  # Both agents sent the same search.
+    assert len(searches) == 2  # Both agents sent the same two searches: scenarios and background.
     cache = ToolCache(items=2, seconds=60)
     for number in range(5):
         assert cache.remember("n", str(number), lambda number=number: {"value": number}) == {"value": number}
@@ -201,3 +201,49 @@ def test_tokens_of_a_failed_agent_are_still_counted(tmp_path):
     result = flow.start("INTAKE-02", graph.RunContext("local", SecretStr(KEY)))
     assert (result["mode"], result["hold"]) == ("RULES_FALLBACK", True)
     assert json.loads(flow.store.rows("run")[0].body)["tokens"] == 140
+
+
+def test_background_is_read_for_context_and_can_never_be_cited(tmp_path):
+    """The tool gives no ID, so a claim, a step or a concern that leans on background is refused."""
+    table = desk(tmp_path)
+    agents, seen = calls([("get_case_facts", {}), ("search_background", {"query": "water governance"}),
+                          ("search_scenarios", {"query": "water governance shared by governments"})], [("propose_action", GOOD)])
+    agents.triage(SecretStr(KEY), table, "", {})
+    results = tool_results(seen[-1])
+    found = next(item for item in results if "background" in item)
+    assert found["may_be_cited"] is False and found["background"] and not any("id" in item for item in found["background"])
+    assert all("docs/sources/" in item["source"] for item in table.background) and not table.passages
+    assert "WWDR" not in json.dumps([item for item in results if "background" not in item])
+    claim = "Water governance is shared by governments at every level."
+    assert citations.check([{"claim": claim, "cites": ["G1"]}, {"claim": claim, "cites": ["K9"]}, {"claim": claim, "cites": ["R1"]}],
+                           table.packet["facts"], table.passages) == ([], 3)
+
+
+@pytest.mark.parametrize("agent", ["triage", "challenger"])
+def test_an_agent_that_cites_background_is_stopped(tmp_path, agent):
+    final = ("propose_action", {**GOOD, "cited_fact_ids": ["G1"]}) if agent == "triage" else (
+        "raise_concern", {"concern": "SOURCES_DISAGREE", "cited_fact_ids": ["G1"]})
+    agents, _ = calls(*[[("get_case_facts", {}), ("search_background", {"query": "water governance"})], *[[final]] * 4])
+    with pytest.raises(ProviderError):
+        if agent == "triage":
+            agents.triage(SecretStr(KEY), desk(tmp_path), "", {})
+        else:
+            agents.challenge(SecretStr(KEY), desk(tmp_path), "CHECK_SENSOR_FEED")
+
+
+def test_a_run_lists_background_apart_from_its_sources(tmp_path):
+    def answer(request):
+        body = json.loads(request.content)
+        turn = sum(message["role"] == "assistant" for message in body["messages"])
+        asked = [("get_case_facts", {}), ("search_background", {"query": "water governance"})] if not turn else [
+            next((name, {"propose_action": GOOD, "raise_concern": {"concern": "NONE", "cited_fact_ids": ["C1"]}}[name]) for name in (
+                tool["function"]["name"] for tool in body["tools"]) if name in ("propose_action", "raise_concern"))]
+        return httpx.Response(200, json={"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [
+            {"id": f"c{turn}{number}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}} for number, (name, args) in enumerate(asked)]}}]})
+    store = open_store(tmp_path)
+    flow = graph.Flow(Crew(Providers(httpx.MockTransport(answer))), store, Knowledge())
+    result = flow.start("INTAKE-02", graph.RunContext("local", SecretStr(KEY)))
+    run = json.loads(store.rows("run")[0].body)
+    kinds = {item["id"]: item["kind"] for item in run["sources"]}
+    assert result["mode"] == "AI_ASSISTED" and result["hold"] and kinds["G1"] == "background" and "G1" not in result["cited"]
+    assert not any("UN" in text for text in result["facts"].values())

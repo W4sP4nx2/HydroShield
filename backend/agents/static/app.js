@@ -94,10 +94,11 @@ call("/api/state").then((data) => {
 }).catch((error) => say(error.message, true));
 
 function showRoles(table) {
-  $("role").replaceChildren(...table.roles.map((role) => new Option(role.name, role.id, false, role.id === table.current)));
+  $("role").replaceChildren(...table.roles.map((role) => new Option(role.id === "everyone" ? "Signed out" : `Demo account: ${role.name}`, role.id, false, role.id === table.current)));
   $("role-hint").textContent = `${table.roles.find((role) => role.id === table.current).does} ${table.notice}`;
 }
 $("role").addEventListener("change", () => {
-  call("/api/role", "POST", { role: $("role").value }).then(showRoles).catch((error) => say(error.message, true));
+  const role = $("role").value;
+  (role === "everyone" ? call("/api/session", "DELETE") : call("/api/session", "POST", { account: `demo-${role}` })).then(showRoles).catch((error) => say(error.message, true));
 });
 call("/api/roles").then(showRoles).catch((error) => say(error.message, true));

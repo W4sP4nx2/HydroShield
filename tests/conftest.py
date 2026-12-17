@@ -13,6 +13,8 @@ if str(PROJECT_ROOT) not in sys.path:
 os.environ["HYDROSHIELD_EARTH_ENGINE_PROJECT"] = ""
 # Tests never write to a real database. The Postgres tests use their own variable.
 os.environ.pop("DATABASE_URL", None)
+# Every service in a test checks the same sign-in token.
+os.environ["HYDROSHIELD_JWT_SECRET"] = "tests-only-" * 4
 # Tests never read a person's own AI keys.
 os.environ["HYDROSHIELD_ENV_FILE"] = ""
 for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "REDIS_URL", "DATABASE_URL_UNPOOLED"):

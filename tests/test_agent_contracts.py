@@ -47,7 +47,8 @@ def samples(make):  # noqa: F811
     return {
         "case-plan": run["plan"], "run-trace": run, "human-choice": {"decision": "REJECT", "reviewer": "T", "at": AT, "role": "supervisor"},
         "run-settings": {"thread_id": "a" * 32, "trace_id": "a" * 32, "tenant": "demo", "role": "operator", "provider": "Gemini", "token_cap": 12000},
-        "tool-read": {}, "tool-search-scenarios": {"query": "stale sensor rule"},
+        "tool-read": {}, "tool-search-scenarios": {"query": "stale sensor rule"}, "tool-search-background": {"query": "water governance"},
+        "handover-notes": client.get("/api/handovers").json,
         "tool-propose-action": {**triage, "reasons": [], "next": "FINISH"}, "tool-raise-concern": challenge,
         "intake-step": {"case_id": "INTAKE-01", "step": "ACKNOWLEDGED"},
         "system-overview": client.get("/api/overview").json, "log-event": client.get("/api/events").json["events"][0],

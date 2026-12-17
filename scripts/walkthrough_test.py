@@ -15,6 +15,7 @@ import os
 import re
 import socket
 import sqlite3
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -53,7 +54,7 @@ class Copy:
         self.folder, self.page, self.agents = folder, free_port(), free_port()
         self.url, self.agents_url = f"http://127.0.0.1:{self.page}", f"http://127.0.0.1:{self.agents}"
         self.env = {name: value for name, value in os.environ.items() if name not in SECRETS} | {
-            "PYTHONPATH": f"{ROOT / 'src'}:{ROOT}", "HF_HUB_OFFLINE": "1", "HYDROSHIELD_AGENTS_URL": self.agents_url,
+            "PYTHONPATH": f"{ROOT / 'src'}:{ROOT}", "HF_HUB_OFFLINE": "1", "HYDROSHIELD_JWT_SECRET": secrets.token_urlsafe(48), "HYDROSHIELD_AGENTS_URL": self.agents_url,
             "HYDROSHIELD_AGENT_BIND": f"127.0.0.1:{self.agents}", "HYDROSHIELD_AGENT_STATE": str(folder / "agents"),
             "HYDROSHIELD_TENANT": tenant, "HYDROSHIELD_ENV_FILE": "",
             "HYDROSHIELD_PUBLIC_INDICATOR_RECEIPT": str(ROOT / NEEDS[1])}
@@ -98,8 +99,8 @@ class Walk:
         """Each entry names the walkthrough section it follows."""
         return [
             ("Start", "Health and readiness", self.health),
-            ("1. Choose your role", "The table of roles and permissions", self.roles),
-            *(("1. Choose your role", f"Acting as: {name}", lambda role=role: self.as_role(role)) for role, name in ROLES.items()),
+            ("1. Sign in with a demo account", "The table of roles and permissions", self.roles),
+            *(("1. Sign in with a demo account", f"Acting as: {name}", lambda role=role: self.as_role(role)) for role, name in ROLES.items()),
             ("2. See what needs attention", "Overview, bell and cards", self.bell),
             ("3. Handle a water alert", "Intake acknowledgement and handoffs", self.intake),
             ("4. Run the agents and the satellite model", "Agent handoffs and the pause for a person", self.review),
@@ -124,7 +125,7 @@ class Walk:
         return f"{sum(part['ready'] for part in parts)} of {len(parts)} parts ready, every required part is up"
 
     def act(self, role: str) -> None:
-        need(self.call("POST", "/demo/role", {"role": role})["current"] == role, f"The role did not change to {role}")
+        need((self.call("DELETE", "/demo/session") if role == "everyone" else self.call("POST", "/demo/session", {"account": f"demo-{role}"}))["current"] == role, f"The role did not change to {role}")
 
     def roles(self) -> str:
         self.http.get("/")  # Opening the page starts the session.
@@ -132,11 +133,11 @@ class Walk:
         need({role["id"] for role in table["roles"]} == set(ROLES) and table["current"] == "everyone", "The roles are wrong")
         need(table == self.call("GET", "/agents/api/roles"), "The two services do not share one table")
         need(not any("release_hold" in role["may"] for role in table["roles"]), "A role can release a hold")
-        self.call("POST", "/demo/role", {"role": "admin"}, 400)
+        self.call("POST", "/demo/session", {"account": "demo-admin"}, 400)
         return "Five roles. Both services use the same table. No role can release a hold"
 
     def as_role(self, role: str) -> str:
-        """Try each guarded action on made-up items. 403 means the role may not. Any other refusal means it got past the role check."""
+        """Try each guarded action on made-up items. 401 or 403 means the role may not. Any other refusal means it got past the role check."""
         self.act(role)
         may = next(item["may"] for item in self.call("GET", "/demo/roles")["roles"] if item["id"] == role)
         ghost, digest = "f" * 32, "0" * 64
@@ -150,7 +151,7 @@ class Walk:
         codes = {name: self.http.post(path, json=body, headers={"Origin": self.copy.url}).status_code for name, (path, body) in tries.items()}
         codes["view_logs"] = self.http.get("/agents/api/events").status_code
         codes["export_records"] = self.http.get("/agents/api/exports/receipts").status_code
-        wrong = [name for name, code in codes.items() if (code == 403) == (name in may) or code >= 500]
+        wrong = [name for name, code in codes.items() if (code in (401, 403)) == (name in may) or code >= 500]
         need(not wrong, f"The server did not follow the table for: {', '.join(wrong)}")
         cards = self.call("GET", "/agents/api/cards")["cards"]
         need(role == "everyone" or all(role in card["roles"] for card in cards), "A card for another role was shown")

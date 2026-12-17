@@ -118,6 +118,9 @@ export HYDROSHIELD_SHARED_REVIEW_SUMMARY="$SUMMARY"
 HYDROSHIELD_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)"
 [ -z "$(git status --porcelain 2>/dev/null)" ] || HYDROSHIELD_COMMIT="$HYDROSHIELD_COMMIT-changed"
 export HYDROSHIELD_COMMIT
+# Both services check the same sign-in token. The secret is new for each start and stays in memory.
+HYDROSHIELD_JWT_SECRET="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export HYDROSHIELD_JWT_SECRET
 # Only the agents call an AI provider. The dashboard forwards a pasted key to them and does not keep it.
 ( set -a; . "$REL/release.env"; set +a; unset OPENROUTER_API_KEY GEMINI_API_KEY GROQ_API_KEY
   export HYDROSHIELD_AGENTS_URL="$AGENT_URL"

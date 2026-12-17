@@ -13,10 +13,10 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi import Path as PathParameter
 
-from hydroshield.roles import COOKIE as ROLE_COOKIE
+from hydroshield.sessions import ACCESS
 
 AGENT_COOKIE = "hydroshield_agents"
-FORWARDED_COOKIES = (AGENT_COOKIE, ROLE_COOKIE)
+FORWARDED_COOKIES = (AGENT_COOKIE, ACCESS)  # The refresh cookie stays with the dashboard.
 MAX_BODY = 8192
 TraceId = Annotated[str, PathParameter(pattern=r"^[0-9a-f]{32}$")]
 Agent = Literal["evidence", "vision", "satellite", "triage", "challenger", "review"]
@@ -53,13 +53,13 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
                 reply = await client.request(request.method, f"{base_url}{path}", params=request.query_params, content=bytes(body), headers=headers)
         except httpx.HTTPError:
             raise HTTPException(503, "The agent service is not running. Start the demo with scripts/run_demo.sh.") from None
-        kept = {name: reply.headers[name] for name in ("content-type", "content-disposition", "set-cookie", "a2a-version")
+        kept = {name: reply.headers[name] for name in ("content-type", "content-disposition", "set-cookie", "a2a-version", "retry-after")
                 if name in reply.headers}
         return Response(reply.content, reply.status_code, headers={
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles", "overview", "events"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles", "overview", "events", "handovers"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/{name}")

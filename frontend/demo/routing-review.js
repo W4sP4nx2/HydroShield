@@ -136,7 +136,7 @@ window.HydroShieldRoutingReview = (() => {
       if (result.state === 'APPROVED') {
         status.textContent = 'Approved by the demo duty supervisor. The recorder can now commit.';
       } else if (!window.HydroShieldRoles.can('approve')) {
-        status.textContent = `Routing task complete. Waiting for: ${window.HydroShieldRoles.who('approve')}. Change your role at the top of the page to approve.`;
+        status.textContent = `Routing task complete. Waiting for: ${window.HydroShieldRoles.who('approve')}. Sign in with that demo account at the top of the page to approve.`;
       } else {
         status.textContent = 'Routing task complete. Human approval required before the audit write.';
         const label = node('label', undefined, 'confirm-review');

@@ -1,4 +1,4 @@
-"""Build the search index for the Hydro chat from the water scenarios only.
+"""Build the search index for the Hydro chat from the water scenarios and the background pages.
 
 Usage: python3 scripts/build_hydro_index.py
 Never add model documents, raw data, reviewer records or utility documents to this list.
@@ -13,7 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "backend/agents/hydro_index.json"
-SOURCES = ("docs/SCENARIOS.md",)  # Scenarios only: the single source of truth for Hydro.
+SOURCES = {  # Scenarios are the source of truth. Background gives context on water governance and never supports a case.
+    "docs/SCENARIOS.md": "scenario", "docs/sources/WWDR_2003.md": "background", "docs/sources/WWDR_2006.md": "background",
+    "docs/sources/UNU_INWEH_WATER_MANAGEMENT.md": "background"}
 SIZE, OVERLAP = 900, 120
 
 
@@ -48,7 +50,7 @@ def pieces(text: str) -> list[str]:
 
 def build(root: Path = ROOT) -> dict:
     passages = []
-    for source in SOURCES:
+    for source, kind in SOURCES.items():
         title, path = source, []
         text = re.sub(r"```.*?```", " ", (root / source).read_text(encoding="utf-8"), flags=re.S)
         for section in re.split(r"(?m)^(?=#{1,6} )", text):
@@ -59,7 +61,7 @@ def build(root: Path = ROOT) -> dict:
                 path = [*[item for item in path if item[0] < level], (level, name)]
             body = plain(section[match.end():] if match else section)
             heading = " > ".join(name for _, name in path) or title
-            passages += [{"source": source, "heading": heading, "text": part, "sha256": sha256(part.encode()).hexdigest()}
+            passages += [{"kind": kind, "source": source, "heading": heading, "text": part, "sha256": sha256(part.encode()).hexdigest()}
                          for part in pieces(body) if len(part) >= 40]
     if any(re.search(r"/Users/|/home/|sk-or-v1-|hf_[A-Za-z0-9]{20}", item["text"]) for item in passages):
         raise SystemExit("A source contains a personal path or a key. Nothing was written.")

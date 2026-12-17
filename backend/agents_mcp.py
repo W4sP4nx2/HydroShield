@@ -21,7 +21,8 @@ from mcp.server.mcpserver.tools import Tool
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from hydroshield.roles import COOKIE, ROLES, Permission, role_of
+from hydroshield.roles import ROLES, Permission, RoleId
+from hydroshield.sessions import ACCESS, ACCOUNTS
 
 from backend.agents.contracts import (
     AGENTS, CONTRACTS, HANDOFFS, Action, CardFeed, CaseId, Contract, EvidenceHandoff, Receipt, ReviewId, ReviewResult,
@@ -72,13 +73,20 @@ class Service:
 
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         base = agents_url() or "http://127.0.0.1:8790"
-        self.role = role_of(os.getenv("HYDROSHIELD_MCP_ROLE"))
-        self._client = httpx.Client(base_url=base, transport=transport, timeout=90, trust_env=False, cookies={COOKIE: self.role})
+        self.account = f"demo-{os.getenv('HYDROSHIELD_MCP_ROLE', '')}"
+        self.role = ACCOUNTS.get(self.account, RoleId.EVERYONE)  # Only to refuse early. The service decides from its own signed token.
+        self._client = httpx.Client(base_url=base, transport=transport, timeout=90, trust_env=False, headers={"Origin": base})
+
+    def _sign_in(self) -> None:
+        if self._client.post("/api/session", json={"account": self.account}).status_code != 200:
+            raise ValueError("The HydroShield agent service did not accept this demo account.")
 
     def call(self, method: str, path: str, body: dict | None = None, **query: str) -> Any:
         if Permission.MCP not in ROLES[self.role].may:
             raise ValueError("Set HYDROSHIELD_MCP_ROLE to operator, analyst, supervisor or energy in your MCP settings.")
         try:
+            if ACCESS not in self._client.cookies:  # First call, or the ten minutes are over.
+                self._sign_in()
             reply = self._client.request(method, path, json=body, params=query)
             data = reply.json()
         except (httpx.HTTPError, ValueError):

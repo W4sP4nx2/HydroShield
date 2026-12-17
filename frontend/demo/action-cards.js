@@ -3,7 +3,7 @@
 // Cards that need a person, shown under the bell.
 window.HydroShieldCards = (() => {
   const REFRESH_MS = 60000;
-  const KINDS = {HOLD_REVIEW: 'On hold', HANDOFF_WAITING: 'Referral waiting', CHALLENGER_CONCERN: 'Second check', ALERT: 'Alert'};
+  const KINDS = {HOLD_REVIEW: 'On hold', HANDOFF_WAITING: 'Referral waiting', CHALLENGER_CONCERN: 'Second check', HANDOVER_CHECK: 'Handover check', ALERT: 'Alert'};
   const byId = (id) => document.getElementById(id);
   const make = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -74,7 +74,7 @@ window.HydroShieldCards = (() => {
     byId('bell-list').replaceChildren(...(cards.length ? cards.map(item) : [make('li', {textContent: 'Nothing is waiting for this role.'})]));
     if (place) document.querySelector(`[data-card="${place}"]`)?.focus();  // A refresh keeps your place.
     const fresh = known && cards.some((card) => !known.has(card.id));
-    if (fresh) byId('bell-live').textContent = text;
+    if (fresh) byId('bell-live').textContent = byId('bell-label').textContent;
     known = new Set(cards.map((card) => card.id));
   }
 

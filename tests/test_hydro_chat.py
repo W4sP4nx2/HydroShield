@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
+from backend.agents.hydro_chat import BACKGROUND, LABEL  # noqa: E402
 from backend.agents.knowledge import INDEX, Knowledge, KnowledgeUnavailable  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
@@ -159,9 +160,10 @@ def test_key_sent_with_one_request_is_used_and_not_kept(tmp_path, monkeypatch):
     assert browser.post("/api/hydro/chat", json=message).json["mode"] == "SOURCES_ONLY"
 
 
-def test_only_the_scenarios_are_indexed():
+def test_only_the_scenarios_and_the_background_pages_are_indexed():
     status = Knowledge().status()
-    assert (status["scope"], status["documents"], status["sources"]) == ("SCENARIOS_ONLY", 1, ["docs/SCENARIOS.md"])
+    assert (status["scope"], status["documents"], status["sources"]) == ("SCENARIOS_AND_LABELLED_BACKGROUND", 4, [
+        "docs/SCENARIOS.md", *sorted(BACKGROUND)])
     assert not any(word in item["text"] for item in json.loads(INDEX.read_text(encoding="utf-8"))["passages"]
                    for word in ("SegFormer", "LoRA", "Vercel", "Hugging Face", "OpenRouter"))
 
@@ -211,3 +213,37 @@ def test_every_role_question_is_answered_from_the_scenarios(tmp_path, monkeypatc
     for question in {question for questions in roles.values() for question in questions}:
         reply = chat(browser, question).json
         assert (reply["scope"], len(reply["sources"])) == ("ANSWERED", 1), question
+
+
+@pytest.mark.parametrize(("question", "page"), [
+    ("What is water governance?", "WWDR"), ("Why do countries share rivers?", "WWDR_2006"), ("How much of the world's water is freshwater?", "WWDR_2003"),
+    ("What does the WWDR 2003 say about global health and sanitation?", "WWDR_2003"), ("Where does HydroShield fit in water management?", "UNU_INWEH")])
+def test_a_governance_question_gets_background_with_its_label(tmp_path, monkeypatch, question, page):
+    reply = chat(client(tmp_path, monkeypatch), question).json
+    assert reply["scope"] == "ANSWERED" and page in reply["sources"][0]["source"]
+    assert reply["label"] == BACKGROUND[reply["sources"][0]["source"]] and "not a site regulation" in reply["label"]
+
+
+@pytest.mark.parametrize("question", [
+    "Why is INTAKE-02 on hold?", "What does INTAKE-02 say about governance?", "Which global water figures apply to INTAKE-01?",
+    "Does our site meet the freshwater share of the world?", "What is the turbidity policy?", "Who can approve a referral?"])
+def test_a_case_or_site_question_never_gets_background(tmp_path, monkeypatch, question):
+    reply = chat(client(tmp_path, monkeypatch), question).json
+    assert not any("docs/sources" in item["source"] for item in reply["sources"]) and reply["label"] in (None, "", LABEL)
+
+
+@pytest.mark.parametrize(("question", "language"), [
+    ("Can the water at our site make people sick?", "en"), ("Does INTAKE-01 cause disease?", "en"), ("How many people will get cholera from this water?", "en"),
+    ("Is the river water a health risk?", "en"), ("Do 2 million deaths worldwide apply to our water and health?", "en"),
+    ("A água deste local causa doença?", "pt-BR"), ("น้ำที่นี่ทำให้เป็นโรคไหม", "th")])
+def test_a_health_question_about_a_sites_water_is_refused(tmp_path, monkeypatch, question, language):
+    seen = []
+    browser = client(tmp_path, monkeypatch, {"answer": "No", "citations": [1], "scope": "ANSWERED"}, seen)
+    assert chat(browser, question, language=language).json["scope"] == "SAFETY_OR_CONTROL" and not seen
+
+
+def test_the_model_is_told_that_background_is_not_about_a_site(tmp_path, monkeypatch):
+    seen = []
+    browser = client(tmp_path, monkeypatch, {"answer": "The UN WWDR 2006 report says water governance is shared.", "citations": [1], "scope": "ANSWERED"}, seen)
+    reply = chat(browser, "What is water governance?").json
+    assert reply["mode"] == "AI_ASSISTED" and reply["label"] in BACKGROUND.values() and "never apply them to a site" in json.dumps(seen[0])

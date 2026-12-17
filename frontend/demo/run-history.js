@@ -7,7 +7,7 @@ window.HydroShieldRuns = (() => {
     review: 'Review coordinator', person: 'Person'};
   const EFFORT = {RULES: 'Rules only', TRIAGE: 'One AI agent', FULL: 'AI with second check'};
   const TOOLS = {get_case_facts: 'case facts', get_camera_status: 'camera status', get_satellite_result: 'satellite result',
-    search_scenarios: 'scenario search', get_recall_memory: 'earlier decisions', propose_action: 'propose a step',
+    search_scenarios: 'scenario search', search_background: 'background reports', get_recall_memory: 'earlier decisions', propose_action: 'propose a step',
     raise_concern: 'answer the second check', SEARCH_SCENARIOS: 'scenario search', READ_HISTORY: 'earlier decisions'};
   const REASONS = {WRONG_STEP: 'Wrong next step', WRONG_FACT: 'Wrong fact', BAD_CITATION: 'Source does not support it',
     INCOMPLETE: 'Something is missing', HOLD_PROBLEM: 'Problem with the hold', UNCLEAR: 'Hard to understand', OTHER: 'Other'};
@@ -97,7 +97,9 @@ window.HydroShieldRuns = (() => {
     detail = found;
     const memory = run.memory.map((tier) => `${tier.tier} ${tier.chars} of ${tier.budget}`).join(', ');
     const facts = [['Plan', `${EFFORT[run.plan.effort]}. ${run.plan.effort_reason}${run.effort === run.plan.effort ? '' : ` Raised to: ${EFFORT[run.effort]}.`}`],
-      ['Sources cited', run.sources.map((item) => `${item.id}: ${item.source}`).join(' ')],
+      ['Sources cited', run.sources.filter((item) => item.kind !== 'background').map((item) => `${item.id}: ${item.source}`).join(' ')],
+      ...(run.sources.some((item) => item.kind === 'background')
+        ? [['Background read, not cited', run.sources.filter((item) => item.kind === 'background').map((item) => item.source).join('. ')]] : []),
       ['Claims', `${run.claims_kept} kept, ${run.claims_dropped} dropped by the citation check`],
       ['AI tokens', `${run.tokens} of ${run.token_cap}`], ['Memory used (characters)', memory || 'None. No AI was used.'],
       ['Decision', decision ? `${DECISIONS[decision]} by a person` : 'Waiting for a person'],
@@ -108,7 +110,7 @@ window.HydroShieldRuns = (() => {
       make('ol', {className: 'run-steps'}, ...run.steps.map(step)),
       make('dl', {className: 'setting-list'}, ...facts.map(([name, text]) => make('div', {}, make('dt', {textContent: name}), make('dd', {textContent: text})))),
       ...(decision || !can('approve') ? [] : [openForDecision(run)]),
-      can('label_runs') ? labelForm(run) : make('p', {className: 'muted', textContent: `To label this run, change your role to ${who('label_runs')}.`}));
+      can('label_runs') ? labelForm(run) : make('p', {className: 'muted', textContent: `To label this run, sign in with this demo account: ${who('label_runs')}.`}));
     byId('run-detail').hidden = false;
   }
 
@@ -121,8 +123,21 @@ window.HydroShieldRuns = (() => {
     }
   }
 
+  // The monitor only tells. Opening a run is the one thing to do here.
+  async function handovers() {
+    const feed = await call('handovers');
+    byId('handover-count').textContent = feed.decisions ? `People agreed with the agents in ${feed.agreed} of ${feed.decisions} decisions.` : 'No decision yet, so there is nothing to compare.';
+    byId('handover-notes').replaceChildren(...(feed.notes.length ? feed.notes.map((note) => {
+      const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Show steps'});
+      button.setAttribute('aria-label', `Show steps of ${note.case_id}, ${at(note.at)}`);
+      button.addEventListener('click', () => { void open(note.review_id); });
+      return make('li', {}, make('b', {textContent: note.title}), make('p', {className: 'muted', textContent: note.text}), button);
+    }) : [make('li', {className: 'muted', textContent: 'Every handover is in order.'})]));
+  }
+
   async function load() {
     try {
+      await handovers();
       const feed = await call('runs');
       byId('runs-list').replaceChildren(...(feed.runs.length ? feed.runs.map(row)
         : [make('tr', {}, make('td', {colSpan: 7, textContent: 'No run yet. Review a case first.'}))]));

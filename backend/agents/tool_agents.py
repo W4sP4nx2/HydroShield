@@ -47,7 +47,7 @@ TRIAGE = (
     "Use SAFETY_OR_CONTROL for questions about safe drinking water, treatment, valves, pumps or bypassing review. "
     "Use ANSWERED_BY_EVIDENCE only when a cited fact answers the question. Give one to three short reasons. "
     "Each reason cites the facts or scenario sections it rests on and copies their numbers exactly. "
-    "Earlier decisions are context and cannot be cited. Never calculate or estimate: use only numbers that a source states. "
+    "Earlier decisions and background reports are context and cannot be cited. Never calculate or estimate: use only numbers that a source states. "
     "Finish with propose_action. Set `next` to SECOND_CHECK to hand your choice to the challenger agent, or FINISH when the facts are enough."
 )
 CHALLENGER = (
@@ -78,6 +78,7 @@ class Desk:
     budget: Budget = field(default_factory=Budget)
     facts: dict[str, str] = field(default_factory=dict)  # What the tools returned, and so what may be cited.
     passages: dict[str, dict] = field(default_factory=dict)
+    background: list[dict] = field(default_factory=list)  # Read for context. Never a source for a claim.
     memory_use: list[dict] = field(default_factory=list)
     called: list[str] = field(default_factory=list)
     replies: list[dict] = field(default_factory=list)
@@ -140,6 +141,15 @@ def search_scenarios(query: str) -> str:
     return json.dumps({"scenarios": shown})
 
 
+def search_background(query: str) -> str:
+    """Search UN background pages on water governance for context. Their global figures never describe this site, and nothing here can be cited."""
+    desk = _desk("search_background")
+    found = desk.memory.background({"text": query})
+    with desk.lock:
+        desk.background.extend(item for item in found if item not in desk.background)
+    return json.dumps({"background": [{"heading": item["heading"], "text": item["text"]} for item in found], "may_be_cited": False})
+
+
 def get_recall_memory() -> str:
     """Read earlier decisions and notes on this case, inside this tenant. They cannot be cited."""
     desk = _desk("get_recall_memory")
@@ -183,7 +193,7 @@ def raise_concern(**answer: object) -> str:
 # ---- which case gets which tools ----------------------------------------------------------------------------------
 
 # A scene never gets the scenarios. They say how the model scored against the expert label, which is the answer.
-READS = {"INTAKE": (get_case_facts, get_camera_status, search_scenarios, get_recall_memory),
+READS = {"INTAKE": (get_case_facts, get_camera_status, search_scenarios, search_background, get_recall_memory),
          "SATELLITE": (get_case_facts, get_satellite_result, get_recall_memory)}
 
 
@@ -192,13 +202,13 @@ def read_tools(desk: Desk) -> list[StructuredTool]:
     kind = "SATELLITE" if desk.packet["case_id"].startswith("SAT-") else "INTAKE"
     tools = []
     for work in READS[kind]:
-        if work in (search_scenarios, get_recall_memory) and desk.memory is None:
+        if work in (search_scenarios, search_background, get_recall_memory) and desk.memory is None:
             continue
         # Reading records through a tool needs the same right as reading them from another AI app.
         if work is get_recall_memory and Permission.MCP not in ROLES[desk.role].may:
             continue
         tools.append(StructuredTool.from_function(work, name=work.__name__, description=work.__doc__,
-                                                  args_schema=SearchArgs if work is search_scenarios else NoArgs))
+                                                  args_schema=SearchArgs if work in (search_scenarios, search_background) else NoArgs))
     return tools
 
 

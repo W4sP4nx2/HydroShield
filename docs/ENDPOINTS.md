@@ -37,8 +37,9 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Run history | `GET /agents/api/runs` and `/agents/api/runs/{trace_id}` (plan, steps, sources, tokens) | Nothing | After the next update |
 | Run history | `POST /agents/api/runs/{trace_id}/resume` with `question` (continue a stopped run, or open one for a decision) | A run from this session | After the next update |
 | Run history | `POST /agents/api/runs/{trace_id}/label` with `label`, `reason` and `note` | A run from this session. Operator, analyst or supervisor | After the next update |
+| Agents | `GET /agents/api/handovers` (notes about handoffs and decisions) | Nothing | After the next update |
 | Roles | `GET /demo/roles` and `GET /agents/api/roles` (the same table, your role and the tenant) | Nothing | After the next update |
-| Roles | `POST /demo/role` with `role` | Same site | After the next update |
+| Sign-in | `POST /demo/session` with `account`, such as `demo-operator`. `POST /demo/session/renew`. `DELETE /demo/session` | Same site | After the next update |
 | Typed messages | `GET /agents/api/contracts` and `/agents/api/contracts/{name}` (JSON Schema for each card and handoff) | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |

@@ -91,7 +91,7 @@ window.HydroShieldSystem = (() => {
     const may = roles.can('view_logs');
     byId('events-view').hidden = !may;
     byId('events-role').hidden = may;
-    byId('events-role').textContent = `To see the events, change your role to ${roles.who('view_logs')}.`;
+    byId('events-role').textContent = `To see the events, sign in with this demo account: ${roles.who('view_logs')}.`;
     if (!may) return;
     const form = new FormData(byId('events-form'));
     const query = new URLSearchParams([...form].filter(([, value]) => value));

@@ -260,7 +260,7 @@ def test_memory_has_budgets_and_no_way_to_write_a_hold(tmp_path):
     assert memory.core("INTAKE-01", {"C1": "x" * 7000}, {"effort": "FULL"}, True) is None
     passages, archival = memory.archive({"text": "Why is INTAKE-02 on hold?"})
     assert list(passages)[0] == "K1" and archival["chars"] <= BUDGETS["archival"]
-    assert {name for name in dir(CaseMemory) if not name.startswith("_")} == {"core", "recall", "archive", "note"}
+    assert {name for name in dir(CaseMemory) if not name.startswith("_")} == {"core", "recall", "archive", "background", "note"}
     assert not {"hold", "action", "decision"} & set(AgentNote.model_fields)
     for bad in ({"case_id": "INTAKE-01", "limit": 50}, {"case_id": "INTAKE-01", "hold": False}):
         with pytest.raises(ContractError):

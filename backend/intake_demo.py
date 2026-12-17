@@ -18,6 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from hydroshield.events import install
 from hydroshield.roles import Permission, tenant
+from hydroshield.sessions import Sessions, Signer, open_keys, signing_secret
 
 from .agents_proxy import agents_router, agents_url
 from .duplicate_review_demo import duplicate_review_router
@@ -260,7 +261,8 @@ def create_app(
         return f"Page and local records available, {len(cases)} intake cases loaded."
 
     register_health(app, dashboard_ready)
-    app.include_router(role_router(tenant()))
+    sessions = app.state.sessions = Sessions(Signer(tenant(), signing_secret()), open_keys())
+    app.include_router(role_router(sessions))
     register_events(app, tenant())
 
     @app.get("/", include_in_schema=False)

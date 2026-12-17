@@ -13,6 +13,7 @@ from flask import Flask, Response, jsonify
 
 from hydroshield.roles import RoleId
 
+from . import monitor
 from .access import current_role
 from .alerts import Alerts
 from .contracts import CardFeed, checked
@@ -60,12 +61,13 @@ def concern_card(review: dict, at: str, tenant: str) -> dict | None:
 
 
 def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLog, scope: Callable[[], str],
-             tenant: str, count: Callable[[str], None]) -> Callable[[], list[dict]]:
+             tenant: str, count: Callable[[str], None], handovers: Callable[[], dict]) -> Callable[[], list[dict]]:
     """Add the routes and return the list of cards that wait for the current role."""
     def waiting() -> list[dict]:
         found = alerts.waiting(scenes.status(), scenes.config["hugging_face"], scope())
         shown = [_from_alert(item, tenant) for item in found if item["needs_person"]]
         shown += [json.loads(row["body"]) for row in store.read(CONCERNS, (scope(),))]
+        shown += [monitor.card(note, tenant) for note in handovers()["notes"]]
         role = current_role()
         marks = [json.loads(row.body) for row in store.rows("acknowledgement", scope())]
         seen = {mark["card_id"] for mark in marks if mark.get("role") in (None, role)}  # Older marks have no role.
@@ -84,7 +86,7 @@ def register(app: Flask, alerts: Alerts, scenes: SatelliteModel, store: RecordLo
             raise RequestError(404, "This card is no longer open.")
         role = current_role()
         if role not in card["roles"]:
-            raise RequestError(403, "Choose a role first. Everyone can read the cards but not mark them.")
+            raise RequestError(401, "Sign in first. Everyone can read the cards but not mark them.")
         store.append(scope(), Item("card", card_id, card), Item("acknowledgement", f"{card_id}:{role}", {
             "card_id": card_id, "case_id": card["case_id"], "hold": card["hold"], "role": role, "tenant": tenant}))
         count("card.acknowledged")

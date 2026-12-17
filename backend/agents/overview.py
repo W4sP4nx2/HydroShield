@@ -30,7 +30,7 @@ from .shared import VisitorStore
 from .store import RecordLog
 
 FailureCategory = StepFailure.model_fields["category"].annotation
-QUIET = {"/health", "/ready", "/api/alerts", "/api/cards", "/api/roles", "/api/overview", "/api/events"}  # Polled by the page.
+QUIET = {"/health", "/ready", "/api/alerts", "/api/cards", "/api/roles", "/api/overview", "/api/events", "/api/handovers"}  # Polled by the page.
 
 
 class ProviderUse(Contract):

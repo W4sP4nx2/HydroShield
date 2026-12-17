@@ -451,12 +451,13 @@
           </dl>
         </article>
         <article class="panel stacked" aria-labelledby="role-matrix-title">
-          <div class="panel-heading"><div><h2 id="role-matrix-title">Roles and permissions</h2><p class="muted">The server checks this table on every action. You choose your own role in this demo, so it shows who does what. It is not security until HydroShield has user accounts.</p></div><span class="pill neutral">Tenant: <span id="role-tenant">not connected</span></span></div>
+          <div class="panel-heading"><div><h2 id="role-matrix-title">Roles and permissions</h2><p class="muted">The server checks this table on every action. The role comes from a signed token that lasts ten minutes. Demo accounts have no password, so anyone can use them. They show who does what and do not prove who you are.</p></div><span class="pill neutral">Tenant: <span id="role-tenant">not connected</span></span></div>
           <div class="table-wrap" tabindex="0" role="region" aria-labelledby="role-matrix-title"><table class="activity-table role-table">
             <thead><tr id="role-matrix-head"><th scope="col">Action</th></tr></thead>
             <tbody id="role-matrix"></tbody></table></div>
           <p class="muted">No role can release a hold. In the scenarios a hold ends only when the missing evidence arrives.</p>
         </article>
+        <div class="button-row"><button type="button" class="button subtle" id="sessions-end" hidden>Sign everyone out</button></div>
         <details class="dev-details">
           <summary>For developers: framework replay</summary>
         <article class="panel stacked">
@@ -537,6 +538,10 @@
           <div class="table-wrap" tabindex="0" role="region" aria-label="Cases and handoffs table"><table class="activity-table">
             <thead><tr><th scope="col">Case</th><th scope="col">Next step</th><th scope="col">Handoffs</th><th scope="col">Hold</th><th scope="col">Decision and receipt</th></tr></thead>
             <tbody id="activity-cases"></tbody></table></div>
+          <h3>Handover checks</h3>
+          <p class="muted">A monitor with fixed rules checks each handover and decision. It only tells people what to look at. It cannot decide or release anything.</p>
+          <p id="handover-count" class="muted"></p>
+          <ul id="handover-notes" class="handover-notes"></ul>
           <h3>How a case is decided</h3>
           <div id="activity-paths"></div>
           <h3 id="runs-title">Run history</h3>
@@ -724,7 +729,7 @@
   <section id="hydro-panel" class="hydro-panel" role="dialog" aria-labelledby="hydro-title" hidden>
     <div class="hydro-head">
       <h2 id="hydro-title">Hydro</h2>
-      <span class="pill neutral" id="hydro-mode">Scenarios only</span>
+      <span class="pill neutral" id="hydro-mode">No AI key</span>
       <button type="button" id="hydro-close" class="button subtle">Close</button>
     </div>
     <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
@@ -738,7 +743,7 @@
       <input id="hydro-input" maxlength="300" autocomplete="off" required aria-label="Your question" placeholder="Ask about a case or policy">
       <button class="button primary">Send</button>
     </form>
-    <p class="hydro-note">Answers come only from HydroShield's demo scenarios, and the water data is synthetic. Hydro can't judge drinking-water safety. <button type="button" id="hydro-forget" class="hydro-link" hidden>Forget key</button></p>
+    <p class="hydro-note">Answers about cases and policies come only from HydroShield's demo scenarios. Questions about water governance may use labelled UN background. The water data is synthetic. Hydro can't judge drinking-water safety. <button type="button" id="hydro-forget" class="hydro-link" hidden>Forget key</button></p>
   </section>
 </body>
 </html>

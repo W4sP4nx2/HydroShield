@@ -30,7 +30,7 @@ def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge,
 
     def hydro() -> str:
         status = library.status()
-        return f"Qdrant loaded with {status['passages']} scenario passages, revision {status['revision']}."
+        return f"Qdrant loaded with {status['passages']} passages, revision {status['revision']}."
 
     def flood() -> str:
         status = scenes.status()

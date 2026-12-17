@@ -33,9 +33,10 @@
   function madeBy(reply) {
     if (reply.scope === 'INTRO') return 'About Hydro';
     if (reply.scope !== 'ANSWERED') return 'Out of scope';
-    if (reply.mode !== 'AI_ASSISTED') return `From scenarios · ${reply.label}`;
+    const background = reply.label.startsWith('Background');
+    if (reply.mode !== 'AI_ASSISTED') return `${background ? 'From background reports' : 'From scenarios'} · ${reply.label}`;
     const count = reply.sources.length;
-    return `AI answer · ${reply.usage.model.split('/').pop()} · ${(reply.usage.latency_ms / 1000).toFixed(1)} s · ${count} ${count === 1 ? 'scenario' : 'scenarios'} · ${reply.label}`;
+    return `AI answer · ${reply.usage.model.split('/').pop()} · ${(reply.usage.latency_ms / 1000).toFixed(1)} s · ${count} ${count === 1 ? 'source' : 'sources'} · ${reply.label}`;
   }
 
   function showQuestions(questions) {
@@ -50,7 +51,7 @@
   }
 
   function showKeyState({active, own}) {
-    byId('hydro-mode').textContent = active ? 'AI with your key' : 'Scenarios only';
+    byId('hydro-mode').textContent = active ? 'AI with your key' : 'No AI key';
     byId('hydro-key-form').hidden = active;
     byId('hydro-key-note').hidden = active;
     byId('hydro-forget').hidden = !own;
@@ -82,7 +83,7 @@
   }
 
   function welcome() {
-    bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used.');
+    bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used. For water governance I can also quote labelled UN background.');
     showQuestions(roleQuestions[role] ?? roleQuestions.everyone);
     void window.HydroShieldAgentReview.load();
     void loadRoles();

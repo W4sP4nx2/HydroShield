@@ -130,8 +130,8 @@ def test_everyone_sees_the_status_but_only_two_roles_see_the_events(make, tmp_pa
     client = make(role=role.value)
     dashboard = TestClient(create_dashboard(tmp_path / "intake.sqlite3"), base_url="http://127.0.0.1:8765")
     dashboard.get("/")
-    dashboard.post("/demo/role", json={"role": role.value}, headers={"Origin": "http://127.0.0.1:8765"})
-    expected = 200 if role in (RoleId.SUPERVISOR, RoleId.ENERGY) else 403
+    dashboard.post("/demo/session", json={"account": f"demo-{role.value}"}, headers={"Origin": "http://127.0.0.1:8765"})
+    expected = 200 if role in (RoleId.SUPERVISOR, RoleId.ENERGY) else 401 if role is RoleId.EVERYONE else 403
     assert client.get("/api/overview").status_code == 200
     assert client.get("/api/events").status_code == dashboard.get("/demo/events").status_code == expected
 
@@ -140,7 +140,7 @@ def test_a_wrong_filter_is_refused_and_the_dashboard_logs_patterns_only(make, tm
     assert make().get("/api/events?sql=1").status_code == 400
     dashboard = TestClient(create_dashboard(tmp_path / "intake.sqlite3"), base_url="http://127.0.0.1:8765")
     dashboard.get("/")
-    dashboard.post("/demo/role", json={"role": "supervisor"}, headers={"Origin": "http://127.0.0.1:8765"})
+    dashboard.post("/demo/session", json={"account": "demo-supervisor"}, headers={"Origin": "http://127.0.0.1:8765"})
     dashboard.post("/demo/intake/cases/ZOLTAN/acknowledge", json={}, headers={"Origin": "http://127.0.0.1:8765"})
     dashboard.get("/no/such/zoltan/page")
     assert dashboard.get("/demo/events?level=LOUD").status_code == 400

@@ -61,13 +61,15 @@ def _allow_export(hosted: bool) -> None:
         raise RequestError(401, "Exports need the export token.")
 
 
-def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str], tenant: str, hosted: bool, count: Callable[[str], None]) -> None:
+def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str], tenant: str, hosted: bool, count: Callable[[str], None],
+             spend: Callable[[], None]) -> None:
     @app.errorhandler(StoreUnavailable)
     def unavailable(error: StoreUnavailable) -> tuple[Response, int]:
         return jsonify(error=str(error)), 503
 
     @app.post("/api/decision")
     def decide() -> Response:
+        spend()
         data = read_body({"review_id", "decision", "reviewer"})
         review_id, reviewer = read_text(data, "review_id", 32), read_text(data, "reviewer", 40)
         try:

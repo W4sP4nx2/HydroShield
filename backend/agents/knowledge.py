@@ -1,4 +1,4 @@
-"""Search HydroShield's water scenarios with Qdrant. Keyword (BM25) vectors need no model download."""
+"""Search HydroShield's water scenarios, and apart from them the UN background pages, with Qdrant. Keyword (BM25) vectors need no model download."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from hydroshield.roles import DEMO_TENANT
 from .cache import BoundedCache
 
 INDEX = Path(__file__).with_name("hydro_index.json")
+KINDS = ("scenario", "background")
 COLLECTION, LABEL = "hydro_scenarios", "HydroShield water scenarios"
 K1, B, HEADING_WEIGHT, MIN_COVERAGE, MIN_SCORE = 1.2, 0.75, 4, 0.45, 1.0
 WORD = re.compile(r"[a-z0-9]+(?:[-.][a-z0-9]+)*")
@@ -73,18 +74,22 @@ class Knowledge:
         passages = data["passages"]
         if any(sha256(item["text"].encode()).hexdigest() != item["sha256"] for item in passages):
             raise KnowledgeUnavailable("The Hydro search index failed its SHA-256 check.")
-        # Each passage names its tenant. Word weights come from this tenant's passages only, so no other text shows through.
-        passages = [{"tenant": DEMO_TENANT, **item} for item in passages]
+        # Each passage names its tenant and kind. Word weights come from this tenant's passages of one kind only, so no other text shows through.
+        passages = [{"tenant": DEMO_TENANT, "kind": KINDS[0], **item} for item in passages]
         own = [item for item in passages if item["tenant"] == self._tenant]
         bags = [Counter(words(item["text"]) + words(item["heading"]) * HEADING_WEIGHT) for item in passages]
-        seen = Counter(word for item, bag in zip(passages, bags, strict=True) if item["tenant"] == self._tenant for word in bag)
-        idf = {word: math.log(1 + (len(own) - n + 0.5) / (n + 0.5)) for word, n in seen.items()}
-        mean = sum(sum(bag.values()) for bag in bags) / len(bags)
+        idf, mean = {}, {}
+        for kind in KINDS:
+            sizes = [sum(bag.values()) for item, bag in zip(passages, bags, strict=True) if item["kind"] == kind]
+            mean[kind] = sum(sizes) / max(1, len(sizes))
+            total = sum(item["kind"] == kind for item in own)
+            seen = Counter(word for item, bag in zip(passages, bags, strict=True) if (item["tenant"], item["kind"]) == (self._tenant, kind) for word in bag)
+            idf[kind] = {word: math.log(1 + (total - n + 0.5) / (n + 0.5)) for word, n in seen.items()}
         data = {**data, "passages": own}
         points = []
         for number, (item, bag) in enumerate(zip(passages, bags, strict=True)):
-            size = K1 * (1 - B + B * sum(bag.values()) / mean)
-            weights = {_token(word): idf.get(word, 0) * n * (K1 + 1) / (n + size) for word, n in bag.items()}
+            size = K1 * (1 - B + B * sum(bag.values()) / mean[item["kind"]])
+            weights = {_token(word): idf[item["kind"]].get(word, 0) * n * (K1 + 1) / (n + size) for word, n in bag.items()}
             points.append(models.PointStruct(id=number, payload=item, vector={
                 "bm25": models.SparseVector(indices=list(weights), values=list(weights.values()))}))
         client = QdrantClient(":memory:")
@@ -98,38 +103,39 @@ class Knowledge:
             self._load()
         passages = self.data["passages"]
         sources = sorted({item["source"] for item in passages})
-        return {"status": "READY", "label": LABEL, "scope": "SCENARIOS_ONLY", "engine": "Qdrant, in memory", "search": "BM25 keyword vectors",
+        return {"status": "READY", "label": LABEL, "scope": "SCENARIOS_AND_LABELLED_BACKGROUND", "engine": "Qdrant, in memory", "search": "BM25 keyword vectors",
                 "revision": self.data["revision"], "passages": len(passages),
                 "documents": len(sources), "sources": sources,
-                "scenarios": [item["heading"].split(" > ")[-1] for item in passages]}
+                "scenarios": [item["heading"].split(" > ")[-1] for item in passages if item["kind"] == KINDS[0]]}
 
-    def search(self, query: str, limit: int = 5) -> list[dict]:
-        """Return the best passages, or none when the sources do not cover the question."""
-        name = (sha256(query.encode()).hexdigest(), limit)
+    def search(self, query: str, limit: int = 5, kind: str = KINDS[0]) -> list[dict]:
+        """Return the best passages of one kind, or none when they do not cover the question."""
+        name = (sha256(query.encode()).hexdigest(), limit, kind)
         if (saved := self._found.get(name)) is None:
-            saved = json.dumps(self._search(query, limit))
+            saved = json.dumps(self._search(query, limit, kind))
             self._found.put(name, saved, len(saved))
         return json.loads(saved)
 
-    def _search(self, query: str, limit: int) -> list[dict]:
+    def _search(self, query: str, limit: int, kind: str) -> list[dict]:
         with self._lock:
             self._load()
-            terms = list(dict.fromkeys(words(query)))
-            known = [word for word in terms if word in self._idf]
+            idf, terms = self._idf[kind], list(dict.fromkeys(words(query)))
+            known = [word for word in terms if word in idf]
             if not known:
                 return []
             from qdrant_client import models
 
             hits = self._client.query_points(
                 COLLECTION, using="bm25", limit=limit, with_payload=True,
-                query_filter=models.Filter(must=[models.FieldCondition(key="tenant", match=models.MatchValue(value=self._tenant))]),
+                query_filter=models.Filter(must=[
+                    models.FieldCondition(key=name, match=models.MatchValue(value=value)) for name, value in (("tenant", self._tenant), ("kind", kind))]),
                 query=models.SparseVector(indices=[_token(word) for word in known], values=[1.0] * len(known))).points
-        unknown = math.log(1 + len(self.data["passages"]) * 2)
-        total = sum(self._idf.get(word, unknown) for word in terms)
+        unknown = math.log(1 + sum(item["kind"] == kind for item in self.data["passages"]) * 2)
+        total = sum(idf.get(word, unknown) for word in terms)
         found = []
         for hit in hits:
             present = set(words(hit.payload["heading"] + " " + hit.payload["text"]))
-            if sum(self._idf[word] for word in known if word in present) / total >= MIN_COVERAGE and hit.score >= MIN_SCORE:
+            if sum(idf[word] for word in known if word in present) / total >= MIN_COVERAGE and hit.score >= MIN_SCORE:
                 found.append({**{name: hit.payload[name] for name in ("source", "heading", "text")},
                               "score": round(hit.score, 2)})
         return found

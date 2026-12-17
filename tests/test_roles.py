@@ -17,7 +17,7 @@ from backend.agents.app import create_app  # noqa: E402
 from backend.agents.contracts import Receipt, checked, record_digest  # noqa: E402
 from backend.agents.knowledge import INDEX, Knowledge  # noqa: E402
 from backend.intake_demo import create_app as dashboard  # noqa: E402
-from hydroshield.roles import COOKIE, ROLES, Permission, RoleCard, RoleId, RoleRefused, role_of, tenant  # noqa: E402
+from hydroshield.roles import ROLES, Permission, RoleCard, RoleId, RoleRefused, tenant  # noqa: E402
 from tests.test_agents import acting, make, review  # noqa: E402, F401
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +30,7 @@ EXPECTED = {  # Written out in full, so a changed right must also be changed her
     "analyst": {VIEW, LABEL, MCP},
     "supervisor": {VIEW, LABEL, MCP, Permission.REFER, Permission.APPROVE, Permission.REJECT, Permission.EXPORT, Permission.LOGS},
 }
+no = lambda role: 401 if role == "everyone" else 403  # noqa: E731  Signed out, or signed in without the right.
 EVERY = pytest.mark.parametrize("role", EXPECTED)
 
 
@@ -44,11 +45,6 @@ def test_a_wrong_table_is_refused(may):
         RoleCard.model_validate_json(json.dumps({"id": "operator", "name": "n", "does": "d", "may": may}))
 
 
-@pytest.mark.parametrize("value", [None, "", "admin", "SUPERVISOR", "supervisor "])
-def test_a_missing_or_unknown_role_can_only_look(value):
-    assert role_of(value) is RoleId.EVERYONE
-
-
 @EVERY
 @pytest.mark.parametrize("decision", ["APPROVE", "REJECT"])
 def test_decisions_follow_the_table(make, role, decision):  # noqa: F811
@@ -59,7 +55,7 @@ def test_decisions_follow_the_table(make, role, decision):  # noqa: F811
         assert reply.status_code == 200 and reply.json["hold"] is True
         assert (reply.json["reviewer_role"], reply.json["tenant"]) == (role, "demo")
         return
-    assert reply.status_code == 403 and "Supervisor" in reply.json["error"]
+    assert reply.status_code == no(role) and "Supervisor" in reply.json["error"]
     assert client.get(f"/api/runs/{sent['review_id']}").json["decision"] is None
     assert acting(client, "supervisor").post("/api/decision", json=sent).status_code == 200  # A refusal does not end the run.
 
@@ -69,11 +65,11 @@ def test_labels_exports_and_cards_follow_the_table(make, role):  # noqa: F811
     client = make(role=role)
     trace_id = review(client).json["review_id"]
     label = client.post(f"/api/runs/{trace_id}/label", json={"label": "GOOD", "reason": "NONE", "note": ""})
-    assert label.status_code != 404 and (label.status_code == 403) == (LABEL not in EXPECTED[role])
+    assert label.status_code != 404 and (label.status_code == no(role)) == (LABEL not in EXPECTED[role])
     assert (client.get("/api/exports/receipts").status_code == 200) == (Permission.EXPORT in EXPECTED[role])
     for card in client.get("/api/cards").json["cards"]:
         seen = client.post("/api/cards/ack", json={"card_id": card["id"]}).status_code
-        assert seen == (200 if role in card["roles"] else 403)
+        assert seen == (200 if role in card["roles"] else no(role))
 
 
 @EVERY
@@ -114,27 +110,16 @@ def test_intake_steps_follow_the_table(tmp_path, role):
     headers = {"Origin": ORIGIN}
     with TestClient(dashboard(tmp_path / "demo.sqlite3"), base_url=ORIGIN) as client:
         client.get("/intake-rehearsal")
-        chosen = client.post("/demo/role", headers=headers, json={"role": role})
-        assert chosen.json()["current"] == client.get("/demo/roles").json()["current"] == role
+        if role != "everyone":
+            assert client.post("/demo/session", headers=headers, json={"account": f"demo-{role}"}).json()["current"] == role
+        assert client.get("/demo/roles").json()["current"] == role
         fresh, stale = client.get("/demo/intake/state").json()["cases"]
         ack = client.post(f"/demo/intake/cases/{fresh['case_id']}/acknowledge", headers=headers, json={
             "reviewer": "T", "confirmed": True, "evidence_sha256": fresh["evidence_sha256"]})
         refer = client.post(f"/demo/intake/cases/{stale['case_id']}/handoff", headers=headers, json={
             "approver_id": "demo-duty-supervisor", "confirmed": True, "evidence_sha256": stale["evidence_sha256"]})
-    assert ack.status_code == (200 if Permission.ACKNOWLEDGE in EXPECTED[role] else 403)
-    assert refer.status_code == (200 if Permission.REFER in EXPECTED[role] else 403)
-
-
-def test_the_role_cookie_is_closed_to_scripts_and_other_sites(make, tmp_path):  # noqa: F811
-    with TestClient(dashboard(tmp_path / "demo.sqlite3"), base_url=ORIGIN) as client:
-        good = client.post("/demo/role", headers={"Origin": ORIGIN}, json={"role": "analyst"}).headers["set-cookie"].lower()
-        assert client.post("/demo/role", headers={"Origin": "https://evil.example"}, json={"role": "analyst"}).status_code == 403
-        for body in ({"role": "admin"}, {"role": "analyst", "tenant": "other"}, {}):
-            assert client.post("/demo/role", headers={"Origin": ORIGIN}, json=body).status_code == 400
-    other = make().post("/api/role", json={"role": "analyst"}).headers["Set-Cookie"].lower()
-    for cookie in (good, other):
-        assert cookie.startswith(COOKIE) and "httponly" in cookie and "samesite=strict" in cookie
-    assert make().post("/api/role", json={"role": "admin"}).status_code == 400
+    assert ack.status_code == (200 if Permission.ACKNOWLEDGE in EXPECTED[role] else no(role))
+    assert refer.status_code == (200 if Permission.REFER in EXPECTED[role] else no(role))
 
 
 @EVERY

@@ -71,6 +71,16 @@ class CaseMemory:
         kept, use = _page("archival", [(item["heading"] + item["text"], item) for item in items])
         return {f"K{number}": item for number, item in enumerate(kept, 1)}, use
 
+    def background(self, query: dict) -> list[dict]:
+        """Search the UN background pages, for context only."""
+        query = {"limit": 1, **checked(ArchiveQuery, query)}
+        try:
+            found = self._cache.remember("scenarios", json.dumps(["background", query["text"], query["limit"]]),
+                                         lambda: self._knowledge.search(query["text"], query["limit"], "background"))
+        except KnowledgeUnavailable:
+            return []
+        return [checked(Passage, {name: item[name] for name in ("source", "heading", "text")}) for item in found]
+
     def note(self, note: dict) -> None:
         note = checked(AgentNote, note)
         self._store.append(self._scope, Item("note", f"{note['trace_id']}:{note['agent']}", note))

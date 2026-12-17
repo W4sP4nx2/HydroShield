@@ -1,6 +1,7 @@
 'use strict';
 
-// Five original role icons, the role switcher and the permission table. The server checks every action again.
+// Five original role icons, the demo sign-in and the permission table. The server reads the role from a signed token
+// in a cookie that no script can read, and checks every action again.
 window.HydroShieldRoles = (() => {
   // Each person is the same figure on a 24 by 24 grid, with one mark at the lower right. Everyone is the plain figure.
   const HEAD = 'M10 10.5a3.75 3.75 0 1 0 0-7.5a3.75 3.75 0 0 0 0 7.5Z';
@@ -22,7 +23,9 @@ window.HydroShieldRoles = (() => {
   };
   const listeners = [];
   const sent = new Map();
+  const RENEW_EARLY = 120;  // Seconds before the access token ends.
   let table = null;
+  let timer = null;
 
   function path(d, attributes) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -59,14 +62,15 @@ window.HydroShieldRoles = (() => {
   // The same switcher is used on the dashboard and on the intake page.
   function build() {
     const button = make('button', {type: 'button', id: 'role-button', className: 'role-button'},
-      make('span', {id: 'role-icon', className: 'role-slot'}), make('span', {className: 'sr-only', textContent: 'Your role: '}), make('span', {id: 'role-name', textContent: 'Role'}));
+      make('span', {id: 'role-icon', className: 'role-slot'}), make('span', {className: 'sr-only', textContent: 'Your role: '}), make('span', {id: 'role-name', textContent: 'Sign in'}));
     button.setAttribute('aria-haspopup', 'true');
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'role-panel');
     const panel = make('section', {id: 'role-panel', className: 'bell-panel', hidden: true},
-      make('fieldset', {className: 'role-choices'}, make('legend', {textContent: 'Your role in this demo'}), make('div', {id: 'role-options'})),
+      make('h2', {textContent: 'Demo sign-in'}), make('p', {id: 'role-state', className: 'muted'}), make('div', {id: 'role-options'}),
+      make('button', {type: 'button', id: 'role-sign-out', className: 'button subtle', textContent: 'Sign out', hidden: true}),
       make('p', {id: 'role-note', className: 'muted'}));
-    panel.setAttribute('aria-label', 'Choose your role');
+    panel.setAttribute('aria-label', 'Demo sign-in');
     const live = make('span', {id: 'role-live', className: 'sr-only'});
     live.setAttribute('role', 'status');
     byId('role-switcher').append(button, panel, live);
@@ -86,14 +90,22 @@ window.HydroShieldRoles = (() => {
     table = found;
     const current = card();
     byId('role-icon').replaceChildren(icon(current.id, 'solid', 18));
-    byId('role-name').textContent = current.name;
+    const signedIn = current.id !== 'everyone';
+    byId('role-name').textContent = signedIn ? current.name : 'Sign in';
+    byId('role-state').textContent = !table.sign_in ? 'Sign-in is off on this site. You can still look around.'
+      : signedIn ? `You are signed in with a demo account: ${current.name}.` : 'You are signed out and can only look around. Choose a demo account to do more.';
+    byId('role-sign-out').hidden = !signedIn;
     byId('role-note').textContent = table.notice;
-    byId('role-options').replaceChildren(...table.roles.map((role) => {
-      const input = make('input', {type: 'radio', name: 'role', value: role.id, checked: role.id === current.id});
-      input.addEventListener('change', () => { void choose(role.id); });
-      return make('label', {className: 'role-option'}, input, icon(role.id, 'duotone', 28),
+    byId('role-options').replaceChildren(...table.roles.filter((role) => role.id !== 'everyone').map((role) => {
+      const choice = make('button', {type: 'button', className: 'role-option', disabled: !table.sign_in}, icon(role.id, 'duotone', 28),
         make('span', {}, make('b', {textContent: role.name}), make('small', {className: 'muted', textContent: role.does})));
+      if (role.id === current.id) choice.setAttribute('aria-current', 'true');
+      choice.dataset.account = `demo-${role.id}`;
+      choice.addEventListener('click', () => { void signIn(role.id); });
+      return choice;
     }));
+    clearTimeout(timer);
+    if (table.ends_at) timer = setTimeout(() => { void renew(); }, Math.max(5, table.ends_at - Date.now() / 1000 - RENEW_EARLY) * 1000);
     const body = byId('role-matrix');
     if (body) {
       byId('role-matrix-head').replaceChildren(make('th', {scope: 'col', textContent: 'Action'}), ...table.roles.map((role) => {
@@ -104,6 +116,7 @@ window.HydroShieldRoles = (() => {
       body.replaceChildren(...table.permissions.map(({id, name}) => make('tr', {}, make('th', {scope: 'row', textContent: name}),
         ...table.roles.map((role) => make('td', {className: role.may.includes(id) ? 'role-yes' : 'muted', textContent: role.may.includes(id) ? 'Yes' : 'No'})))));
       byId('role-tenant').textContent = table.tenant;
+      byId('sessions-end').hidden = !table.ends_others;
     }
     for (const listener of listeners) listener(current);
   }
@@ -111,18 +124,36 @@ window.HydroShieldRoles = (() => {
   async function request(address, options) {
     const response = await fetch(address, {cache: 'no-store', ...options});
     const reply = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(typeof reply.detail === 'string' ? reply.detail : 'The role could not be changed. Try again.');
+    if (!response.ok) throw new Error(typeof reply.detail === 'string' ? reply.detail : 'Sign-in did not work. Try again.');
     return reply;
   }
 
-  async function choose(role) {
+  async function change(address, options, done) {
     try {
-      show(await request('/demo/role', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({role})}));
-      byId('role-live').textContent = `Your role is now ${card().name}. ${card().does}`;
-      byId('role-options').querySelector('input:checked').focus();
+      show(await request(address, options));
+      byId('role-live').textContent = done();
+      close(true);
     } catch (error) {
+      byId('role-state').textContent = error.message;
       byId('role-live').textContent = error.message;
-      if (table) show(table);
+    }
+  }
+
+  const signIn = (role) => change('/demo/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({account: `demo-${role}`})},
+    () => `You are signed in with a demo account: ${card().name}.`);
+  const signOut = () => change('/demo/session', {method: 'DELETE'}, () => 'You are signed out.');
+  const endAll = () => change('/demo/session/end-all', {method: 'POST'}, () => 'Everyone is signed out. Access that is already open ends within ten minutes.');
+
+  // Get the next ten minutes. The server may refuse, for example after everyone was signed out.
+  async function renew() {
+    try {
+      show(await request('/demo/session/renew', {method: 'POST'}));
+    } catch (error) {
+      show(await request('/demo/roles'));
+      if (card().id === 'everyone') {
+        byId('role-state').textContent = error.message;
+        byId('role-live').textContent = error.message;
+      }
     }
   }
 
@@ -151,7 +182,12 @@ window.HydroShieldRoles = (() => {
     }
     byId('role-panel').hidden = false;
     byId('role-button').setAttribute('aria-expanded', 'true');
-    (byId('role-options').querySelector('input:checked') ?? byId('role-button')).focus();
+    (byId('role-options').querySelector('button:enabled') ?? byId('role-button')).focus();
+  });
+  byId('role-sign-out').addEventListener('click', () => { void signOut(); });
+  byId('sessions-end')?.addEventListener('click', () => { void endAll(); });
+  document.addEventListener('visibilitychange', () => {  // A sleeping tab may have missed its renewal.
+    if (!document.hidden && table?.ends_at && table.ends_at - Date.now() / 1000 < RENEW_EARLY) void renew();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !byId('role-panel').hidden) close(true);
@@ -161,7 +197,11 @@ window.HydroShieldRoles = (() => {
     if (!route.includes(byId('role-panel')) && !route.includes(byId('role-button'))) close(false);
   });
   if (['http:', 'https:'].includes(location.protocol)) {
-    request('/demo/roles').then(show).catch((error) => { byId('role-live').textContent = error.message; });
+    request('/demo/roles').then((found) => {
+      show(found);
+      if (found.sign_in && found.current === 'everyone') return renew();  // The session may outlive the ten-minute token.
+      return undefined;
+    }).catch((error) => { byId('role-live').textContent = error.message; });
   } else {
     byId('role-button').hidden = true;
   }

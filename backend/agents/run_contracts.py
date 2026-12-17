@@ -16,7 +16,7 @@ from .contracts import (
 Node = Literal["plan", "evidence", "satellite", "vision", "scenarios", "brief", "triage", "lookup", "challenger", "citations",
                "review", "person"]
 ToolName = Literal["get_case_facts", "search_scenarios", "get_satellite_result", "get_camera_status", "get_recall_memory",
-                   "propose_action", "raise_concern"]
+                   "search_background", "propose_action", "raise_concern"]
 FailureReason = Literal["WRONG_STEP", "WRONG_FACT", "BAD_CITATION", "INCOMPLETE", "HOLD_PROBLEM", "UNCLEAR", "OTHER"]
 Time = Annotated[str, Field(pattern=r"^\d{4}-\d\d-\d\dT[\d:.]+\+00:00$")]
 
@@ -168,7 +168,7 @@ class RunStep(Contract):
 
 class CitedSource(Contract):
     id: FactId
-    kind: Literal["fact", "scenario"]
+    kind: Literal["fact", "scenario", "background"]  # Background was read for context. It supports no claim and no step.
     source: Text
 
 
@@ -267,6 +267,7 @@ CONTRACTS.update({
     "run-settings": (RunSettings, "Review coordinator", "LangGraph config", "No key and no question."),
     "tool-read": (NoArgs, "Triage or Challenger", "Read tools", "No fields: the run fixes the case, tenant and role."),
     "tool-search-scenarios": (SearchArgs, "Triage or Challenger", "Scenario library", "Read only. A satellite scene never gets this tool."),
+    "tool-search-background": (SearchArgs, "Triage or Challenger", "UN background pages", "Context only. It can't support a claim, a step or a hold."),
     "tool-propose-action": (ProposeArgs, "Triage", "Review coordinator", "Permitted steps only. It cannot approve, reject or change a hold."),
     "tool-raise-concern": (ConcernArgs, "Challenger", "Review coordinator", "It can add a hold. It cannot remove one."),
     "agent-note": (AgentNote, "Challenger", "Memory of this case", "No hold, action or decision field, so a note cannot change a case."),

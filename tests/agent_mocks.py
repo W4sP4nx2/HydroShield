@@ -9,7 +9,7 @@ def tool_reply(tools, answer):
     """The next tool calls as (name, arguments). `answer` is called with the final tool only when the agent may finish."""
     final = next((tool for tool in tools if tool["name"] in FINAL), None)
     if final is None:
-        return [(tool["name"], {"query": "stale sensor rule"} if tool["name"] == "search_scenarios" else {}) for tool in tools]
+        return [(tool["name"], {"query": "stale sensor rule"} if tool["name"].startswith("search_") else {}) for tool in tools]
     return [(final["name"], answer(final) if callable(answer) else answer)]
 
 

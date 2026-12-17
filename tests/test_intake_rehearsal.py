@@ -15,7 +15,7 @@ HANDOFF = "/demo/intake/cases/{case_id}/handoff"
 
 
 def act_as(client, role):
-    assert client.post("/demo/role", headers={"Origin": ORIGIN}, json={"role": role}).json()["current"] == role
+    assert client.post("/demo/session", headers={"Origin": ORIGIN}, json={"account": f"demo-{role}"}).json()["current"] == role
 
 
 def test_dashboard_mounts_existing_model_api_with_release_gate(tmp_path, monkeypatch):
@@ -74,7 +74,7 @@ def test_intake_api_from_evidence_to_durable_ack_and_full_cohort(tmp_path):
         }
         active_path = ACK.format(case_id="INTAKE-01")
         held_path = ACK.format(case_id="INTAKE-02")
-        assert client.post(active_path, headers=headers, json=payload).status_code == 403  # No role chosen yet.
+        assert client.post(active_path, headers=headers, json=payload).status_code == 401  # Nobody has signed in yet.
         act_as(client, "supervisor")
         assert client.post(active_path, headers=headers, json=payload).status_code == 403
         act_as(client, "operator")

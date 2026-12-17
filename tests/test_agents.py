@@ -1,12 +1,14 @@
 """Agent limits, key handling and failure paths. No test contacts OpenRouter."""
 
 import json
+import os
 from pathlib import Path
 
 import httpx
 import pytest
 
 pytest.importorskip("flask")
+from hydroshield.sessions import ACCESS  # noqa: E402
 from backend.agents.app import create_app  # noqa: E402
 from tests.agent_mocks import openrouter_tools  # noqa: E402
 
@@ -38,8 +40,13 @@ def provider(triage=None, challenge=None, *, status=200, seen=None):
 
 
 def acting(client, role):
-    """Choose a role the way a person does. Without this, a client may only look."""
-    assert client.post("/api/role", json={"role": role}).json["current"] == role
+    """Sign in the way a person does, from the service's own page. Signed out, a client may only look."""
+    client.environ_base["HTTP_ORIGIN"] = "http://localhost"
+    if os.getenv("HYDROSHIELD_AGENT_KEY_MODE") == "header" and role != "everyone":  # On a public site the dashboard signs people in.
+        client.set_cookie(ACCESS, client.application.config["HYDROSHIELD_SIGNER"].write(f"demo-{role}", "a" * 32)[1])
+        return client
+    reply = client.delete("/api/session") if role == "everyone" else client.post("/api/session", json={"account": f"demo-{role}"})
+    assert reply.json["current"] == role
     return client
 
 

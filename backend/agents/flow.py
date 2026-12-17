@@ -119,6 +119,7 @@ class RunState(Fields):
     packet: Evidence | None = None
     camera: Annotated[dict, _is(VisionHandoff)] | None = None
     passages: Passages = {}
+    background: Annotated[list[Annotated[dict, _is(Passage)]], add] = []  # Read for context. Never a source for a claim.
     core: dict[str, bool | int | str] = {}  # Core memory beside the facts: hold, effort, open concerns.
     memory_use: Annotated[list[Annotated[dict, _is(TierUse)]], add] = []
     held: Hold = False
@@ -183,6 +184,7 @@ class ReviewInput(Fields):
     packet: Evidence
     camera: dict | None
     passages: Passages
+    background: list[dict]
     memory_use: list[dict]
     held: bool
     effort: str
@@ -204,8 +206,8 @@ class PersonInput(Fields):
 WRITES = {
     "plan": {"case_plan", "effort"}, "evidence": {"packet", "held"}, "satellite": {"packet", "camera", "held"},
     "vision": {"camera"}, "brief": {"packet", "core", "memory_use", "mode", "notice"},
-    "triage": {"choice", "passages", "memory_use", "mode", "notice", "usage", "effort"},
-    "challenger": {"concern", "held", "memory_use", "usage"},
+    "triage": {"choice", "passages", "background", "memory_use", "mode", "notice", "usage", "effort"},
+    "challenger": {"concern", "background", "held", "memory_use", "usage"},
     "citations": {"reasons", "dropped"}, "review": {"result"}, "person": {"receipt"},
 }
 _FIELDS = {name: TypeAdapter(Annotated[field.annotation, *field.metadata] if field.metadata else field.annotation)
@@ -451,7 +453,7 @@ class Flow:
     @staticmethod
     def _used(agent: str, desk: Desk) -> dict:
         """The AI calls and memory that an agent used, whether or not it finished."""
-        return {"usage": [{"agent": agent, **desk.usage()}] if desk.replies else [], "memory_use": desk.memory_use}
+        return {"usage": [{"agent": agent, **desk.usage()}] if desk.replies else [], "memory_use": desk.memory_use, "background": desk.background}
 
     @staticmethod
     def _call(desk: Desk) -> dict:
@@ -491,7 +493,9 @@ class Flow:
             "concern": state.concern["code"] if state.concern else None, "hold": state.held,
             "question_asked": state.asked,
             "sources": [{"id": name, "kind": "scenario", "source": state.passages[name]["heading"]} if name in state.passages
-                        else {"id": name, "kind": "fact", "source": packet["facts"][name]} for name in cited],
+                        else {"id": name, "kind": "fact", "source": packet["facts"][name]} for name in cited] + [
+                        {"id": f"G{number}", "kind": "background", "source": heading} for number, heading in enumerate(
+                            dict.fromkeys(item["heading"] for item in state.background), 1)],
             "claims_kept": len(state.reasons), "claims_dropped": state.dropped,
             "tokens": sum(item["tokens"] or 0 for item in state.usage), "token_cap": self.token_cap,
             "memory": state.memory_use, "evidence_sha256": packet["evidence_sha256"],

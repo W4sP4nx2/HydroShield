@@ -296,7 +296,7 @@ The response gives the suggested step, the facts cited, any hold, the model used
 - **Access.** Both services answer on localhost. Cross-site requests are blocked, and session cookies are `HttpOnly` and `SameSite=Strict`. The FastAPI service supports hashed bearer tokens with roles. The Flask service has no user accounts.
 - **Roles and tenants.** The server checks the visitor's role on every action ([table](ENDPOINTS.md#roles-and-tenants)). Visitors pick their own role, so this shows who does what and is not a security control. Set `HYDROSHIELD_TENANT` to keep one organization's records, cards, runs and search passages apart from another's in a shared database. Each running copy serves one tenant.
 - **Containers.** They run as a non-root user with a read-only filesystem and no extra privileges. Python packages are pinned by hash.
-- **Spending.** Each browser session can run 30 AI requests an hour.
+- **Spending.** Each browser session can run 30 AI requests an hour, and the whole site 600. Decisions are limited to 20 a minute for each session and 200 for the site. Copies of a hosted service count together in Redis.
 
 Before any use beyond one machine, add user accounts, HTTPS at the server and a security review.
 

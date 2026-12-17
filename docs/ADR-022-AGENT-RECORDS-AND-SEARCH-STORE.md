@@ -9,7 +9,7 @@ Agent records go in SQL: SQLite by default, Postgres when `DATABASE_URL` is set.
 | Need | Store | Why |
 | --- | --- | --- |
 | Receipts, handoffs, cards, alerts, runs and labels | SQLite or Postgres | They need transactions, dates, exports and a check for changed rows. They are never searched by meaning |
-| Demo scenarios and policies | Qdrant in memory, 26 passages | Read-only, rebuilt from a file in the repository, and no server to run |
+| Demo scenarios and policies | Qdrant in memory, 41 passages with the UN background pages | Read-only, rebuilt from a file in the repository, and no server to run |
 
 Inside SQL there are two layers, written in one change:
 
@@ -22,7 +22,7 @@ The two stores share no data, so nothing has to be kept in sync. No agent can ed
 
 ## Why not pgvector now
 
-pgvector's main advantage is searching vectors next to relational rows in one transaction. HydroShield doesn't do that. The scenarios use keyword vectors, with no embedding model. At 26 passages, the speed differences reported for millions of vectors don't apply. We haven't measured either engine at that size.
+pgvector's main advantage is searching vectors next to relational rows in one transaction. HydroShield doesn't do that. The scenarios use keyword vectors, with no embedding model. At 41 passages, the speed differences reported for millions of vectors don't apply. We haven't measured either engine at that size.
 
 ## When to look again
 
