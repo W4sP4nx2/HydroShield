@@ -233,6 +233,23 @@ class EdgeApiTests(unittest.TestCase):
         self.assertIsNone(body["brief_text"])
         self.assertEqual(body["cited_chunk_ids"], [])
 
+    def test_cors_allows_configured_vercel_origin_only(self):
+        allowed = self.client.get(
+            "/health",
+            headers={"Origin": "https://hydroshield-demo.vercel.app"},
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(
+            allowed.headers.get("access-control-allow-origin"),
+            "https://hydroshield-demo.vercel.app",
+        )
+        blocked = self.client.get(
+            "/health",
+            headers={"Origin": "https://evil.example"},
+        )
+        self.assertEqual(blocked.status_code, 200)
+        self.assertIsNone(blocked.headers.get("access-control-allow-origin"))
+
     def test_empty_policy_scope_never_queries_the_index(self):
         from unittest.mock import patch
 

@@ -3,6 +3,13 @@
 !backend/**
 !src/
 !src/**
+!artifacts/
+!artifacts/release/
+!artifacts/release/**
+!data/
+!data/*.jpg
+!data/captures/
+!data/captures/**
 **/.DS_Store
 **/.env
 **/.env.*

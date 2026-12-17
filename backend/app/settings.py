@@ -62,6 +62,7 @@ class Settings:
     allow_synthetic_vision: bool = False
     public_indicator_receipt_path: Path | None = None
     shared_review_summary_path: Path | None = None
+    cors_allowed_origins: tuple[str, ...] = ("https://hydroshield-demo.vercel.app",)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -129,4 +130,13 @@ class Settings:
             vision_cpu_threads=_env_positive_int("HYDROSHIELD_VISION_CPU_THREADS", 4),
             vision_max_inferences=_env_positive_int("HYDROSHIELD_VISION_MAX_INFERENCES", 2),
             allow_synthetic_vision=_env_bool("HYDROSHIELD_ALLOW_SYNTHETIC_VISION", False),
+            cors_allowed_origins=(
+                tuple(
+                    origin.strip().rstrip("/")
+                    for origin in raw_origins.split(",")
+                    if origin.strip()
+                )
+                if (raw_origins := os.getenv("HYDROSHIELD_CORS_ORIGINS"))
+                else ("https://hydroshield-demo.vercel.app",)
+            ),
         )
