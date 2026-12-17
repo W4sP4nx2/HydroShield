@@ -198,5 +198,27 @@ An authorized analysis can return HTTP 503 with `VISION_INFERENCE_BUSY` and
 the capture pending and retry it with bounded backoff. The readiness skill
 reports startup and release compatibility. [Vision inference capacity](DATA_MODEL_SERVICE_READINESS.md#vision-inference-capacity)
 
+## Review agents
+
+The review agents under `/agents/{agent}` are a separate service. Their cards, messages, tasks and artifacts carry the fields of A2A 1.0.
+[test_a2a_format.py](../tests/test_a2a_format.py) checks them against [a schema](../configs/a2a/v1-objects.schema.json) written from the
+specification's required fields. The project's own JSON Schema is marked non-normative and lists no required fields.
+The official client has not been run against this service.
+
+| A2A 1.0 | Review agents | Status |
+| --- | --- | --- |
+| Agent card fields | Every required field, no unknown field | Matches |
+| Well-known path | One card under each agent's own address, such as `/agents/triage/.well-known/agent-card.json` | Differs. The specification describes one path at the root of a domain, so a client needs the direct address |
+| Message and parts | `messageId`, `role`, text and data parts with `mediaType`, no `kind` | Matches |
+| Context and task | The case is the `contextId`. The run is the task `id` | Matches |
+| Task states | `TASK_STATE_INPUT_REQUIRED` until a person decides, then `TASK_STATE_COMPLETED` | Matches |
+| Artifacts | `ReviewResult` and `HandoffRecord` | Matches |
+| Operations | Send a message, get a task, and a refusal to cancel | Partly. There is no task list |
+| Streaming, push, extended card | Off, and the card says so | Optional |
+| Binding | HTTP+JSON only, no JSON-RPC or gRPC | One binding is enough |
+| Errors | `google.rpc.Status` with a reason, as in section 11.6 | Matches. Other examples in the specification use `application/problem+json` |
+
+The data format is A2A 1.0 compatible. The service is A2A-shaped, because it has no task list.
+
 Run the A2A and inference scope regression checks with
 `PYTHONPATH=src:. python -m pytest -q tests/test_a2a.py tests/test_routing_demo.py tests/test_edge_api.py`.

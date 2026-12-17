@@ -91,7 +91,7 @@ def test_a_scene_review_cannot_look_up_its_own_score(package):
 
 def test_a2a_satellite_agent(package):
     reply = client(package).post("/agents/satellite/message:send", headers={"A2A-Version": "1.0"}, json={
-        "message": {"role": "ROLE_USER", "parts": [{"data": {"case_id": "SAT-01"}}]}})
+        "message": {"messageId": "1", "role": "ROLE_USER", "parts": [{"data": {"case_id": "SAT-01"}}]}})
     assert reply.json["message"]["parts"][0]["data"]["facts"].keys() >= {"M1", "M2", "M3", "M4", "C1"}
 
 

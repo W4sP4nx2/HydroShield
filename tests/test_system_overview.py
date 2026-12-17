@@ -86,7 +86,7 @@ def test_a_review_is_logged_by_step_without_private_text(make, caplog):  # noqa:
         result = review(client, "INTAKE-02", "Does the zebra valve matter?").json
         client.post("/api/decision", json={"review_id": result["review_id"], "decision": "REJECT", "reviewer": "Zoltan"})
     feed = client.get(f"/api/events?trace_id={result['review_id']}").json["events"]
-    assert {event["block"] for event in feed} == {"plan", "evidence", "vision", "brief", "triage", "challenger", "citations", "review", "person"}
+    assert {event["block"] for event in feed} == {"plan", "evidence", "vision", "brief", "triage", "challenger", "citations", "guardrail", "review", "person"}
     assert {(event["tenant"], event["role"]) for event in feed} == {("demo", "supervisor")} and all(event["latency_ms"] >= 0 for event in feed)
     assert [event["outcome"] for event in feed if event["block"] == "person"] == ["DONE", "WAITING"]
     written = caplog.text + json.dumps([record.__dict__.get("hydroshield_event") for record in caplog.records]) + client.get("/api/events").text

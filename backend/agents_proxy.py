@@ -59,7 +59,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
             **kept, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
     @router.get("/api/{name}")
-    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles", "overview", "events", "handovers", "case-events"], request: Request) -> Response:
+    async def read(name: Literal["state", "metrics", "alerts", "contracts", "cards", "runs", "roles", "overview", "events", "handovers", "case-events", "roster"], request: Request) -> Response:
         return await forward(request, f"/api/{name}")
 
     @router.get("/{name}")
@@ -85,6 +85,14 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
     @router.get("/api/runs/{trace_id}/conversation")
     async def conversation(trace_id: TraceId, request: Request) -> Response:
         return await forward(request, f"/api/runs/{trace_id}/conversation")
+
+    @router.get("/api/runs/{trace_id}/a2a")
+    async def as_task(trace_id: TraceId, request: Request) -> Response:
+        return await forward(request, f"/api/runs/{trace_id}/a2a")
+
+    @router.get("/{agent}/tasks/{trace_id}")
+    async def task(agent: Agent, trace_id: TraceId, request: Request) -> Response:
+        return await forward(request, f"/agents/{agent}/tasks/{trace_id}")
 
     @router.post("/api/runs/{trace_id}/{name}")
     async def run_change(trace_id: TraceId, name: Literal["resume", "label"], request: Request) -> Response:
@@ -115,7 +123,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
         return await forward(request, f"/agents/{agent}/.well-known/agent-card.json")
 
     @router.get("/{name}/instructions")
-    async def instructions(name: Literal["plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "review", "monitor"],
+    async def instructions(name: Literal["plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "guardrail", "review", "monitor"],
                            request: Request) -> Response:
         return await forward(request, f"/agents/{name}/instructions")
 

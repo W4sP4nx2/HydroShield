@@ -4,7 +4,7 @@ const FRAMEWORK_REPLAY_RECEIPT = {
   "handoff_scenarios": 18,
   "repeats": 10,
   "provider_calls": 0,
-  "langgraph_in_memory_p50_ms": 5.4,
+  "langgraph_in_memory_p50_ms": 11.6,
   "status": "MATCHED",
   "engines": {
     "direct_python": {
@@ -20,8 +20,8 @@ const FRAMEWORK_REPLAY_RECEIPT = {
       "notes_fired": 5,
       "person_expected": 314,
       "person_reached": 314,
-      "p50_ms": 3.4,
-      "p95_ms": 4.2
+      "p50_ms": 9.3,
+      "p95_ms": 10.4
     },
     "langgraph": {
       "label": "LangGraph",
@@ -36,8 +36,8 @@ const FRAMEWORK_REPLAY_RECEIPT = {
       "notes_fired": 5,
       "person_expected": 314,
       "person_reached": 314,
-      "p50_ms": 28.2,
-      "p95_ms": 42.1
+      "p50_ms": 33.2,
+      "p95_ms": 45.0
     },
     "google_adk": {
       "label": "Google ADK",
@@ -52,11 +52,11 @@ const FRAMEWORK_REPLAY_RECEIPT = {
       "notes_fired": 5,
       "person_expected": 314,
       "person_reached": 314,
-      "p50_ms": 71.1,
-      "p95_ms": 82.0
+      "p50_ms": 82.2,
+      "p95_ms": 88.2
     }
   },
-  "recorded_at_utc": "2026-12-17T05:23:01+00:00",
+  "recorded_at_utc": "2026-12-17T19:16:24+00:00",
   "machine": "Darwin arm64",
   "versions": {
     "langgraph": "1.3.4",

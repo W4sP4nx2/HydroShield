@@ -16,13 +16,14 @@ from pydantic import ValidationError
 from hydroshield.roles import RoleId
 
 from .contracts import ACTIONS, checked
+from .guardrail import INSIDE
 from .http_input import RequestError
 from .store import Item, RecordLog, tenant_of
 from .team_contracts import (
     ASKS, GROUPS, TITLES, TOLD, CaseEvent, CaseEventFeed, CaseEventQuery, Conversation, MonitorNote, SavedMessage, TeamMessage, fingerprint)
 
-ORDER = {"plan": 1, "evidence": 2, "satellite": 2, "vision": 3, "brief": 4, "triage": 5, "challenger": 6, "citations": 7, "review": 8}
-LATER = 9  # What people do after the review, in the order it happened.
+ORDER = {"plan": 1, "evidence": 2, "satellite": 2, "vision": 3, "brief": 4, "triage": 5, "challenger": 6, "citations": 7, "guardrail": 8, "review": 9}
+LATER = 10  # What people do after the review, in the order it happened.
 MAX_REFUSED = 10  # For one run, so that repeated attempts can't fill the log.
 # The demo account that plays each receiving role. The names come from HANDOFFS in contracts.py.
 RECEIVERS = {"Water-quality analyst": RoleId.ANALYST, "Satellite analyst": RoleId.ANALYST, "Qualified laboratory": RoleId.ANALYST,
@@ -75,7 +76,7 @@ def _told(name: str, state: dict, update: dict, goto: list[str], extra: dict) ->
         return ("VisionHandoff", update["camera"], update["camera"]["fact"]), []
     if name == "brief":
         text = f"{len(update['packet']['facts'])} checked facts and {len(update['packet']['allowed_actions'])} permitted steps."
-        return ("EvidenceHandoff", update["packet"], text), [("ai_skipped", None)] if goto == ["review"] else []
+        return ("EvidenceHandoff", update["packet"], text), [("ai_skipped", None)] if goto == ["guardrail"] else []
     if name == "triage":
         if not update.get("choice"):
             failure = extra.get("failure") or {"category": "OTHER", "provider_status": None}
@@ -89,6 +90,9 @@ def _told(name: str, state: dict, update: dict, goto: list[str], extra: dict) ->
         kept, dropped = len(update["reasons"]), update["dropped"]
         return (("CitationCheck", {"reasons": update["reasons"], "dropped": dropped}, f"Claims kept: {kept}. Claims dropped: {dropped}."),
                 [("citation_dropped", RoleId.ANALYST)] if dropped else [])
+    if name == "guardrail":
+        blocked = sum(item["outcome"] == "BLOCKED" for item in update["guard"]["checks"])
+        return ("GuardrailCheck", update["guard"], f"Limits blocked: {blocked}. {'A hold is set.' if blocked and update['guard']['adds_hold'] else 'No hold added.'}"), []
     result = update["result"]
     return ("ReviewResult", result, f"Please decide: {result['action_text']}"), [("waiting_for_decision", RoleId.SUPERVISOR)]
 
@@ -106,7 +110,7 @@ def _steps(name: str, state: dict, update: dict, goto: list[str], done: list[str
         lines += ["Asked the model service for its status.", f"Status: {update['camera']['status']}"]
     elif name == "brief":
         lines += [f"Facts joined: {len(update['packet']['facts'])}", f"Permitted steps: {len(update['packet']['allowed_actions'])}"]
-        if goto == ["review"]:
+        if goto == ["guardrail"]:
             lines.append("Triage, the challenger and the citation check do not run.")
     elif name == "triage" and update.get("choice"):
         choice = update["choice"]
@@ -117,6 +121,9 @@ def _steps(name: str, state: dict, update: dict, goto: list[str], done: list[str
     elif name == "citations":
         lines += [f"Kept: {reason['claim']} ({_cites(reason['cites'])})" for reason in update["reasons"]]
         lines.append(f"Claims dropped: {update['dropped']}")
+    elif name == "guardrail":
+        words = {"PASSED": "Passed", "BLOCKED": "Blocked", "NOT_NEEDED": "Not needed"}
+        lines += [f"{words[item['outcome']]}: {INSIDE[item['name']]}" for item in update["guard"]["checks"]]
     elif name == "review":
         result = update["result"]
         lines += [result["notice"], f"Cites: {_cites(result['cited'])}", "The case is on hold." if result["hold"] else "There is no hold.",
@@ -245,7 +252,11 @@ def conversation(store: RecordLog, scope: str, run_id: str, notes: dict, view: C
 
 
 def register(app: Flask, store: RecordLog, scope: Callable[[], str], handovers: Callable[[], dict],
-             view: Callable[[list[dict], list[dict]], dict]) -> None:
+             view: Callable[[list[dict], list[dict]], dict]) -> Callable[[str], dict]:
+    """Add the routes and return how to read the conversation of one run."""
+    def talk(run_id: str) -> dict:
+        return conversation(store, scope(), run_id, handovers(), view)
+
     @app.get("/api/case-events")
     def case_events() -> Response:
         try:
@@ -260,4 +271,6 @@ def register(app: Flask, store: RecordLog, scope: Callable[[], str], handovers: 
 
     @app.get("/api/runs/<trace_id>/conversation")
     def run_conversation(trace_id: str) -> Response:
-        return jsonify(conversation(store, scope(), trace_id, handovers(), view))
+        return jsonify(talk(trace_id))
+
+    return talk

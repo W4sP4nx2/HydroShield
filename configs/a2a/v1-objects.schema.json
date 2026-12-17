@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A2A 1.0 objects that HydroShield sends",
+  "description": "Written by hand from the field list and the REQUIRED marks of a2a.proto, the normative source of the A2A 1.0 specification (https://a2a-protocol.org/latest/definitions/, read on 2026-12-17). The JSON Schema that the project publishes is marked non-normative and lists no required fields, so this one is stricter.",
+  "$defs": {
+    "Struct": {"type": "object"},
+    "Text": {"type": "string", "minLength": 1},
+    "Timestamp": {"type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,9})?Z$"},
+    "Part": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"text": {"type": "string"}, "raw": {"type": "string", "pattern": "^[A-Za-z0-9+/]*={0,2}$"}, "url": {"type": "string"}, "data": true,
+        "metadata": {"$ref": "#/$defs/Struct"}, "filename": {"type": "string"}, "mediaType": {"type": "string"}},
+      "oneOf": [{"required": ["text"]}, {"required": ["raw"]}, {"required": ["url"]}, {"required": ["data"]}]
+    },
+    "Message": {
+      "type": "object", "additionalProperties": false, "required": ["messageId", "role", "parts"],
+      "properties": {"messageId": {"$ref": "#/$defs/Text"}, "contextId": {"type": "string"}, "taskId": {"type": "string"},
+        "role": {"enum": ["ROLE_USER", "ROLE_AGENT"]}, "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Part"}},
+        "metadata": {"$ref": "#/$defs/Struct"}, "extensions": {"type": "array", "items": {"type": "string"}},
+        "referenceTaskIds": {"type": "array", "items": {"type": "string"}}}
+    },
+    "Artifact": {
+      "type": "object", "additionalProperties": false, "required": ["artifactId", "parts"],
+      "properties": {"artifactId": {"$ref": "#/$defs/Text"}, "name": {"type": "string"}, "description": {"type": "string"},
+        "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Part"}}, "metadata": {"$ref": "#/$defs/Struct"},
+        "extensions": {"type": "array", "items": {"type": "string"}}}
+    },
+    "TaskStatus": {
+      "type": "object", "additionalProperties": false, "required": ["state"],
+      "properties": {"state": {"enum": ["TASK_STATE_SUBMITTED", "TASK_STATE_WORKING", "TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED",
+          "TASK_STATE_INPUT_REQUIRED", "TASK_STATE_REJECTED", "TASK_STATE_AUTH_REQUIRED"]},
+        "message": {"$ref": "#/$defs/Message"}, "timestamp": {"$ref": "#/$defs/Timestamp"}}
+    },
+    "Task": {
+      "type": "object", "additionalProperties": false, "required": ["id", "status"],
+      "properties": {"id": {"$ref": "#/$defs/Text"}, "contextId": {"type": "string"}, "status": {"$ref": "#/$defs/TaskStatus"},
+        "artifacts": {"type": "array", "items": {"$ref": "#/$defs/Artifact"}}, "history": {"type": "array", "items": {"$ref": "#/$defs/Message"}},
+        "metadata": {"$ref": "#/$defs/Struct"}}
+    },
+    "SendMessageResponse": {
+      "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1,
+      "properties": {"task": {"$ref": "#/$defs/Task"}, "message": {"$ref": "#/$defs/Message"}}
+    },
+    "AgentInterface": {
+      "type": "object", "additionalProperties": false, "required": ["url", "protocolBinding", "protocolVersion"],
+      "properties": {"url": {"type": "string", "pattern": "^https?://"}, "protocolBinding": {"type": "string"}, "protocolVersion": {"type": "string", "pattern": "^\\d+\\.\\d+$"},
+        "tenant": {"type": "string"}}
+    },
+    "AgentCapabilities": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"streaming": {"type": "boolean"}, "pushNotifications": {"type": "boolean"}, "extendedAgentCard": {"type": "boolean"},
+        "extensions": {"type": "array", "items": {"type": "object"}}}
+    },
+    "AgentSkill": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "description", "tags"],
+      "properties": {"id": {"$ref": "#/$defs/Text"}, "name": {"$ref": "#/$defs/Text"}, "description": {"$ref": "#/$defs/Text"},
+        "tags": {"type": "array", "items": {"type": "string"}}, "examples": {"type": "array", "items": {"type": "string"}},
+        "inputModes": {"type": "array", "items": {"type": "string"}}, "outputModes": {"type": "array", "items": {"type": "string"}},
+        "securityRequirements": {"type": "array"}}
+    },
+    "AgentCard": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "description", "supportedInterfaces", "version", "capabilities", "defaultInputModes", "defaultOutputModes", "skills"],
+      "properties": {"name": {"$ref": "#/$defs/Text"}, "description": {"$ref": "#/$defs/Text"}, "version": {"$ref": "#/$defs/Text"},
+        "supportedInterfaces": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/AgentInterface"}},
+        "capabilities": {"$ref": "#/$defs/AgentCapabilities"}, "defaultInputModes": {"type": "array", "items": {"type": "string"}},
+        "defaultOutputModes": {"type": "array", "items": {"type": "string"}}, "skills": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/AgentSkill"}},
+        "provider": {"type": "object", "required": ["url", "organization"]}, "documentationUrl": {"type": "string"}, "iconUrl": {"type": "string"},
+        "securitySchemes": {"type": "object"}, "securityRequirements": {"type": "array"}, "signatures": {"type": "array"}}
+    }
+  }
+}

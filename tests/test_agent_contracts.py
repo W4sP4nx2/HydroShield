@@ -58,6 +58,8 @@ def samples(make):  # noqa: F811
         "duty-note": (note := {"action": "FLAG_GAP", "gap": "READING", "role": "operator", "reviewer": "T", "at": "2026-12-17T14:00:00+00:00"}),
         "duty-reply": {"note": note, "receipt": None}, "case-view": talk["view"], "case-now": {"case_id": "FLOOD-01", "run_id": None, "view": talk["view"]},
         "agent-instructions": client.get("/agents/triage/instructions").json,
+        "guardrail-check": client.get(f"/api/runs/{client.post('/api/review', json={'case_id': 'INTAKE-01'}).json['review_id']}/conversation").json["messages"][-2]["payload"],
+        "roster": client.get("/api/roster").json,
         "intake-step": {"case_id": "INTAKE-01", "step": "ACKNOWLEDGED"},
         "system-overview": client.get("/api/overview").json, "log-event": client.get("/api/events").json["events"][0],
         "role-card": client.get("/api/roles").json["roles"][0],

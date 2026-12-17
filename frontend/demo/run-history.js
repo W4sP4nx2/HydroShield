@@ -3,7 +3,7 @@
 // Earlier runs: the steps each one took, its sources and tokens, and a person's good or bad label.
 window.HydroShieldRuns = (() => {
   const BLOCKS = {plan: 'Plan', evidence: 'Evidence', satellite: 'Satellite', vision: 'Vision', scenarios: 'Scenario search',
-    brief: 'Brief', triage: 'Triage', lookup: 'Extra lookup', challenger: 'Challenger', citations: 'Citation check',
+    brief: 'Brief', triage: 'Triage', lookup: 'Extra lookup', challenger: 'Challenger', citations: 'Citation check', guardrail: 'Guardrail',
     review: 'Review coordinator', person: 'Person'};
   const EFFORT = {RULES: 'Rules only', TRIAGE: 'One AI agent', FULL: 'AI with second check'};
   const TOOLS = {get_case_facts: 'case facts', get_camera_status: 'camera status', get_satellite_result: 'satellite result',

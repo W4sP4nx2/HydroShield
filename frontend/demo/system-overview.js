@@ -7,7 +7,7 @@ window.HydroShieldSystem = (() => {
   const REASONS = {QUOTA: 'quota used up', RATE_LIMIT: 'too many calls', OVERLOADED: 'overloaded', INVALID_KEY: 'key not accepted', TIMEOUT: 'no answer in time',
     CONNECTION: 'not reached', BAD_ANSWER: 'answer discarded', TOKEN_LIMIT: 'token limit', OTHER: 'other'};
   const BLOCKS = {request: 'Request', ai_call: 'AI call', plan: 'Plan', evidence: 'Evidence', satellite: 'Satellite', vision: 'Vision', brief: 'Brief',
-    triage: 'Triage', challenger: 'Challenger', citations: 'Citation check', review: 'Review coordinator', person: 'Person', handoff: 'Handoff', log: 'Log'};
+    triage: 'Triage', challenger: 'Challenger', citations: 'Citation check', guardrail: 'Guardrail', review: 'Review coordinator', person: 'Person', handoff: 'Handoff', log: 'Log'};
   const RESULTS = {DONE: 'Done', ANSWERED: 'Answered', FAILED: 'Failed', TIMED_OUT: 'Timed out', WAITING: 'Waiting for a person', REFUSED: 'Refused',
     REJECTED: 'Broke its contract', EVENT_REFUSED: 'Event left out'};
   const byId = (id) => document.getElementById(id);

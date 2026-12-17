@@ -23,6 +23,7 @@
   <script defer src="agent-review.js"></script>
   <script defer src="duty-view.js"></script>
   <script defer src="team-view.js"></script>
+  <script defer src="team-roster.js"></script>
   <script defer src="agent-activity.js"></script>
   <script defer src="action-cards.js"></script>
   <script defer src="records.js"></script>
@@ -504,15 +505,17 @@
             <div class="button-row"><button class="button primary">Run agents</button></div>
           </form>
           <p id="agent-status" role="status" aria-live="polite"></p>
+          <details class="fold" id="team-roster"><summary>Support desk team</summary>
+            <p class="muted">Rules set the holds, and the second opinion can add one. AI only suggests. A person decides. Nobody on this team can clear a hold or reach a pump, a valve or a controller.</p>
+            <p class="muted">Choose a robot head to read that agent’s instructions.</p>
+            <p id="roster-status" role="status"></p>
+            <div id="roster-groups" class="roster-groups"></div>
+          </details>
           <section id="team-panel" class="team-panel" aria-labelledby="team-title" hidden>
             <div class="panel-heading"><div><h3 id="team-title" tabindex="-1">Agent conversation</h3><p class="muted" id="team-case"></p></div>
               <button type="button" class="button subtle" id="team-replay" hidden>Replay</button></div>
             <p class="muted">Read-only. HydroShield sends no commands to pumps, valves or controllers.</p>
             <ul id="team-chips" class="team-chips" aria-label="Case state"></ul>
-            <details class="info"><summary>The agents and their instructions</summary>
-              <p>Robot heads are agents. Open a line below to see what the agent did and the checked message it sent.</p>
-              <p id="team-agents-hint">Choose a head to read that agent’s instructions.</p>
-              <ul id="team-agents" class="team-agents" aria-labelledby="team-agents-hint"></ul></details>
             <section class="duty-step" aria-labelledby="duty-reading"><h4 id="duty-reading" tabindex="-1"><span>1</span> · <span>Reading</span></h4><p class="duty-line" id="duty-reading-line"></p>
               <ul id="duty-readings" class="duty-readings"></ul>
               <ol id="team-reading" class="team-messages"></ol></section>

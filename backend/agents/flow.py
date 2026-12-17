@@ -1,4 +1,4 @@
-"""The review as a LangGraph graph: plan, read in parallel, choose, challenge, check citations, then wait for a person.
+"""The review as a LangGraph graph: plan, read in parallel, choose, challenge, check citations and limits, then wait for a person.
 
 The path depends on the case. The coordinator picks the reads and the effort. Triage and challenger are LangGraph
 agents that call typed tools (tool_agents.py). Triage may finish or ask for a second check. Code sets the least that must run.
@@ -34,13 +34,14 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, Ty
 from hydroshield.events import EventLog
 from hydroshield.roles import Permission, RoleId, need
 
-from . import citations, team
+from . import citations, guardrail, team
 from .cache import ToolCache
 from .checkpoints import CheckpointStore
 from .contracts import (
     ACTIONS, CONCERNS, SCOPES, AgentUsage, ConcernNote, EvidenceHandoff, Reason, Receipt, ReviewResult, TriageHandoff,
     VisionHandoff, checked, receipt_for)
 from .crew import AgentInputError, Crew
+from .guardrail import GuardrailCheck
 from .knowledge import Knowledge
 from .memory import CaseMemory
 from .openrouter import ProviderError
@@ -131,6 +132,7 @@ class RunState(Fields):
     usage: Annotated[list[Annotated[dict, _is(AgentUsage)]], add] = []
     reasons: list[Annotated[dict, _is(Reason)]] = []
     dropped: int = 0
+    guard: Annotated[dict, _is(GuardrailCheck)] | None = None
     steps: Annotated[list[Annotated[dict, _is(RunStep)]], add] = []
     result: Annotated[dict, _is(ReviewResult)] | None = None
     receipt: Annotated[Annotated[dict, _is(Receipt)] | None, write_once] = None
@@ -175,6 +177,17 @@ class CitationsInput(Fields):
     choice: Choice
 
 
+class GuardInput(Fields):
+    case_id: str
+    packet: Evidence
+    passages: Passages
+    choice: Choice | None
+    concern: Concern | None
+    held: bool
+    usage: list[dict]
+    reasons: list[dict]
+
+
 class ReviewInput(Fields):
     trace_id: str
     case_id: str
@@ -208,11 +221,12 @@ WRITES = {
     "vision": {"camera"}, "brief": {"packet", "core", "memory_use", "mode", "notice"},
     "triage": {"choice", "passages", "background", "memory_use", "mode", "notice", "usage", "effort"},
     "challenger": {"concern", "background", "held", "memory_use", "usage"},
-    "citations": {"reasons", "dropped"}, "review": {"result"}, "person": {"receipt"},
+    "citations": {"reasons", "dropped"}, "guardrail": {"guard", "held"}, "review": {"result"}, "person": {"receipt"},
 }
 READS: dict[str, type[Fields]] = {
     "plan": PlanInput, "evidence": ReadInput, "satellite": ReadInput, "vision": ReadInput, "brief": BriefInput, "triage": TriageInput,
-    "challenger": ChallengerInput, "citations": CitationsInput, "review": ReviewInput, "person": PersonInput}
+    "challenger": ChallengerInput, "citations": CitationsInput, "guardrail": GuardInput, "review": ReviewInput,
+    "person": PersonInput}
 _FIELDS = {name: TypeAdapter(Annotated[field.annotation, *field.metadata] if field.metadata else field.annotation)
            for name, field in RunState.model_fields.items()}
 
@@ -366,6 +380,7 @@ class Flow:
             lines.append(("challenger", "Calls its read tools, then looks for a reason to hold the proposed step."))
         if effort != "RULES":
             lines.append(("citations", "Drops any claim its sources do not support."))
+        lines.append(("guardrail", "Repeats the limits before a person sees the case."))
         lines += [("review", "Assembles the result and saves the trace."), ("person", "Acknowledges, forwards or flags a gap. No agent can.")]
         plan = checked(CasePlan, {
             "trace_id": state.trace_id, "case_id": state.case_id, "effort": effort, "effort_reason": reason,
@@ -416,10 +431,10 @@ class Flow:
         if state.case_plan["effort"] == "RULES":
             if context.key:
                 update["notice"] = state.case_plan["effort_reason"]
-            return update, ["review"]
+            return update, ["guardrail"]
         core = self._memory(context).core(state.case_id, packet["facts"], state.case_plan, state.held)
         if core is None:
-            return {**update, "mode": "RULES_FALLBACK", "notice": "The case is too large for the AI. The fixed rules chose this step."}, ["review"]
+            return {**update, "mode": "RULES_FALLBACK", "notice": "The case is too large for the AI. The fixed rules chose this step."}, ["guardrail"]
         return {**update, "core": core[0], "memory_use": [core[1]]}, ["triage"]
 
     def _memory(self, context: RunContext) -> CaseMemory:
@@ -434,14 +449,14 @@ class Flow:
     def _triage(self, state: TriageInput, context: RunContext) -> tuple:
         """Propose a step, then hand over to the challenger or straight to the citation check."""
         if context.key is None:
-            return {"mode": "RULES_FALLBACK", "notice": "The AI key is gone. The fixed rules chose this step."}, ["review"]
+            return {"mode": "RULES_FALLBACK", "notice": "The AI key is gone. The fixed rules chose this step."}, ["guardrail"]
         desk = self._desk(state.packet, context, 0, state.core["effort"])
         try:
             choice = self.crew.ai.triage(context.key, desk, context.question, state.core).model_dump(mode="json")
         except ProviderError as error:
             self.crew.router.forget(context.key)  # A refused answer must not be reused.
             return ({**self._used("triage", desk), "mode": "RULES_FALLBACK", "notice": f"{error} The fixed rules chose this step."},
-                    ["review"], {**self._call(desk), "outcome": "FAILED", "failure": error.failure()})
+                    ["guardrail"], {**self._call(desk), "outcome": "FAILED", "failure": error.failure()})
         agrees = choice["action"] == state.packet["default_action"] and choice["question_scope"] != "SAFETY_OR_CONTROL"
         # The agent can always ask for the second check. It cannot skip one that the rules require.
         simple = choice["next"] == "FINISH" and state.packet["state"] == "QUALIFIED" and agrees and not self.crew.sources_disagree(state.packet["case_id"])
@@ -483,7 +498,13 @@ class Flow:
 
     def _citations(self, state: CitationsInput, context: RunContext) -> tuple:
         kept, dropped = citations.check(state.choice["reasons"], state.packet["facts"], state.passages)
-        return {"reasons": kept, "dropped": dropped}, ["review"]
+        return {"reasons": kept, "dropped": dropped}, ["guardrail"]
+
+    def _guardrail(self, state: GuardInput, context: RunContext) -> tuple:
+        """Repeat the limits in plain code. A blocked limit adds a hold. Nothing here can clear one."""
+        found = guardrail.check(state.packet, state.choice, state.concern, state.held, state.reasons, state.passages,
+                                sum(item["tokens"] or 0 for item in state.usage), self.token_cap)
+        return {"guard": found, **({"held": True} if found["adds_hold"] else {})}, ["review"]
 
     def _review(self, state: ReviewInput, context: RunContext) -> tuple:
         """Assemble the typed result and write the trace. No AI runs here."""

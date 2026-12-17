@@ -14,11 +14,13 @@ from .contracts import (
     CONTRACTS, CardSeen, CaseId, ConcernNote, Contract, Decision, Digest, EvidenceHandoff, HandoffRecord, Reason, ReviewId, ReviewResult,
     Text, TriageHandoff, VisionHandoff, read)
 from .duty_contracts import CaseView, DutyNote, Findings
+from .guardrail import GuardrailCheck
 from .run_contracts import CasePlan, HumanChoice, StepFailure, Time
 
 EventKind = Literal["started", "evidence_checked", "ai_reviewed", "ai_skipped", "not_checked", "citation_dropped", "waiting_for_decision",
                     "decided", "handed_off", "acknowledged", "monitor_note", "refused", "case_acknowledged", "gap_flagged"]
-Member = Literal["plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "review", "person", "receiver", "monitor"]
+Member = Literal["plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "guardrail", "review", "person", "receiver",
+                 "monitor"]
 Chip = Literal["HOLD", "NO_HOLD", "AI_REVIEWED", "RULES_ONLY", "NOT_CHECKED", "CLAIM_DROPPED", "WAITING", "APPROVED", "REJECTED", "HANDED_OFF",
                "ACKNOWLEDGED", "LATE", "SEEN", "GAP"]
 Engine = Literal["langgraph", "adk"]
@@ -80,27 +82,40 @@ class MonitorNote(Contract):
 
 
 MESSAGES: dict[str, type[BaseModel]] = {model.__name__: model for model in (
-    CasePlan, EvidenceHandoff, VisionHandoff, TriageHandoff, ConcernNote, CitationCheck, ReviewResult, HumanChoice, HandoffRecord, CardSeen,
+    CasePlan, EvidenceHandoff, VisionHandoff, TriageHandoff, ConcernNote, CitationCheck, GuardrailCheck, ReviewResult, HumanChoice, HandoffRecord, CardSeen,
     StepFailure, Refusal, MonitorNote, DutyNote)}
-MessageKind = Literal["CasePlan", "EvidenceHandoff", "VisionHandoff", "TriageHandoff", "ConcernNote", "CitationCheck", "ReviewResult",
+MessageKind = Literal["CasePlan", "EvidenceHandoff", "VisionHandoff", "TriageHandoff", "ConcernNote", "CitationCheck", "GuardrailCheck", "ReviewResult",
                       "HumanChoice", "HandoffRecord", "CardSeen", "StepFailure", "Refusal", "MonitorNote", "DutyNote"]
 
 
 TITLES: dict[str, str] = {
     "plan": "Orchestrator", "evidence": "Evidence", "vision": "Camera", "satellite": "Satellite", "brief": "Brief", "triage": "Triage",
-    "challenger": "Challenger", "citations": "Citation check", "review": "Review coordinator", "person": "Person", "receiver": "Receiving team",
+    "challenger": "Challenger", "citations": "Citation check", "guardrail": "Guardrail", "review": "Review coordinator", "person": "Person", "receiver": "Receiving team",
     "monitor": "Handover monitor"}
 # Who may speak to whom. The steps of the graph come first, then the people. A test compares this with real runs.
 EDGES: dict[str, tuple[str, ...]] = {
     "plan": ("evidence", "vision", "satellite"), "evidence": ("brief",), "vision": ("brief",), "satellite": ("brief",),
-    "brief": ("triage", "review"), "triage": ("challenger", "citations", "review"), "challenger": ("citations",), "citations": ("review",),
+    "brief": ("triage", "guardrail"), "triage": ("challenger", "citations", "guardrail"), "challenger": ("citations",), "citations": ("guardrail",),
+    "guardrail": ("review",),
     "review": ("person",), "person": ("review", "receiver"), "receiver": ("monitor",), "monitor": ("person",)}
+# Runs from before the guardrail step went straight to the review. Their conversations must still open.
+OLD_EDGES = {name: "review" for name in ("brief", "triage", "citations")}
+Pattern = Literal["SPECIALIST", "HANDOFF", "CRITIC", "GUARDRAIL", "PERSON"]
+Settles = Literal["RULES", "AI", "PERSON"]
+# The job on the support desk, the pattern it stands for, and who settles the step. AI only ever suggests.
+DUTIES: dict[str, tuple[str, Pattern, Settles]] = {
+    "plan": ("Dispatcher", "HANDOFF", "RULES"), "evidence": ("Intake reader", "SPECIALIST", "RULES"), "vision": ("Camera reader", "SPECIALIST", "RULES"),
+    "satellite": ("Satellite reader", "SPECIALIST", "RULES"), "triage": ("Desk analyst", "SPECIALIST", "AI"), "brief": ("Fact clerk", "HANDOFF", "RULES"),
+    "review": ("Case summary", "HANDOFF", "RULES"), "challenger": ("Second opinion", "CRITIC", "AI"), "citations": ("Quality check", "CRITIC", "RULES"),
+    "monitor": ("Handover watch", "CRITIC", "RULES"), "guardrail": ("Limit check", "GUARDRAIL", "RULES"),
+    "person": ("Operator and supervisor", "PERSON", "PERSON"), "receiver": ("Follow-up", "PERSON", "PERSON")}
 # What each receiver is asked to do, and the typed message it answers with. None: nothing is expected back.
 ASKS: dict[str, tuple[str, str | None]] = {
     "evidence": ("Apply the fixed rule to the readings.", "EvidenceHandoff"), "vision": ("Say whether the camera model may be used.", "VisionHandoff"),
     "satellite": ("Compare the two water maps of this scene.", "EvidenceHandoff"), "brief": ("Join the results into one set of facts.", "EvidenceHandoff"),
     "triage": ("Propose one permitted step and cite facts.", "TriageHandoff"), "challenger": ("Look for a reason to hold this step.", "ConcernNote"),
-    "citations": ("Check each claim against its sources.", "CitationCheck"), "review": ("Put the result together for a person.", "ReviewResult"),
+    "citations": ("Check each claim against its sources.", "CitationCheck"), "guardrail": ("Repeat the limits before a person sees the case.", "GuardrailCheck"),
+    "review": ("Put the result together for a person.", "ReviewResult"),
     "person": ("Acknowledge, forward or flag a gap.", "HumanChoice"), "receiver": ("Mark the handoff as received.", "CardSeen"),
     "monitor": ("Watch for late or missing handovers.", None)}
 TOLD = {"HumanChoice": "Record this decision.", "Refusal": "Read why this was refused.", "MonitorNote": "Look at this handover.", "DutyNote": "Record this note."}  # These end a request.
@@ -140,7 +155,7 @@ class SavedMessage(Contract):
         read(MESSAGES[self.kind], self.payload)
         if self.fingerprint != fingerprint(self.payload):
             raise ValueError("The payload does not match its fingerprint.")
-        if not set(self.to_agents) <= set(EDGES[self.from_agent]):
+        if not set(self.to_agents) <= {*EDGES[self.from_agent], OLD_EDGES.get(self.from_agent)}:
             raise ValueError("That agent may not send to that receiver.")
         return self
 
@@ -192,6 +207,7 @@ CONTRACTS.update({
     "case-event-query": (CaseEventQuery, "Agentic actions page", "Record log", "The query string."),
     "team-message": (TeamMessage, "Each agent", "The next agent and the conversation view", "The payload must pass its own contract."),
     "conversation": (Conversation, "Record log", "Agentic actions page", "Every message of one run, in order."),
-    "citation-check": (CitationCheck, "Citation check", "Review coordinator", "Only claims that their sources support."),
+    "citation-check": (CitationCheck, "Citation check", "Guardrail", "Only claims that their sources support."),
+    "guardrail-check": (GuardrailCheck, "Guardrail", "Review coordinator", "Plain code. A blocked limit adds a hold. Nothing clears one."),
     "refusal": (Refusal, "Review coordinator", "The person who tried, and the supervisor", "Nothing changed."),
 })

@@ -27,7 +27,7 @@ from hydroshield.sessions import ACCESS, Signer, signing_secret
 
 from backend.signal_cases import SIGNALS
 
-from . import a2a, access, alerts, cards, duty, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, runs, team
+from . import a2a, access, alerts, cards, duty, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, roster, runs, team
 from .access import current_role
 from .cleanup import sweep
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
@@ -53,9 +53,9 @@ SESSION_SECONDS, MAX_SESSIONS = 3600, 200
 # Other sites may read and run reviews here, but never record a decision.
 CORS_PATHS = {f"/api/{name}" for name in (
     "state", "alerts", "metrics", "satellite", "key", "review", "live-test", "review-focus", "image-check",
-    "contracts", "overview", "hydro/status", "hydro/search", "hydro/chat")}
+    "contracts", "overview", "roster", "hydro/status", "hydro/search", "hydro/chat")}
 # Asked for often or before any work, so they never start a session.
-POLLED = ("/api/alerts", "/api/cards", "/api/overview", "/api/events", "/api/roles", "/api/session")
+POLLED = ("/api/alerts", "/api/cards", "/api/overview", "/api/events", "/api/roles", "/api/roster", "/api/session")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -405,15 +405,16 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     alerts.register(app, crew, scenes, watch, scope, store, owned_by)
     access.register(app, Signer(owned_by, signing_secret()), header_mode, metrics.count)
     handovers = monitor.register(app, store, scope)
-    team.register(app, store, scope, handovers, duty.view)
+    talk = team.register(app, store, scope, handovers, duty.view)
     duty.register(app, store, flow, scope, metrics.count, lambda: limits.spend("decision", g.session_id))
     instructions.register(app)
+    roster.register(app)
     waiting = cards.register(app, watch, crew, scenes, store, scope, owned_by, metrics.count, handovers)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),
                       lambda: sum(evidence_agent(name)["state"] == "HELD" for name in WATER_CASES) + len(scenes.config["scenes"]), waiting)
     records.register(app, store, flow, scope, owned_by, header_mode, metrics.count, lambda: limits.spend("decision", g.session_id))
     runs.register(app, store, scope, run_review, metrics.count)
-    a2a.register(app, crew, key, spend, run_review)
+    a2a.register(app, crew, key, spend, run_review, talk)
     hydro_chat.register(app, router, key, spend, metrics.count, library)
     health.register(app, crew, scenes, library, store)
     return app

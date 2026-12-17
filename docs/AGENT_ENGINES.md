@@ -7,11 +7,11 @@ This compares the product's own review flow in plain Python, LangGraph and Googl
 <!-- table: start -->
 | Engine | Matching runs | Missed / false holds | Broken handoffs let through | Monitor notes sent / expected | Stops for a person | p50 | p95 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Direct Python | 318 / 318 | 0 / 0 | 0 of 8 | 5 / 5 | 314 / 314 | 3.4 ms | 4.2 ms |
-| LangGraph | 318 / 318 | 0 / 0 | 0 of 8 | 5 / 5 | 314 / 314 | 28.2 ms | 42.1 ms |
-| Google ADK | 318 / 318 | 0 / 0 | 0 of 8 | 5 / 5 | 314 / 314 | 71.1 ms | 82.0 ms |
+| Direct Python | 318 / 318 | 0 / 0 | 0 of 8 | 5 / 5 | 314 / 314 | 9.3 ms | 10.4 ms |
+| LangGraph | 318 / 318 | 0 / 0 | 0 of 8 | 5 / 5 | 314 / 314 | 33.2 ms | 45.0 ms |
+| Google ADK | 318 / 318 | 0 / 0 | 0 of 8 | 5 / 5 | 314 / 314 | 82.2 ms | 88.2 ms |
 
-Measured on 2026-12-17, Darwin arm64, with langgraph 1.3.4, google-adk 2.15.1, pydantic 2.14.4. 30 review cases × 10 repeats, and 18 handoff scenarios. LangGraph without saving its steps to disk: p50 5.4 ms.
+Measured on 2026-12-17, Darwin arm64, with langgraph 1.3.4, google-adk 2.15.1, pydantic 2.14.4. 30 review cases × 10 repeats, and 18 handoff scenarios. LangGraph without saving its steps to disk: p50 11.6 ms.
 <!-- table: end -->
 
 All cases are synthetic, and the AI agents are fixed stand-ins. The times are the engine's own overhead on one computer. They say nothing about the speed or quality of a real AI model.
@@ -23,10 +23,10 @@ LangGraph takes longer than Python mostly because the product saves each finishe
 ```mermaid
 flowchart LR
   accTitle: One review, the same in every engine
-  accDescr: The coordinator plans. Evidence and camera status are read side by side, or the satellite step runs instead. Triage follows, then the challenger if the case needs it, the citation check and the review. The run stops for a person. After the decision the receipt is written, and the handover monitor reads the records and sends notes.
+  accDescr: The coordinator plans. Evidence and camera status are read side by side, or the satellite step runs instead. Triage follows, then the challenger if the case needs it, the citation check, the guardrail and the review. The run stops for a person. After the decision the receipt is written, and the handover monitor reads the records and sends notes.
   plan --> evidence & vision --> brief
   plan --> satellite --> brief
-  brief --> triage --> challenger --> citations --> review --> person --> receipt
+  brief --> triage --> challenger --> citations --> guardrail --> review --> person --> receipt
   triage --> citations
   receipt -.-> monitor[handover monitor]
 ```

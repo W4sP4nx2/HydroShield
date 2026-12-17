@@ -116,9 +116,9 @@ REFER = {"action": "REFER_WATER_QUALITY", "cited_fact_ids": ["R1"], "question_sc
 def test_two_cases_take_different_paths(flow):
     _, simple = route(flow, scripted(REFER), "INTAKE-01")
     _, held = route(flow, scripted(HELD), "INTAKE-02")
-    assert [name for name in simple if name not in ("evidence", "vision")] == ["plan", "brief", "triage", "citations", "review"]
+    assert [name for name in simple if name not in ("evidence", "vision")] == ["plan", "brief", "triage", "citations", "guardrail", "review"]
     assert [name for name in held if name not in ("evidence", "vision")] == [
-        "plan", "brief", "triage", "challenger", "citations", "review"]
+        "plan", "brief", "triage", "challenger", "citations", "guardrail", "review"]
 
 
 def test_triage_may_ask_for_a_second_check(flow):

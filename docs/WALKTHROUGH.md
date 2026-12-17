@@ -188,9 +188,9 @@ The review coordinator is a fixed program, not an AI. It writes the plan, starts
 ```mermaid
 flowchart TB
   accTitle: The coordinator, its workers and the person
-  accDescr: The review coordinator plans the review. It gives work to the evidence, camera status, satellite, triage, challenger and citation steps, and each one reports back to it. The coordinator then waits for a person, who approves or rejects. The handover monitor reads the handoffs, decisions and receipts, and sends notes to the person. It has no path back to the coordinator.
+  accDescr: The review coordinator plans the review. It gives work to the evidence, camera status, satellite, triage, challenger, citation and guardrail steps, and each one reports back to it. The coordinator then waits for a person, who approves or rejects. The handover monitor reads the handoffs, decisions and receipts, and sends notes to the person. It has no path back to the coordinator.
   coordinator[Review coordinator<br/>fixed rules] <--> evidence[Evidence] & camera[Camera status] & satellite[Satellite]
-  coordinator <--> triage[Triage<br/>AI] & challenger[Challenger<br/>AI] & citations[Citation check]
+  coordinator <--> triage[Triage<br/>AI] & challenger[Challenger<br/>AI] & citations[Citation check] & guardrail[Guardrail]
   coordinator --> person[Person] --> records[(Handoffs, decisions, receipts)]
   records --> monitor[Handover monitor<br/>fixed rules] -.->|notes only| person
 ```
@@ -220,6 +220,9 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 | Agent tools | Run history, beside each step | None | `backend/agents/tool_agents.py` |
 | Agent memory | Run history, under Memory used | None | `backend/agents/memory.py` |
 | Citation check | Run history, under Claims | None | `backend/agents/citations.py` |
+| Guardrail | Agentic actions, as the step before the review | None | `backend/agents/guardrail.py` |
+| Support desk team | Agentic actions | `/agents/api/roster`, `/agents/{name}/instructions` | `backend/agents/roster.py`, `instructions.py` |
+| A2A format | Agentic actions, under Show A2A JSON | `/agents/api/runs/{run_id}/a2a`, `/agents/{agent}/message:send` | `backend/agents/a2a.py`, `a2a_format.py` |
 | Labels and test cases | Run history | `/agents/api/runs/{trace_id}/label` | `backend/agents/runs.py`, `backend/evals/` |
 | Other AI apps (MCP) | None, local only | stdio or `127.0.0.1:8791/mcp` | `backend/agents_mcp.py` |
 | Research from arXiv | None, through MCP only | None | `backend/research_arxiv.py` |
@@ -244,19 +247,21 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 ```mermaid
 flowchart LR
   accTitle: How a review moves between agents
-  accDescr: The plan sends the case to evidence and camera status in parallel, or to the satellite agent. The brief joins them. Triage and challenger each call read tools before they answer. The citation check and review follow, then the run stops until a person decides.
+  accDescr: The plan sends the case to evidence and camera status in parallel, or to the satellite agent. The brief joins them. Triage and challenger each call read tools before they answer. The citation check, the guardrail and the review follow, then the run stops until a person decides.
   plan --> evidence & vision --> brief
   plan --> satellite --> brief
   brief --> triage
-  brief -->|rules only| review
+  brief -->|rules only| guardrail
   triage <--> tools[read tools] <--> challenger
   triage -->|on hold, or asks| challenger --> citations
-  triage --> citations --> review --> person
+  triage --> citations --> guardrail --> review --> person
 ```
 
 The review is a [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) graph with a typed Pydantic state. Each handoff is a `Command` that names the next step and carries a checked update. Each step sees only its own inputs: the challenger gets the suggested step but not triage's reasons. A step can write only the fields on its list. A hold can be added but never removed, not even by the person's step.
 
 The steps are saved as the run goes, so a stopped run continues from the last finished step. The run pauses at the person with LangGraph's `interrupt`. LangSmith tracing is turned off in code, so no case data goes there.
+
+The guardrail is plain code. It repeats the limits before a person sees the case: no hold was lost, the step is permitted, cited facts belong to the case, every claim has a source, and the AI stayed within its token limit. It can add a hold and never clear one. Limits on a request, such as the role and the number of calls, stay where the request comes in.
 
 Triage and challenger are agents made with [`create_agent`](https://docs.langchain.com/oss/python/langchain/agents), which replaced LangGraph's older `create_react_agent`. Each one calls tools in a loop and ends with its one final tool.
 

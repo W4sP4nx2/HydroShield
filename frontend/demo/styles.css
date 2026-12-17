@@ -2422,15 +2422,6 @@ details.panel.fold:not([open]) {
   box-shadow: 0 12px 32px #0008;
 }
 
-.team-agents {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
 .team-agent {
   display: grid;
   place-items: center;
@@ -2532,4 +2523,50 @@ details.panel.fold:not([open]) {
   .team-adds li {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.roster-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 8px 28px;
+}
+
+.roster-groups h4 {
+  margin: 8px 0 4px;
+}
+
+.roster-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.roster-list li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.roster-list li > svg {
+  margin: 10px;
+}
+
+.roster-name,
+.roster-fields {
+  margin: 0 0 2px;
+}
+
+.roster-name .pill,
+.team-line .pill {
+  font-size: 12px;
+}
+
+.roster-fields {
+  font-size: 13px;
+}
+
+.roster-fields code {
+  overflow-wrap: anywhere;
 }

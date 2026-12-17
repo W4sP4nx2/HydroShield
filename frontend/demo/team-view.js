@@ -3,7 +3,7 @@
 // The agents' conversation: one line for each typed message of a run. The server keeps the messages. This script only shows them.
 window.HydroShieldTeam = (() => {
   const NAMES = {plan: 'Orchestrator', evidence: 'Evidence', vision: 'Camera', satellite: 'Satellite', brief: 'Brief', triage: 'Triage',
-    challenger: 'Challenger', citations: 'Citation check', review: 'Review coordinator', person: 'Person', receiver: 'Receiving team', monitor: 'Handover monitor'};
+    challenger: 'Challenger', citations: 'Citation check', guardrail: 'Guardrail', review: 'Review coordinator', person: 'Person', receiver: 'Receiving team', monitor: 'Handover monitor'};
   const PEOPLE = ['person', 'receiver'];
   // One original robot head on a 24 by 24 grid. Each agent has one mark at the lower right, where a person's role icon has its own.
   const HEAD = 'M9 7V4M6 7h6a3 3 0 0 1 3 3v3.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z';
@@ -17,6 +17,7 @@ window.HydroShieldTeam = (() => {
     triage: 'M19 22v-3l-3-3.5M19 19l3-3.5',
     challenger: 'M19 14.5v4M19 21.6v.1',
     citations: 'M17.5 15.5c-1.5.8-1.8 2-1.8 4h2.2M22 15.5c-1.5.8-1.8 2-1.8 4h2.2',
+    guardrail: 'M19 14.4l3.4 1.3v2.7c0 1.9-1.4 3.2-3.4 4c-2-.8-3.4-2.1-3.4-4v-2.7Z',
     review: 'M15.8 18.8l2.2 2.4l4.2-5',
     monitor: 'M19 14.8a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 0 0 0-7.2ZM19 16.8v1.8l1.2.8',
   };
@@ -24,6 +25,8 @@ window.HydroShieldTeam = (() => {
     NOT_CHECKED: ['AI check did not run', 'amber'], CLAIM_DROPPED: ['Claim dropped', 'amber'], WAITING: ['Waiting for a decision', 'amber'],
     APPROVED: ['Approved', 'teal'], REJECTED: ['Rejected', 'neutral'], HANDED_OFF: ['Handed off', 'neutral'], ACKNOWLEDGED: ['Handoff received', 'teal'],
     LATE: ['Waiting too long', 'amber'], SEEN: ['Acknowledged', 'teal'], GAP: ['Gap flagged', 'amber']};
+  // AI only suggests. The rules set holds, and a person decides.
+  const SETTLES = {RULES: ['Rules', 'neutral'], AI: ['AI suggests', 'teal'], PERSON: ['Person decides', 'amber']};
   const ENGINES = {langgraph: 'LangGraph', adk: 'Google ADK'};
   // Where each sender's messages go: what was read, what the rule and the agents made of it, and what people did.
   const STEPS = {reading: ['evidence', 'vision', 'satellite'], person: ['person', 'receiver', 'monitor']};
@@ -67,6 +70,10 @@ window.HydroShieldTeam = (() => {
     return [used, ai.provider, ai.model, `${ai.latency_ms} ms`, ai.tokens && `${ai.tokens} tokens`].filter(Boolean).join(' · ');
   }
 
+  // Who settled this one message. When no AI answer came, the rules did.
+  const settled = ({ai, from_agent: from}) => SETTLES[PEOPLE.includes(from) ? 'PERSON' : ai && ai.source !== 'FAILED_AI' ? 'AI' : 'RULES'];
+  const settles = ([textContent, tone]) => make('span', {className: `pill ${tone}`, textContent});
+
   // A link from a reply to the message that asked for it.
   function answers(message, found) {
     const before = found.filter((other) => message.in_reply_to.includes(other.id));
@@ -94,6 +101,7 @@ window.HydroShieldTeam = (() => {
       const found = await response.json();
       const list = (items) => make('ul', {className: 'team-steps'}, ...items.map((item) => make('li', {}, ...[item].flat())));
       const lines = [['Reads', list(found.reads.map((textContent) => make('span', {textContent})))],
+        ...(found.limits.length ? [['Limits', list(found.limits.map((textContent) => make('span', {textContent})))]] : []),
         ...(found.tools.length ? [['Tools', list(found.tools.map((tool) => [make('code', {textContent: tool.name}), ' ', make('span', {textContent: tool.does})]))]] : []),
         ...(found.may_propose.length ? [['May propose, if the case permits it', list(found.may_propose.map((textContent) => make('code', {textContent})))]] : []),
         ...(found.must_cite ? [['Must cite', make('span', {textContent: found.must_cite})]] : []),
@@ -103,7 +111,7 @@ window.HydroShieldTeam = (() => {
       const prompt = make('pre', {className: 'team-json', lang: 'en', tabIndex: 0, textContent: found.prompt ?? ''});
       prompt.setAttribute('role', 'region');
       prompt.setAttribute('aria-label', 'Prompt');
-      body.replaceChildren(make('p', {textContent: found.job}), make('p', {className: 'muted', textContent: found.uses_ai ? 'This agent uses AI.' : 'This agent is plain code. It uses no AI.'}),
+      body.replaceChildren(make('p', {}, make('b', {textContent: found.job_title}), ' ', settles(SETTLES[found.settled_by])), make('p', {textContent: found.job}), make('p', {className: 'muted', textContent: found.uses_ai ? 'This agent uses AI.' : 'This agent is plain code. It uses no AI.'}),
         make('dl', {className: 'setting-list team-facts'}, ...lines.map(([name_, value]) => make('div', {}, make('dt', {textContent: name_}), make('dd', {}, value)))),
         ...(found.prompt ? [make('h3', {textContent: 'Exact prompt (in English)'}), prompt] : []));
     } catch (error) {
@@ -119,28 +127,47 @@ window.HydroShieldTeam = (() => {
     return [button];
   }
 
-  function bubble(message, found) {
-    const json = make('pre', {className: 'team-json', hidden: true, tabIndex: 0, textContent: JSON.stringify(message.payload, null, 2)});
+  // A button and the JSON that it opens. `read` may ask the service first.
+  function shows(open, close, label, read) {
+    const json = make('pre', {className: 'team-json', hidden: true, tabIndex: 0});
     json.setAttribute('role', 'region');
-    json.setAttribute('aria-label', `JSON of ${message.kind}`);
-    const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Show JSON'});
+    json.setAttribute('aria-label', label);
+    const button = make('button', {type: 'button', className: 'button subtle', textContent: open});
     button.setAttribute('aria-expanded', 'false');
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       json.hidden = !json.hidden;
       button.setAttribute('aria-expanded', String(!json.hidden));
-      button.textContent = json.hidden ? 'Show JSON' : 'Hide JSON';
+      button.textContent = json.hidden ? open : close;
+      if (json.hidden || json.textContent) return;
+      try {
+        json.textContent = JSON.stringify(await read(), null, 2);
+      } catch (error) {
+        json.textContent = error.message;
+      }
     });
+    return [button, json];
+  }
+
+  // The same message as the A2A 1.0 format has it: in the history of its task, or as an artifact when it is a result.
+  async function inA2a({id, run_id: runId}) {
+    const task = await call(`runs/${runId}/a2a`);
+    return task.history.find((item) => item.messageId === id) ?? task.artifacts.find((item) => item.artifactId === id) ?? {};
+  }
+
+  function bubble(message, found) {
+    const [button, json] = shows('Show JSON', 'Hide JSON', `JSON of ${message.kind}`, () => message.payload);
+    const [a2aButton, a2aJson] = shows('Show A2A JSON', 'Hide A2A JSON', `A2A JSON of ${message.kind}`, () => inA2a(message));
     const names = make('span', {className: 'team-names'}, make('span', {className: 'team-from', textContent: 'from'}), ' ', make('b', {textContent: NAMES[message.from_agent]}),
       ' ', make('span', {className: 'muted', textContent: 'to'}), ' ', ...message.to_agents.flatMap((name, number) => [...(number ? [', '] : []), make('b', {textContent: NAMES[name]})]));
     const kind = make('code', {className: 'team-kind', textContent: message.kind});
     const line = make('summary', {}, face(message.from_agent, message.payload),
-      make('span', {className: 'team-line'}, names, kind, make('span', {className: 'team-said', textContent: message.summary})));
+      make('span', {className: 'team-line'}, names, kind, settles(settled(message)), make('span', {className: 'team-said', textContent: message.summary})));
     const asks = message.asks.map((ask) => make('li', {}, make('b', {textContent: NAMES[ask.to_agent]}), ': ', make('span', {textContent: ask.intent}),
       ...(ask.expects ? [' ', make('span', {className: 'muted', textContent: 'Expected reply'}), ': ', make('code', {textContent: ask.expects})] : [])));
     const steps = message.steps.length ? [make('ol', {className: 'team-steps'}, ...message.steps.map((textContent) => make('li', {textContent})))] : [];
     const node = make('li', {className: 'team-message'}, make('details', {}, line,
       make('div', {className: 'team-more'}, ...answers(message, found), ...steps, make('h5', {textContent: 'Asks'}), make('ul', {className: 'team-steps'}, ...asks),
-        make('p', {className: 'muted'}, make('span', {textContent: source(message)}), ' · ', make('span', {textContent: `${message.created_at.slice(11, 19)} UTC`})), make('div', {className: 'button-row'}, button, ...told(message.from_agent)), json)));
+        make('p', {className: 'muted'}, make('span', {textContent: source(message)}), ' · ', make('span', {textContent: `${message.created_at.slice(11, 19)} UTC`})), make('div', {className: 'button-row'}, button, ...(message.from_agent === 'monitor' ? [] : [a2aButton]), ...told(message.from_agent)), json, a2aJson)));
     node.id = `message-${message.id}`;
     node.classList.toggle('refused', message.kind === 'Refusal');
     return node;
@@ -240,13 +267,6 @@ window.HydroShieldTeam = (() => {
   }
 
   byId('team-instructions-close').addEventListener('click', () => byId('team-instructions').close());
-  byId('team-agents').replaceChildren(...Object.keys(MARKS).map((name) => {
-    const button = make('button', {type: 'button', className: 'team-agent'}, head(name));
-    button.setAttribute('aria-label', `Instructions: ${NAMES[name]}`);
-    button.title = NAMES[name];
-    button.addEventListener('click', () => { void instruct(name); });
-    return make('li', {}, button);
-  }));
   byId('team-replay').addEventListener('click', () => { if (shown) void show(shown, 0, true); });
-  return {open, follow, refresh: async () => { if (shown) await open(shown.run_id); }};
+  return {NAMES, SETTLES, head, instruct, open, follow, refresh: async () => { if (shown) await open(shown.run_id); }};
 })();

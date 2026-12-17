@@ -14,7 +14,7 @@ from .contracts import (
 
 # Runs from before the agents had tools also used "scenarios" and "lookup".
 Node = Literal["plan", "evidence", "satellite", "vision", "scenarios", "brief", "triage", "lookup", "challenger", "citations",
-               "review", "person"]
+               "guardrail", "review", "person"]
 ToolName = Literal["get_case_facts", "search_scenarios", "get_satellite_result", "get_camera_status", "get_recall_memory",
                    "search_background", "propose_action", "raise_concern"]
 FailureReason = Literal["WRONG_STEP", "WRONG_FACT", "BAD_CITATION", "INCOMPLETE", "HOLD_PROBLEM", "UNCLEAR", "OTHER"]

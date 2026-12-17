@@ -590,9 +590,9 @@ class MessagePart(Contract):
 class AgentMessage(Contract):
     role: Literal["ROLE_USER"]
     parts: list[MessagePart] = Field(min_length=1, max_length=1)
-    messageId: str | None = Field(default=None, max_length=128)
-    contextId: str | None = None
-    taskId: str | None = None
+    messageId: str = Field(min_length=1, max_length=128)
+    contextId: str | None = Field(default=None, max_length=128)
+    taskId: str | None = Field(default=None, max_length=128)
     referenceTaskIds: list[str] | None = None
     extensions: list[str] | None = None
     metadata: dict[str, Any] | None = None

@@ -45,13 +45,16 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agent conversation | `GET /agents/api/case-events` with `case_id` and `since` | Nothing | After the next update |
 | Agent conversation | `GET /agents/api/runs/{run_id}/conversation` | A run from this session | After the next update |
-| Agent conversation | `GET /agents/{name}/instructions` for `plan`, `evidence`, `vision`, `satellite`, `brief`, `triage`, `challenger`, `citations`, `review` or `monitor` | Nothing | After the next update |
+| Agent conversation | `GET /agents/{name}/instructions` for `plan`, `evidence`, `vision`, `satellite`, `brief`, `triage`, `challenger`, `citations`, `guardrail`, `review` or `monitor` | Nothing | After the next update |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |
 | Agents | `POST /agents/api/decision` | A review from this session | 200 |
 | Agents | `POST /agents/api/live-test` and `review-focus` | Key | 400 without a key |
 | Agents | `POST` and `DELETE /agents/api/key` | Key to check | 200 |
+| Agent conversation | `GET /agents/api/roster` | Nothing | After the next update |
+| Agent conversation | `GET /agents/api/runs/{run_id}/a2a` | A run from this session | After the next update |
 | A2A | `GET /agents/{agent}/.well-known/agent-card.json` | Nothing | 200 |
-| A2A | `POST /agents/{agent}/message:send` | `A2A-Version: 1.0`, key for AI agents | 200, or 503 without a key |
+| A2A | `POST /agents/{agent}/message:send` | `A2A-Version: 1.0`, key for AI agents | 200, or 503 without a key. `review` answers with a task after the next update |
+| A2A | `GET /agents/review/tasks/{run_id}` | `A2A-Version: 1.0`, a run from this session | After the next update |
 | Hydro RAG | `GET /agents/api/hydro/status` | Nothing | 200 |
 | Hydro RAG | `POST /agents/api/hydro/search` | Nothing | 200 |
 | Hydro RAG | `POST /agents/api/hydro/chat` | Key for AI, scenario text without | 200 |
@@ -119,7 +122,7 @@ This run has 7 events: started, evidence_checked, ai_skipped, waiting_for_decisi
 
 ```json
 {
-  "cursor": 32,
+  "cursor": 34,
   "events": [
     {
       "case_id": "FLOOD-01",
@@ -161,7 +164,7 @@ curl http://127.0.0.1:8765/agents/api/runs/11111111111111111111111111111111/conv
 
 Response, schema `conversation`: `run_id`, `case_id`, `engine`, `chips`, `waiting`, `view`, `messages`.
 
-This run has 8 messages. The example shows two.
+This run has 9 messages. The example shows two.
 
 ```json
 {
@@ -211,6 +214,10 @@ This run has 8 messages. The example shows two.
             "why": "Joins the results into one set of checked facts."
           },
           {
+            "block": "guardrail",
+            "why": "Repeats the limits before a person sees the case."
+          },
+          {
             "block": "review",
             "why": "Assembles the result and saves the trace."
           },
@@ -231,6 +238,7 @@ This run has 8 messages. The example shows two.
         "Task for Evidence: Applies the fixed rule to the readings.",
         "Task for Camera: Checks whether the camera model may be used.",
         "Task for Brief: Joins the results into one set of checked facts.",
+        "Task for Guardrail: Repeats the limits before a person sees the case.",
         "Task for Review coordinator: Assembles the result and saves the trace.",
         "Task for Person: Acknowledges, forwards or flags a gap. No agent can."
       ],
@@ -588,7 +596,7 @@ The instructions of one agent, read from the running code.
 curl http://127.0.0.1:8765/agents/challenger/instructions
 ```
 
-Response, schema `agent-instructions`: `name`, `title`, `job`, `uses_ai`, `prompt`, `tools`, `may_propose`, `must_cite`, `reads`, `hands_to`, `replies_with`, `never`, `agent_card`.
+Response, schema `agent-instructions`: `name`, `title`, `job_title`, `settled_by`, `job`, `uses_ai`, `prompt`, `tools`, `may_propose`, `must_cite`, `reads`, `limits`, `hands_to`, `replies_with`, `never`, `agent_card`.
 
 ```json
 {
@@ -597,6 +605,8 @@ Response, schema `agent-instructions`: `name`, `title`, `job`, `uses_ai`, `promp
     "citations"
   ],
   "job": "Looks for a reason to hold the triage choice.",
+  "job_title": "Second opinion",
+  "limits": [],
   "may_propose": [],
   "must_cite": "Only facts that a tool returned in this run.",
   "name": "challenger",
@@ -613,6 +623,7 @@ Response, schema `agent-instructions`: `name`, `title`, `job`, `uses_ai`, `promp
   "replies_with": [
     "ConcernNote"
   ],
+  "settled_by": "AI",
   "title": "Challenger",
   "tools": [
     {
