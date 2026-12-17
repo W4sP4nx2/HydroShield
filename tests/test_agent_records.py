@@ -189,8 +189,8 @@ def test_old_text_ledger_is_copied_once(make, tmp_path):  # noqa: F811
     assert (tmp_path / "decisions.jsonl").read_text() == text
 
 
-def test_seen_card_closes_but_the_case_stays_on_hold(make):  # noqa: F811
-    client = make()
+def test_reviewed_card_closes_but_the_case_stays_on_hold(make):  # noqa: F811
+    client = make(role="energy")
     feed = client.get("/api/cards").json
     card = next(item for item in feed["cards"] if item["case_id"] == "INTAKE-02")
     after = client.post("/api/cards/ack", json={"card_id": card["id"]}).json

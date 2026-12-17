@@ -1502,24 +1502,6 @@ figure.map-panel {
   border-radius: 8px;
 }
 
-.alerts-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.alerts-list li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  padding: 10px 0;
-}
-
-.alerts-list li > span:nth-child(2) {
-  flex: 1 1 220px;
-}
-
 .municipal-layout + .panel {
   margin-top: 18px;
 }
@@ -1825,8 +1807,55 @@ summary:focus-visible {
   background: var(--panel-deep);
 }
 
-.cards-list p {
+.cards-list p,
+.bell-groups > p {
   margin: 0;
+}
+
+.bell-groups,
+.bell-groups > section,
+.bell-groups > details[open] {
+  display: grid;
+  gap: 10px;
+}
+
+.bell-groups > section + section,
+.bell-groups > details {
+  padding-top: 10px;
+  border-top: 1px solid #2b3f55;
+}
+
+.bell-groups h3,
+.bell-groups summary {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bell-groups summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.bell-groups h3 .pill,
+.bell-groups summary .pill {
+  margin-left: 8px;
+}
+
+.bell-groups details > .button {
+  justify-self: start;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.bell-groups .button {
+  min-height: 36px;
+  padding: 6px 12px;
 }
 
 .records-form {

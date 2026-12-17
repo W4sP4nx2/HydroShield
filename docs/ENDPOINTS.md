@@ -31,7 +31,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Event log | `GET /agents/api/events` and `GET /demo/events`, with `level`, `block` and `trace_id` filters | Supervisor, or Energy and control | 403 for other roles |
 | Action cards | `GET /agents/api/cards` | Nothing | 200 |
 | Alerts follow the intake page | `POST /agents/api/intake` with `case_id` and `step` | Operator to acknowledge, supervisor to refer | 200, or 403 for other roles. It never ends a hold |
-| Action cards | `POST /agents/api/cards/ack` with `card_id` | Same site | Closes the card. The hold stays |
+| Action cards | `POST /agents/api/cards/ack` with `card_id` | Same site | Closes a card to review or for information. 409 for a card to decide. The hold stays |
 | Record log | `GET /agents/api/exports/verify`, optionally with `rows` and `sha256` from an earlier check | Nothing | 200 |
 | Record log | `GET /agents/api/exports/receipts` and `handoffs`, with `format=csv` or `json`, `from` and `to` dates | Export token on a hosted site | 403 there until a token is set |
 | Run history | `GET /agents/api/runs` and `/agents/api/runs/{trace_id}` (plan, steps, sources, tokens) | Nothing | After the next update |

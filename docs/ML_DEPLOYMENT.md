@@ -174,7 +174,7 @@ The search uses keyword (BM25) vectors, so it needs no embedding model. It can m
 
 ### Alerts and the Hugging Face webhook
 
-`GET /agents/api/alerts` lists what needs attention: cases waiting for a person, held cases, unavailable services and new model versions. It is read-only. **Service notices** on Overview shows the unavailable services. Everything that needs a person is a card under the bell.
+`GET /agents/api/alerts` lists what needs attention: cases waiting for a person, held cases, unavailable services and new model versions. It is read-only. The bell shows each role its own tasks. Unavailable services are listed there under **For information**.
 
 `POST /agents/api/hooks/huggingface` receives a Hugging Face webhook. It checks the `X-Webhook-Secret` header against the `HF_WEBHOOK_SECRET` server setting and is off when that setting is missing. A push to the pinned repository raises an alert. It never changes the version the product loads. On Vercel the alert lasts only as long as the server instance.
 

@@ -10,10 +10,10 @@ Select **Sign in** at the top right and choose a demo account. There is one for 
 
 | Role | What it sees first | What it can do |
 | --- | --- | --- |
-| Everyone | All open cards | Look, run a review and ask Hydro |
+| Everyone | No tasks. The open cases are listed for information | Look, run a review and ask Hydro |
 | Energy and control | Sensor-feed cards, read-only | The same, plus the event log and MCP tools. Controls nothing |
-| Operator | Cards for the intake cases | Acknowledge a case, label runs, use MCP tools |
-| Water-quality analyst | Cards for satellite holds and challenger concerns | Label runs, use MCP tools |
+| Operator | The intake case to acknowledge | Acknowledge a case, label runs, use MCP tools |
+| Water-quality analyst | Flood, water and satellite holds, concerns and checks to review | Label runs, use MCP tools |
 | Supervisor | Cards that need a decision | Refer, approve, reject, label runs, export records, read the event log, use MCP tools |
 
 Every role can start a review, and INTAKE-02 stays on hold for all of them. The agents get the history tool for every role except Everyone.
@@ -32,7 +32,7 @@ The menu beside the bell switches between English, Brazilian Portuguese and Thai
 
 ## 2. See what needs attention
 
-Open **Overview**. The two figures at the top are what a pilot would measure: the time from the first warning to an operator's acknowledgement, and false reviews per station-day. They are synthetic. Below them are two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. When you acknowledge or refer a case on the intake page, its card follows. **Mark as seen** closes the card for your role and never changes the case or its hold.
+Open **Overview**. The two figures at the top are what a pilot would measure: the time from the first warning to an operator's acknowledgement, and false reviews per station-day. They are synthetic. Below them are two intake cases. The **bell** at the top right counts your role's open tasks. Each case has one card, in one of three groups. **Decide now** holds cases that wait for your decision, and a card leaves when you act on the case. **Review** holds cases to check, and **Mark as reviewed** closes the card for your role. **For information** is closed at first and is not counted. Nothing in the bell changes a case or its hold.
 
 ## 3. Handle a water alert
 
@@ -57,7 +57,7 @@ Open **Overview**. The two figures at the top are what a pilot would measure: th
 3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
 4. As the **Supervisor**, under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
 5. Still as the Supervisor, under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
-6. Read **Handover checks**. The monitor lists what a person should look at: a case that has waited for more than 30 minutes, a decision that differs from the agents' step, a likely false alarm, or a missing record. Each one is also a card under the bell. The monitor can't decide or release anything.
+6. Read **Handover checks**. The monitor lists what a person should look at: a case that has waited for more than 30 minutes, a decision that differs from the agents' step, a likely false alarm, or a missing record. A late case or a missing record goes to the supervisor's bell, and the other checks go to the analyst's. The monitor can't decide or release anything.
 7. Under **Run history**, open a run to see its plan, steps, sources and AI tokens. If an AI step failed, it shows why, such as a used-up quota. **Open for a decision** brings back a run that still waits for a person, also after a restart.
 
 ## 5. Turn on the AI
@@ -206,8 +206,8 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 | Building block | Page | Address | Code |
 | --- | --- | --- | --- |
 | Intake cases and rule | Overview, Intake rehearsal | `/demo/intake/state` | `backend/intake_rehearsal.py` |
-| Service notices | Overview | `GET /agents/api/alerts` | `backend/agents/alerts.py` |
-| Cards that need a person | Bell, with the same list on Agentic actions | `/agents/api/cards` | `backend/agents/cards.py` |
+| Service notices | Bell, under For information | `GET /agents/api/alerts` | `backend/agents/alerts.py` |
+| Each role's tasks | Bell | `/agents/api/cards` | `backend/agents/cards.py` |
 | Review one case | Agentic actions | `POST /agents/api/review` | `backend/agents/crew.py` |
 | Satellite maps | Agentic actions, with a SAT case | `POST /agents/api/satellite` | `backend/agents/satellite.py`, `earth_engine.py` |
 | Review flow, plan and saved steps | Run history | `/agents/api/runs` | `backend/agents/flow.py`, `checkpoints.py` |

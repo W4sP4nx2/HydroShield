@@ -384,7 +384,7 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     alerts.register(app, crew, scenes, watch, scope, store, owned_by)
     access.register(app, Signer(owned_by, signing_secret()), header_mode, metrics.count)
     handovers = monitor.register(app, store, scope)
-    waiting = cards.register(app, watch, scenes, store, scope, owned_by, metrics.count, handovers)
+    waiting = cards.register(app, watch, crew, scenes, store, scope, owned_by, metrics.count, handovers)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),
                       lambda: sum(evidence_agent(name)["state"] == "HELD" for name in WATER_CASES) + len(scenes.config["scenes"]), waiting)
     records.register(app, store, flow, scope, owned_by, header_mode, metrics.count, lambda: limits.spend("decision", g.session_id))

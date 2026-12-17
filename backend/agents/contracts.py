@@ -371,6 +371,8 @@ class ActionCard(Contract):
     created_at: str = Field(pattern=r"^\d{4}-\d\d-\d\d")
     roles: list[RoleId] = Field(default_factory=list)  # Who the card is for.
     tenant: TenantId | None = None
+    group: Literal["DECIDE", "REVIEW", "FYI"] = "REVIEW"  # What the current role must do with it.
+    updates: int = Field(default=1, ge=1)  # How many open notes about the case this card stands for.
 
     @model_validator(mode="after")
     def limits(self):
@@ -382,13 +384,18 @@ class ActionCard(Contract):
 
 
 class CardFeed(Contract):
+    """At most one card for each case. Only the cards that ask for work are counted."""
+
     cards: list[ActionCard]
     unread: int = Field(ge=0)
 
     @model_validator(mode="after")
     def totals(self):
-        if self.unread != len(self.cards):
-            raise ValueError("The count must match the cards.")
+        if self.unread != sum(card.group != "FYI" for card in self.cards):
+            raise ValueError("The count must match the cards that ask for work.")
+        cases = [card.case_id for card in self.cards if card.case_id]
+        if len(cases) != len(set(cases)):
+            raise ValueError("A case has one card.")
         return self
 
 

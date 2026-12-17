@@ -161,17 +161,18 @@ class Walk:
         return f"May {', '.join(allowed) or 'only look'}. Refused {len(codes) - len(allowed)} other actions. {len(cards)} cards. INTAKE-02 reviewed, still on hold"
 
     def bell(self) -> str:
-        self.act("supervisor")
+        self.act("energy")
         page = self.http.get("/")
         need(page.status_code == 200 and 'id="bell"' in page.text, "The page has no bell")
         before = self.call("GET", "/agents/api/cards")
         need(before["cards"], "There is no card for a person")
-        card = before["cards"][0]
+        card = next(item for item in before["cards"] if item["group"] == "REVIEW")
         after = self.call("POST", "/agents/api/cards/ack", {"card_id": card["id"]})
         need(len(after["cards"]) == len(before["cards"]) - 1, "The card did not close")
         case = next(item for item in self.call("GET", "/agents/api/state")["cases"] if item["case_id"] == "INTAKE-02")
         need(case["state"] == "HELD", "Closing a card changed the hold")
-        return f"{len(before['cards'])} cards waiting. Marking one as seen kept every hold"
+        self.act("supervisor")
+        return f"{len(before['cards'])} cards waiting. Marking one as reviewed kept every hold"
 
     def intake(self) -> str:
         state = self.call("GET", "/demo/intake/state")

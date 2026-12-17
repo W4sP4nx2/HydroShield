@@ -121,7 +121,7 @@ def watch(records: ReadOnly, now: datetime, signals: dict[str, Signal] | None = 
 
 def card(note: dict, tenant: str) -> dict:
     """The note as a bell card. Marking it as seen changes no case."""
-    roles = [RoleId.SUPERVISOR] if note["kind"] in ("STALE_HANDOVER", "MISSING_RECORD") else [RoleId.ANALYST, RoleId.SUPERVISOR]
+    roles = [RoleId.SUPERVISOR] if note["kind"] in ("STALE_HANDOVER", "MISSING_RECORD") else [RoleId.ANALYST]
     return {"id": note["id"], "kind": "HANDOVER_CHECK", "title": note["title"], "detail": note["text"], "case_id": note["case_id"],
             "review_id": note["review_id"], "hold": note["hold"], "created_at": note["at"], "roles": roles, "tenant": tenant}
 

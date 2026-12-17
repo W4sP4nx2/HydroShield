@@ -69,7 +69,7 @@ def test_labels_exports_and_cards_follow_the_table(make, role):  # noqa: F811
     assert (client.get("/api/exports/receipts").status_code == 200) == (Permission.EXPORT in EXPECTED[role])
     for card in client.get("/api/cards").json["cards"]:
         seen = client.post("/api/cards/ack", json={"card_id": card["id"]}).status_code
-        assert seen == (200 if role in card["roles"] else no(role))
+        assert seen == (no(role) if role not in card["roles"] else 409 if card["group"] == "DECIDE" else 200)
 
 
 @EVERY

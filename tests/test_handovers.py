@@ -129,8 +129,10 @@ def test_a_rejected_step_is_a_note_until_the_run_is_labelled(make):  # noqa: F81
     client.post("/api/decision", json={"review_id": trace, "decision": "REJECT", "reviewer": "T"})
     note, = client.get("/api/handovers").json["notes"]
     assert note["kind"] == "PERSON_DISAGREED" and note["hold"] is True and "stands" in note["text"]
+    assert all(item["case_id"] != "INTAKE-02" for item in client.get("/api/cards").json["cards"])  # The supervisor is done.
+    acting(client, "analyst")
     card = next(item for item in client.get("/api/cards").json["cards"] if item["kind"] == "HANDOVER_CHECK")
-    assert card["id"] == note["id"] and card["hold"] is True and card["roles"] == ["analyst", "supervisor"]
+    assert card["id"] == note["id"] and card["hold"] is True and (card["roles"], card["group"]) == (["analyst"], "REVIEW")
     assert client.post("/api/cards/ack", json={"card_id": card["id"]}).status_code == 200
     assert "HANDOVER_CHECK" not in {item["kind"] for item in client.get("/api/cards").json["cards"]}
     assert client.get(f"/api/runs/{trace}").json["decision"] == "REJECT"  # The person's decision stands.

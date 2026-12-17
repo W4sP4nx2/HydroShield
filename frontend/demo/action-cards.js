@@ -1,9 +1,9 @@
 'use strict';
 
-// Cards that need a person, shown under the bell.
+// The bell: one item for each case, grouped by what the current role must do with it.
 window.HydroShieldCards = (() => {
   const REFRESH_MS = 60000;
-  const KINDS = {HOLD_REVIEW: 'On hold', HANDOFF_WAITING: 'Referral waiting', CHALLENGER_CONCERN: 'Second check', HANDOVER_CHECK: 'Handover check', ALERT: 'Alert'};
+  const GROUPS = [['DECIDE', 'Decide now'], ['REVIEW', 'Review'], ['FYI', 'For information']];
   const byId = (id) => document.getElementById(id);
   const make = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -37,10 +37,13 @@ window.HydroShieldCards = (() => {
     byId('agent-case').focus();
   }
 
-  async function seen(card) {
+  async function seen(...cards) {
     try {
-      show(follow(await window.HydroShieldAgentReview.call('cards/ack', 'POST', {card_id: card.id})));
-      byId('bell-live').textContent = `${card.case_id ?? 'Alert'} marked as seen.${card.hold ? ' The case stays on hold.' : ''}`;
+      let feed;
+      for (const card of cards) feed = await window.HydroShieldAgentReview.call('cards/ack', 'POST', {card_id: card.id});
+      show(follow(feed));
+      byId('bell-live').textContent = cards[0].group === 'FYI' ? 'Marked as read.'
+        : `${cards[0].case_id ?? 'Alert'} marked as reviewed.${cards[0].hold ? ' The case stays on hold.' : ''}`;
     } catch (error) {
       byId('bell-live').textContent = error.message;
       await load();
@@ -48,39 +51,53 @@ window.HydroShieldCards = (() => {
     byId('bell-title').focus();
   }
 
+  function button(className, textContent, label, act) {
+    const node = make('button', {type: 'button', className, textContent});
+    if (label) node.setAttribute('aria-label', label);
+    node.addEventListener('click', () => { void act(); });
+    return node;
+  }
+
   function item(card) {
-    const actions = make('div', {className: 'button-row'});
-    if (card.case_id) {
-      const view = make('button', {type: 'button', className: 'button primary', textContent: 'Open case'});
-      view.setAttribute('aria-label', `Open case ${card.case_id}`);
-      view.addEventListener('click', () => { void open(card); });
-      actions.append(view);
-    }
-    if (card.roles.includes(role)) {
-      const mark = make('button', {type: 'button', className: 'button subtle', textContent: 'Mark as seen'});
-      mark.setAttribute('aria-label', `Mark as seen: ${card.title}`);
-      mark.addEventListener('click', () => { void seen(card); });
-      actions.append(mark);
-    }
-    const node = make('li', {tabIndex: -1},
-      make('span', {className: `pill ${card.hold ? 'amber' : 'neutral'}`, textContent: KINDS[card.kind]}),
-      make('strong', {textContent: card.title}), make('p', {className: 'muted', textContent: card.detail}), actions);
+    const actions = make('div', {className: 'card-actions'});
+    if (card.hold) actions.append(make('span', {className: 'pill amber', textContent: 'On hold'}));
+    if (card.updates > 1) actions.append(make('span', {className: 'pill neutral', textContent: `${card.updates} updates`}));
+    if (card.case_id) actions.append(button(`button ${card.group === 'DECIDE' ? 'primary' : 'subtle'}`, 'Open case', `Open case ${card.case_id}`, () => open(card)));
+    if (card.group === 'REVIEW') actions.append(button('button subtle', 'Mark as reviewed', `Mark as reviewed: ${card.title}`, () => seen(card)));
+    const node = make('li', {tabIndex: -1}, make('strong', {textContent: card.title}),
+      make('p', {className: 'muted', textContent: card.detail}),
+      ...(actions.childNodes.length ? [actions] : []));
     node.dataset.card = card.id;
     return node;
   }
 
+  function section([group, name], cards) {
+    const list = make('ul', {className: 'cards-list'}, ...cards.map(item));
+    list.setAttribute('role', 'list');
+    const title = [name, make('span', {className: 'pill neutral', textContent: String(cards.length)})];
+    const node = group === 'FYI' ? make('details', {open: Boolean(document.querySelector('[data-group-name="FYI"][open]'))}, make('summary', {}, ...title))
+      : make('section', {}, make('h3', {}, ...title));
+    if (group === 'FYI' && role !== 'everyone') node.append(button('button subtle', 'Mark all as read', '', () => seen(...cards)));
+    node.append(list);
+    node.dataset.groupName = group;
+    return node;
+  }
+
   function show({cards, unread}) {
-    const text = unread ? `${unread} ${unread === 1 ? 'item needs' : 'items need'} a person` : 'Nothing is waiting';
+    const text = unread ? `${unread} ${unread === 1 ? 'task' : 'tasks'} for you` : 'No tasks for you';
     byId('bell-count').textContent = unread > 99 ? '99+' : String(unread);
     unseen = unread;
     count();
-    byId('bell-label').textContent = `Notifications: ${text.toLowerCase()}`;
+    byId('bell-label').textContent = `Notifications: ${text}`;
     const place = document.activeElement?.closest?.('[data-card]')?.dataset.card;
-    byId('bell-list').replaceChildren(...(cards.length ? cards.map(item) : [make('li', {textContent: 'Nothing is waiting for this role.'})]));
+    const groups = GROUPS.map((group) => [group, cards.filter((card) => card.group === group[0])]).filter(([, found]) => found.length);
+    const none = role === 'everyone' ? 'Sign in with a demo account to see your tasks.' : 'You have no open tasks.';
+    byId('bell-list').replaceChildren(...(unread ? [] : [make('p', {className: 'muted', textContent: none})]), ...groups.map(([group, found]) => section(group, found)));
     if (place) document.querySelector(`[data-card="${place}"]`)?.focus();  // A refresh keeps your place.
-    const fresh = known && cards.some((card) => !known.has(card.id));
+    const work = cards.filter((card) => card.group !== 'FYI');
+    const fresh = known && work.some((card) => !known.has(card.id));
     if (fresh && counted) byId('bell-live').textContent = byId('bell-label').textContent;
-    known = new Set(cards.map((card) => card.id));
+    known = new Set(work.map((card) => card.id));
   }
 
   // A hosted site runs several copies of the agent service, and a new copy may not know the last step yet.
@@ -88,10 +105,8 @@ window.HydroShieldCards = (() => {
   function follow(feed) {
     const {acknowledgements = {}, handoffs = {}} = intake;
     const cards = feed.cards.filter((card) => card.kind !== 'HANDOFF_WAITING'
-        || !(handoffs[card.case_id] || (acknowledgements[card.case_id] && role === 'operator')))
-      .map((card) => (card.kind === 'HANDOFF_WAITING' && acknowledgements[card.case_id]
-        ? {...card, title: `${card.case_id} was acknowledged. Approve the referral?`} : card));
-    return {cards, unread: cards.length};
+        || !(handoffs[card.case_id] || (acknowledgements[card.case_id] && role === 'operator')));
+    return {cards, unread: cards.filter((card) => card.group !== 'FYI').length};
   }
 
   let queue = Promise.resolve();
@@ -106,7 +121,7 @@ window.HydroShieldCards = (() => {
     } catch {
       byId('bell-count').hidden = true;
       byId('bell-label').textContent = 'Notifications are not available';
-      byId('bell-list').replaceChildren(make('li', {textContent: 'The agent service is not available.'}));
+      byId('bell-list').replaceChildren(make('p', {textContent: 'The agent service is not available.'}));
     }
   }
 

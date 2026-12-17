@@ -58,7 +58,7 @@ window.HydroShieldSystem = (() => {
       tile('AI key', info.key.set ? 'Yes' : 'No', KEYS[info.key.source]),
       tile('AI failures', number(failed), list(Object.entries(info.failures).map(([name, count]) => [REASONS[name], count])) || 'None'),
       tile('Holds open', number(info.holds_open), 'Water cases and satellite scenes'),
-      tile('Cards waiting', number(info.cards_waiting), 'For your role, not marked as seen'),
+      tile('Cards waiting', number(info.cards_waiting), 'Waiting for your role'),
       tile('Hydro answers', number(info.hydro.answered), `${number(info.hydro.refused)} refused`),
       tile('Cache hits', looked ? `${Math.round(100 * info.cache.hits / looked)}%` : 'None yet', `${number(info.cache.hits)} of ${number(looked)} lookups`),
       tile('Peak memory', `${number(info.peak_memory_mb)} MB`, 'Agent service'),

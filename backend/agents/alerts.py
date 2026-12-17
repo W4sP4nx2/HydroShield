@@ -127,7 +127,8 @@ class Alerts:
                 pass  # Showing an alert matters more than logging it. The next request tries again.
         return found
 
-    def feed(self, satellite: dict, vision: dict, pinned: dict, scope: str) -> list[dict]:
+    def services(self, satellite: dict, vision: dict) -> list[dict]:
+        """Parts that do not answer. Nobody has to decide anything about them."""
         health = []
         if satellite["status"] == "UNAVAILABLE":
             health.append(("satellite-model", satellite["reason"]))
@@ -137,7 +138,10 @@ class Alerts:
             self._since = {name: self._since.get(name) or _now() for name, _ in health}
             services = [dict(kind="SERVICE", severity="info", source=name, message=message,
                            created_at=self._since[name], needs_person=False) for name, message in health]
-        return self.waiting(satellite, pinned, scope) + self._logged(services)
+        return self._logged(services)
+
+    def feed(self, satellite: dict, vision: dict, pinned: dict, scope: str) -> list[dict]:
+        return self.waiting(satellite, pinned, scope) + self.services(satellite, vision)
 
 
 def register(app: Flask, crew: Crew, scenes: SatelliteModel, alerts: Alerts, scope: Callable[[], str], store: RecordLog, tenant: str) -> None:
