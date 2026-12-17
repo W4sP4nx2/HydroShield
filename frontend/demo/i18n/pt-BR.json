@@ -689,5 +689,6 @@
  "errors.refused_0": "Recusado: {0}",
  "errors.info": "INFORMAÇÃO",
  "errors.warning": "AVISO",
- "errors.error": "ERRO"
+ "errors.error": "ERRO",
+ "errors.these_counts_are_kept_in_memory": "Estas contagens ficam na memória. Neste site público elas voltam a zero quando a Vercel reinicia a função, e cada cópia conta por conta própria."
 }

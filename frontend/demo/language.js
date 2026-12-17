@@ -53,7 +53,7 @@ window.HydroShieldLang = (() => {
     if (!/\p{L}{2}/u.test(text)) return local(text) ?? text;
     if (/^[A-Z\d-]*\d[A-Z\d-]*$/.test(text)) return text; // A name such as INTAKE-01.
     const named = text.match(/^([A-Z\d-]*\d): (.+)$/s);
-    if (named) return lookup(named[2]) === null ? null : `${named[1]}: ${lookup(named[2])}`;
+    if (named && lookup(named[2]) !== null) return `${named[1]}: ${lookup(named[2])}`;
     for (const {test, order, text: wanted} of patterns) {
       const match = text.match(test);
       if (match) return wanted.replace(/\{(\d)\}/g, (_, number) => t(match[order.indexOf(number) + 1]));

@@ -689,5 +689,6 @@
  "errors.refused_0": "Refused: {0}",
  "errors.info": "INFO",
  "errors.warning": "WARNING",
- "errors.error": "ERROR"
+ "errors.error": "ERROR",
+ "errors.these_counts_are_kept_in_memory": "These counts are kept in memory. On this public site they go back to zero whenever Vercel restarts the function, and each running copy counts on its own."
 }
