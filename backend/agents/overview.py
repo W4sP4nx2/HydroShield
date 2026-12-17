@@ -23,9 +23,10 @@ from hydroshield.roles import Permission, TenantId
 
 from .access import current_role, require
 from .cache import BoundedCache
-from .contracts import CONTRACTS, Contract, Effort, checked
+from .contracts import CONTRACTS, Contract, Effort, SharedRecords, checked
 from .http_input import RequestError
 from .run_contracts import StepFailure
+from .shared import VisitorStore
 from .store import RecordLog
 
 FailureCategory = StepFailure.model_fields["category"].annotation
@@ -74,6 +75,7 @@ class SystemOverview(Contract):
     cards_waiting: int = Field(ge=0)
     peak_memory_mb: int = Field(ge=0)
     hydro: HydroUse
+    records: SharedRecords | None
 
 
 class AiUse:
@@ -138,6 +140,7 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
             "failures": dict(ai.failures),
             "cache": {"hits": sum(item.hits for item in caches), "misses": sum(item.misses for item in caches)},
             "holds_open": held(), "cards_waiting": len(cards()), "peak_memory_mb": peak_memory_mb(),
+            "records": shared.model_dump() if isinstance(store, VisitorStore) and (shared := store.usage()) else None,
             "hydro": {"answered": counts["hydro.scope.ANSWERED"],
                       "refused": counts["hydro.scope.SAFETY_OR_CONTROL"] + counts["hydro.scope.NOT_IN_SOURCES"]}}))
 

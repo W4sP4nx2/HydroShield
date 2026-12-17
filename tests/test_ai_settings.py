@@ -176,7 +176,7 @@ def test_env_files_are_ignored_everywhere():
 
 def test_the_example_file_names_every_setting_the_app_reads():
     """Names the app sets for itself, or that a host sets, are left out."""
-    own = {"PATH_INFO", "VERCEL", "RAILWAY_ENVIRONMENT", "HYDROSHIELD_COMMIT"}
+    own = {"PATH_INFO", "QUERY_STRING", "VERCEL", "RAILWAY_ENVIRONMENT", "HYDROSHIELD_COMMIT"}
     read = re.compile(r'(?:getenv|environ(?:\.get|\.setdefault|\.pop)?)[\[(]\s*"([A-Z][A-Z0-9_]+)"')
     found = {name for folder in ("backend", "src", "scripts", "deploy") for path in (ROOT / folder).rglob("*.py")
              if ".venv" not in path.parts for name in read.findall(path.read_text(encoding="utf-8"))}

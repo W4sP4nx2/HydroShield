@@ -17,11 +17,14 @@ import zlib
 from collections import OrderedDict
 from contextvars import ContextVar
 from pathlib import Path
+from threading import Lock
+from time import monotonic, sleep, time
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 from flask import Flask, Response, g, request
 
+from .contracts import SharedRecords
 from .http_input import RequestError
 from .store import LOCAL_DATABASES, SqliteStore
 from .tables import MIGRATIONS
@@ -29,6 +32,10 @@ from .tables import MIGRATIONS
 LOG = logging.getLogger("hydroshield.agents")
 HOURS = 6
 MAX_BYTES, MAX_FILE = 512 * 1024, 16 * 1024 * 1024  # Packed and unpacked. A visitor with six reviews needs about 30 KB packed.
+MAX_TOTAL, MAX_VISITORS = 20 * 1024 * 1024, 2000  # For each tenant. The free Redis plan holds 30 MB, with Redis's own overhead.
+MAX_CHANGES = 40  # For each visitor and minute.
+COMMANDS = 45  # Redis commands a second for each copy. The free Redis plan allows 100 in all, and two copies are usual at most.
+CHANGE, READ, LOOK_EVERY = 9, 1, 20  # Commands for one request, and how often the list of visitors is read while there is room.
 CONNECTIONS = 3  # For each copy. The free Redis plan allows 30 in all.
 HOLD_SECONDS, WAIT_SECONDS = 70, 50  # A change may take as long as a function may run.
 OPEN_PATHS = ("/health", "/ready", "/static/", "/api/hooks/")
@@ -72,6 +79,10 @@ class VisitorStore(SqliteStore):
                 url, max_connections=CONNECTIONS, timeout=5, socket_timeout=4, socket_connect_timeout=4, health_check_interval=30,
                 retry=Retry(ExponentialBackoff(cap=1, base=0.1), 2), retry_on_error=[redis.ConnectionError, redis.TimeoutError])
             self._redis = redis.Redis(connection_pool=pool)
+        self._full = False  # Redis refused the last save.
+        self._unsaved: set[str] = set()  # Visitors whose newest records are only in this copy.
+        self.trimmed = 0
+        self._pace_lock, self._next, self._saves = Lock(), 0.0, 0
 
     def _open(self) -> sqlite3.Connection:
         db = sqlite3.connect(CURRENT.get() or self._path, timeout=5)
@@ -81,14 +92,19 @@ class VisitorStore(SqliteStore):
     def attach(self, app: Flask, visitor, tenant: str) -> None:
         """Load the visitor's file before each request and save it after each change."""
         template = self._path.read_bytes()
+        self._space = f"hydroshield:{tenant}:{len(MIGRATIONS)}"
 
         @app.before_request
         def load() -> None:
             if request.path.startswith(OPEN_PATHS) or not (cookie := visitor()):
                 return
-            g.records_key = f"hydroshield:{tenant}:{len(MIGRATIONS)}:{hashlib.sha256(cookie.encode()).hexdigest()[:32]}"
+            g.records_key = f"{self._space}:{hashlib.sha256(cookie.encode()).hexdigest()[:32]}"
             g.records_sign = hashlib.sha256(f"records:{cookie}".encode()).digest()
-            g.records_lock = self._take(g.records_key) if request.method not in ("GET", "HEAD", "OPTIONS") else None
+            changes = request.method not in ("GET", "HEAD", "OPTIONS")
+            self._pace(CHANGE if changes else READ)
+            if changes:
+                self._count(g.records_key)
+            g.records_lock = self._take(g.records_key) if changes else None
             g.records_file = self._folder / f"{uuid4().hex}.sqlite3"
             g.records_file.write_bytes(self._load(g.records_key, g.records_sign) or template)
             g.records_token = CURRENT.set(g.records_file)
@@ -114,6 +130,31 @@ class VisitorStore(SqliteStore):
     def _failed(self, error: Exception) -> None:
         LOG.error(json.dumps({"event": "shared_records_error", "type": type(error).__name__}))
 
+    def _pace(self, commands: int) -> None:
+        """Spread a burst over time, so that this copy stays under its share of Redis commands."""
+        if self._redis is None:
+            return
+        with self._pace_lock:
+            start = max(self._next, monotonic() - 1)  # A quiet second may be used up at once.
+            self._next = start + commands / COMMANDS
+        if (wait := start - monotonic()) > 0:
+            sleep(wait)
+
+    def _count(self, key: str) -> None:
+        """A limit on changes for each visitor, over all copies of the service."""
+        if self._redis is None:
+            return
+        name = f"{key}:{int(time() // 60)}"
+        try:
+            made = self._redis.incr(name)
+            if made == 1:
+                self._redis.expire(name, 120)
+        except self._errors as error:
+            self._failed(error)
+            return
+        if made > MAX_CHANGES:
+            raise RequestError(429, "Too many changes in one minute. Wait a minute, then try again.")
+
     def _take(self, key: str):
         """One change at a time for each visitor, over all copies of the service."""
         if self._redis is None:
@@ -130,7 +171,7 @@ class VisitorStore(SqliteStore):
 
     def _load(self, key: str, sign: bytes) -> bytes | None:
         packed = None
-        if self._redis is not None:
+        if self._redis is not None and key not in self._unsaved:
             try:
                 packed = self._redis.get(key)
             except self._errors as error:
@@ -157,23 +198,85 @@ class VisitorStore(SqliteStore):
         self._local[key] = packed
         self._local.move_to_end(key)
         while len(self._local) > 50:
-            self._local.popitem(last=False)
+            self._unsaved.discard(self._local.popitem(last=False)[0])
         if self._redis is not None:
             try:
-                self._redis.set(key, packed, ex=HOURS * 3600)
+                self._send(key, packed)
+                self._full = False
+                self._unsaved.discard(key)
             except self._errors as error:
+                self._unsaved.add(key)
+                self._full = "OutOfMemory" in type(error).__name__ or "maxmemory" in str(error) or "OOM" in str(error)
                 self._failed(error)
+
+    def _send(self, key: str, packed: bytes) -> None:
+        """Save in one batch, with the time and size in a list. Over the limit, the visitors seen longest ago go first."""
+        sizes, now, kept_for = f"{self._space}:sizes", int(time()), HOURS * 3600
+        look, self._saves = self._saves % LOOK_EVERY == 0, self._saves + 1
+        with self._redis.pipeline(transaction=False) as batch:
+            batch.set(key, packed, ex=kept_for)
+            batch.hset(sizes, key, f"{now}:{len(packed)}")
+            if look:
+                batch.expire(sizes, kept_for)
+                batch.hgetall(sizes)
+            answers = batch.execute()
+        if not look:
+            return
+        found = _sizes(answers[3])
+        gone = [name for name, (seen, _) in found.items() if seen < now - kept_for]
+        live = sorted((seen, name, size) for name, (seen, size) in found.items() if seen >= now - kept_for and name != key)
+        total, count, oldest = sum(size for _, _, size in live) + len(packed), len(live) + 1, []
+        for _, name, size in live:
+            if total <= MAX_TOTAL and count <= MAX_VISITORS:
+                break
+            oldest.append(name)
+            total, count = total - size, count - 1
+        if total > MAX_TOTAL / 2 or count > MAX_VISITORS / 2:
+            self._saves = 0  # Getting full: look again at the next save.
+        if gone or oldest:
+            with self._redis.pipeline(transaction=False) as batch:
+                batch.delete(*gone, *oldest)
+                batch.hdel(sizes, *gone, *oldest)
+                batch.execute()
+            self.trimmed += len(oldest)
+
+    def usage(self) -> SharedRecords | None:
+        """How full Redis is. Numbers only. None when Redis is not used or does not answer."""
+        if self._redis is None:
+            return None
+        try:
+            with self._redis.pipeline(transaction=False) as batch:
+                batch.hgetall(f"{self._space}:sizes")
+                batch.info("memory")
+                batch.info("stats")
+                batch.info("clients")
+                sizes, memory, stats, clients = batch.execute()
+        except self._errors as error:
+            self._failed(error)
+            return None
+        live = [size for seen, size in _sizes(sizes).values() if seen >= time() - HOURS * 3600]
+        return SharedRecords(
+            visitors=len(live), kept_kb=round(sum(live) / 1024), limit_kb=MAX_TOTAL // 1024, redis_memory_kb=round(memory.get("used_memory", 0) / 1024),
+            commands_per_second=int(stats.get("instantaneous_ops_per_sec", 0)), connections=int(clients.get("connected_clients", 0)),
+            removed_early=self.trimmed, hours=HOURS)
 
     def status(self) -> tuple[str, bool]:
         """One sentence for /ready, and whether every copy shares the records."""
         if self.trouble:
             return f"{self.trouble} Each copy of the service keeps its own records.", False
-        try:
-            self._redis.ping()
-        except self._errors as error:
-            self._failed(error)
+        if (used := self.usage()) is None:
             return "Redis does not answer. Each copy of the service keeps its own records until it does.", False
-        return f"Redis answered. Records are shared for {HOURS} hours and can be lost when it restarts.", True
+        if self._full:
+            return "Redis is full. Each copy of the service keeps new records on its own until there is room.", False
+        return (f"Redis answered. Records are shared for {HOURS} hours and can be lost when it restarts. "
+                f"{used.kept_kb} of {used.limit_kb} KB used."), True
+
+
+def _sizes(found: dict) -> dict[str, tuple[int, int]]:
+    """The list of visitors as name: (last change, size)."""
+    text = {str(name, "ascii") if isinstance(name, bytes) else name: str(value, "ascii") if isinstance(value, bytes) else value
+            for name, value in found.items()}
+    return {name: (int(value.split(":")[0]), int(value.split(":")[1])) for name, value in text.items()}
 
 
 def main() -> None:

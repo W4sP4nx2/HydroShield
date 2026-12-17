@@ -7,6 +7,7 @@ own with each request.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -30,6 +31,9 @@ from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 from backend.agents.app import create_app  # noqa: E402
 
 
+ROUTE = re.compile(r"(?:^|&)path=[^&]*")  # Vercel adds the matched route to the query. Nothing here uses that name.
+
+
 class AgentPaths:
     """Map /agents/api/*, /agents/health and /agents/ready to the service's own paths. Agent cards already live under /agents."""
 
@@ -40,7 +44,7 @@ class AgentPaths:
         path = environ.get("PATH_INFO", "")
         if path.startswith("/agents/api/") or path in ("/agents/health", "/agents/ready"):
             environ = dict(environ, PATH_INFO=path.removeprefix("/agents"))
-        return self.wsgi(environ, start_response)
+        return self.wsgi(dict(environ, QUERY_STRING=ROUTE.sub("", environ.get("QUERY_STRING", "")).strip("&")), start_response)
 
 
 from hydroshield.events import install  # noqa: E402

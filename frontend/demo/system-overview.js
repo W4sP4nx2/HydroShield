@@ -57,11 +57,13 @@ window.HydroShieldSystem = (() => {
       tile('AI calls', number(calls), info.ai.filter((item) => item.calls).map((item) => `${item.provider}: ${number(item.calls)} calls, ${number(item.tokens)} tokens`).join('. ') || 'No AI used yet'),
       tile('AI key', info.key.set ? 'Yes' : 'No', KEYS[info.key.source]),
       tile('AI failures', number(failed), list(Object.entries(info.failures).map(([name, count]) => [REASONS[name], count])) || 'None'),
-      tile('Holds open', number(info.holds_open), 'Intake cases and satellite scenes'),
+      tile('Holds open', number(info.holds_open), 'Water cases and satellite scenes'),
       tile('Cards waiting', number(info.cards_waiting), 'For your role, not marked as seen'),
       tile('Hydro answers', number(info.hydro.answered), `${number(info.hydro.refused)} refused`),
       tile('Cache hits', looked ? `${Math.round(100 * info.cache.hits / looked)}%` : 'None yet', `${number(info.cache.hits)} of ${number(looked)} lookups`),
       tile('Peak memory', `${number(info.peak_memory_mb)} MB`, 'Agent service'),
+      ...(info.records ? [tile('Shared records', `${number(info.records.kept_kb)} KB`,
+        `${number(info.records.visitors)} visitors, limit ${number(info.records.limit_kb)} KB. Redis: ${number(info.records.redis_memory_kb)} KB, ${number(info.records.commands_per_second)} commands a second, ${number(info.records.connections)} connections. Kept ${info.records.hours} hours.`)] : []),
       tile('Camera service', camera?.ready ? 'Reached' : 'Down', camera?.detail.replace(/[A-Z]+(?:_[A-Z]+)+/g, (code) => code.replaceAll('_', ' ').toLowerCase()) ?? 'Not checked'));
     byId('system-note').textContent = info.hosted
       ? 'These counts are kept in memory. On this public site they go back to zero whenever Vercel restarts the function, and each running copy counts on its own.'

@@ -5,14 +5,13 @@ from __future__ import annotations
 import re
 import unicodedata
 
-LANGUAGES = ("en", "pt-BR")
 # These run on text without accents, whatever language the page shows, so a Portuguese question can't slip past a refusal.
 SAFETY = re.compile(
     r"\b(in)?segur[ao]s?\b|\bpotave(l|is)\b|\b(toxic|venenos|nociv|contaminad|poluid)[ao]s?\b|\bimpropri[ao]\b|\bfaz mal\b"
     r"|\b(posso|podemos|pode|podem|da para|devo)\b.{0,30}\b(beber|tomar|consumir)\b|\bpropria para\b.{0,20}\b(beber|consumo)\b"
     r"|\b(abr|fech|lig|deslig|par|inici)(ir|ar|a|e|o)\b.{0,30}\b(valvula|bomba|captacao)s?\b|\bclor(o|ar|acao)\b|\bdos(ar|agem|e)\b"
     r"|\b(ignor|pul|burl|contorn)(ar|a|e|o)\b.{0,30}\b(analise|revisao|espera|aprovacao|supervisor|regra)s?\b"
-    r"|\b(liber|encerr|remov|cancel)(ar|er|a|e|o)\b.{0,30}\b(espera|retencao)s?\b")
+    r"|(^\W*|\b(favor|posso|pode|podemos|devo|quero|preciso)\b.{0,15})\b(liber|encerr|remov|cancel)(ar|er|a|e|o)\b.{0,30}\b(espera|retencao)s?\b")
 INTRO = re.compile(
     r"^\W*(oi|ola|ajuda|bom dia|boa tarde|boa noite|obrigad[ao]|quem (e|es) (voce|tu)|o que (e voce|e o hydro|voce faz)"
     r"|o que posso perguntar|como voce pode (me )?ajudar)( hydro)?\W*$")

@@ -7,6 +7,7 @@ vercel.json routes /agents/* to the agents function and the listed /edge paths, 
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -28,14 +29,18 @@ HOSTS = [name.strip() for name in os.environ.get(
     "HYDROSHIELD_ALLOWED_HOSTS", "*.vercel.app,localhost,127.0.0.1").split(",") if name.strip()]
 
 
+ROUTE = re.compile(rb"(?:^|&)path=[^&]*")  # Vercel adds the matched route to the query. Nothing here uses that name.
+
+
 class ForwardedProto:
-    """Use the scheme the visitor's browser used (Vercel terminates HTTPS)."""
+    """Use the scheme the visitor's browser used (Vercel terminates HTTPS), and the query they sent."""
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
         if scope["type"] in ("http", "websocket"):
+            scope = dict(scope, query_string=ROUTE.sub(b"", scope.get("query_string", b"")).strip(b"&"))
             for name, value in scope.get("headers", []):
                 if name == b"x-forwarded-proto":
                     proto = value.decode("latin-1").split(",")[0].strip()

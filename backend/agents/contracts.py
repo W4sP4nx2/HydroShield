@@ -453,10 +453,23 @@ class HydroTurn(Contract):
     text: str = Field(max_length=600)
 
 
+class SharedRecords(Contract):
+    """How full the shared store of the public site is. Numbers only."""
+
+    visitors: int = Field(ge=0)
+    kept_kb: int = Field(ge=0)
+    limit_kb: int = Field(ge=0)
+    redis_memory_kb: int = Field(ge=0)
+    commands_per_second: int = Field(ge=0)
+    connections: int = Field(ge=0)
+    removed_early: int = Field(ge=0)
+    hours: int = Field(ge=0)
+
+
 class HydroQuestion(Contract):
     message: str = Field(min_length=1, max_length=300)
     history: list[HydroTurn] = Field(default_factory=list, max_length=6)
-    language: Literal["en", "pt-BR"] = "en"
+    language: Literal["en", "pt-BR", "th"] = "en"
 
 
 class HydroDraft(Contract):

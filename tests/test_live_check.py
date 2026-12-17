@@ -34,7 +34,8 @@ def test_live_check_covers_the_ai_path(tmp_path, monkeypatch, mode, capsys):
     browser = create_app(transport=httpx.MockTransport(provider), state_dir=tmp_path).test_client()
 
     def forward(request):
-        reply = browser.open(request.url.path.removeprefix("/agents"), method=request.method, data=request.content,
+        assert request.url.path != "/agents/api/role", "The page owns the role. The proxy refuses this address."
+        reply = browser.open(request.url.path.removeprefix("/agents").replace("/demo/role", "/api/role"), method=request.method, data=request.content,
                              headers={name: value for name, value in request.headers.items() if name != "host"})
         return httpx.Response(reply.status_code, content=reply.data)
 
@@ -45,7 +46,7 @@ def test_live_check_covers_the_ai_path(tmp_path, monkeypatch, mode, capsys):
     skipped = {"Model and provider", "Camera model service answers", "SAT-01 stays on hold", "SAT-02 stays on hold",
                "Satellite image check"}
     assert [name for name, passed in results.items() if not passed and name not in skipped] == []
-    assert len(results) == 22 and KEY not in json.dumps(site.rows) + capsys.readouterr().out
+    assert len(results) == 28 and KEY not in json.dumps(site.rows) + capsys.readouterr().out
 
 
 def test_rejected_key_stops_the_paid_checks(tmp_path, monkeypatch):

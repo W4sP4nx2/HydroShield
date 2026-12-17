@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from types import ModuleType
 
 from flask import Flask, Response, jsonify
 from pydantic import SecretStr, ValidationError
 
-from . import portuguese
+from . import portuguese, thai
 from .citations import grounded
 from .contracts import HydroAnswer, HydroDraft, HydroQuestion, HydroUsage, checked, clean_usage, read
 from .http_input import RequestError, read_body, read_text
@@ -17,6 +18,8 @@ from .openrouter import ProviderError
 from .providers import Providers
 
 MAX_TURNS = 6
+LANGUAGES: dict[str, ModuleType | None] = {"en": None, "pt-BR": portuguese, "th": thai}
+OTHERS = (portuguese, thai)  # Their safety checks run on every question and answer.
 SAFETY = re.compile(
     r"\b(safe|unsafe|ok(ay)?)\b.{0,40}\b(drink|consum)|\b(drink|consum)\w*\b.{0,40}\b(safe|unsafe|ok(ay)?)\b|\bpotable\b"
     r"|\b(un)?safe(ly)?\b|\b(harmful|toxic|poison\w*|contaminated)\b"
@@ -58,28 +61,28 @@ SYSTEM = (
 )
 
 
-def _question(data: dict) -> tuple[str, list[dict], bool]:
+def _question(data: dict) -> tuple[str, list[dict], ModuleType | None]:
     message = read_text(data, "message", 300)
     history = data.get("history", [])
     if not isinstance(history, list) or len(history) > MAX_TURNS:
         raise RequestError(400, f"Send at most {MAX_TURNS} earlier messages.")
-    if (language := data.get("language", "en")) not in portuguese.LANGUAGES:
+    if (language := data.get("language", "en")) not in LANGUAGES:
         raise RequestError(400, "Choose one of the listed languages.")
     try:
         read(HydroQuestion, {"message": message, "history": history, "language": language})
     except ValidationError:
         raise RequestError(400, "An earlier message could not be read.") from None
-    return message, history, language == "pt-BR"
+    return message, history, LANGUAGES[language]
 
 
 def _supported(answer: str, cited: list[dict]) -> bool:
     """Every case name and number must be in the cited scenarios, with no verdict on water safety."""
     evidence = " ".join(f"{item['heading']} {item['text']}" for item in cited)
-    return not portuguese.VERDICT.search(portuguese.plain(answer)) and grounded(answer, evidence)
+    return not any(other.VERDICT.search(other.plain(answer)) for other in OTHERS) and grounded(answer, evidence)
 
 
 def _ask(router: Providers, key: SecretStr, message: str, history: list[dict], passages: list[dict],
-         translate: bool = False) -> dict:
+         spoken: ModuleType | None = None) -> dict:
     numbers = list(range(1, len(passages) + 1))
     schema = {
         "type": "object", "additionalProperties": False, "required": ["answer", "citations", "scope"],
@@ -92,7 +95,7 @@ def _ask(router: Providers, key: SecretStr, message: str, history: list[dict], p
     packet = {"question": message, "history": history, "passages": [
         {"number": number, "heading": item["heading"], "text": item["text"]}
         for number, item in zip(numbers, passages, strict=True)]}
-    reply, usage = router.choose(key, reuse=True, system=SYSTEM + portuguese.ANSWER * translate, packet=packet, schema=schema, max_tokens=500)
+    reply, usage = router.choose(key, reuse=True, system=SYSTEM + (spoken.ANSWER if spoken else ""), packet=packet, schema=schema, max_tokens=500)
     try:
         draft = read(HydroDraft, reply)
     except (ValidationError, TypeError, ValueError):
@@ -103,7 +106,7 @@ def _ask(router: Providers, key: SecretStr, message: str, history: list[dict], p
         return {"answer": TEXT[scope], "scope": scope, "sources": [], "usage": usage}
     if not answer.strip() or not cited or any(number not in numbers for number in cited):
         raise ProviderError("The AI's answer broke a rule and was discarded.")
-    if not _supported(portuguese.english_numbers(answer) if translate else answer, [passages[n - 1] for n in cited]):
+    if not _supported(spoken.english_numbers(answer) if spoken else answer, [passages[n - 1] for n in cited]):
         raise ProviderError("The AI's answer went beyond the scenarios and was discarded.")
     return {"answer": answer.strip(), "scope": scope, "usage": usage,
             "sources": [passages[n - 1] for n in dict.fromkeys(cited)]}
@@ -128,15 +131,15 @@ def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None],
     @app.post("/api/hydro/chat")
     def hydro_chat() -> Response:
         data = read_body({"message", "history", "language"})
-        message, history, translate = _question(data)
+        message, history, spoken = _question(data)
         result = {"mode": "SOURCES_ONLY", "notice": "", "sources": [], "usage": None, "suggestions": [],
                   "label": ""}
-        bare, query = portuguese.plain(message), portuguese.to_english if translate else str
-        fixed = ("SAFETY_OR_CONTROL" if SAFETY.search(message) or portuguese.SAFETY.search(bare)
-                 else "INTRO" if INTRO.match(message) or portuguese.INTRO.match(bare) else None)
+        query, apart = spoken.to_english if spoken else str, thai.plain(message)
+        fixed = ("SAFETY_OR_CONTROL" if SAFETY.search(apart) or any(other.SAFETY.search(other.plain(message)) for other in OTHERS)
+                 else "INTRO" if INTRO.match(message) or any(other.INTRO.match(other.plain(message)) for other in OTHERS) else None)
         passages = [] if fixed else library.search(query(message))
         earlier = [turn["text"] for turn in history if turn["role"] == "user"]
-        follows = FOLLOW_UP.match(message) and set(words(message)) <= EMPTY or (translate and portuguese.FOLLOW_UP.match(bare))
+        follows = FOLLOW_UP.match(message) and set(words(message)) <= EMPTY or (spoken and spoken.FOLLOW_UP.match(spoken.plain(message)))
         if not fixed and not passages and earlier and follows:
             # A short follow-up such as "why?" needs the question before it.
             passages = library.search(query(f"{earlier[-1]} {message}"))
@@ -148,7 +151,7 @@ def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None],
             if value := key():
                 spend()
                 try:
-                    result.update(mode="AI_ASSISTED", **_ask(router, value, message, history, passages, translate))
+                    result.update(mode="AI_ASSISTED", **_ask(router, value, message, history, passages, spoken))
                 except ProviderError as error:
                     router.forget(value)  # A refused answer must not be reused.
                     result.update(mode="SOURCES_ONLY", notice=f"{error} Here is the closest scenario instead.")

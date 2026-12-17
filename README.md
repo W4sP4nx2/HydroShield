@@ -296,6 +296,7 @@ This source package carries no operational release or training authorization. Se
 
 ## Languages
 
-The demo has an EN / PT-BR switch beside the bell. The text lives in `frontend/demo/i18n/en.json` and `pt-BR.json`.
-The Portuguese text was drafted by machine and **needs review by a native speaker**. Research pages, scenarios, policies and
+The demo has a switch for English, Brazilian Portuguese and Thai beside the bell. The text lives in `en.json`, `pt-BR.json`
+and `th.json` in `frontend/demo/i18n/`. It needs no extra package and no font download: Thai uses the fonts of your device. The
+Portuguese and Thai texts were drafted by machine and **need review by a native speaker**. Research pages, scenarios, policies and
 sources stay in English, which is the source of truth. A language never changes a case, a hold or a decision.

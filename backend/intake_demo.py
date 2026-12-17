@@ -285,7 +285,7 @@ def create_app(
         return FileResponse(demo_root / name, headers={"Cache-Control": "no-cache"})
 
     @app.get("/i18n/{name}.json", include_in_schema=False)
-    def catalog(name: Literal["en", "pt-BR"]) -> FileResponse:
+    def catalog(name: Literal["en", "pt-BR", "th"]) -> FileResponse:
         return FileResponse(demo_root / "i18n" / f"{name}.json", headers={"Cache-Control": "no-cache"})
 
     def browser_run(request: Request) -> str:

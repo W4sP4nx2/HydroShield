@@ -10,11 +10,17 @@
   --accent: #5ce4ca;
   --amber: #f5c777;
   --rose: #ffaaa6;
-  --sans: "Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --sans: "Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Sukhumvit Set","Leelawadee UI","Noto Sans Thai",sans-serif;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Thai marks sit above and below the letters, so they need room and no extra spacing. */
+html:lang(th) body, html:lang(th) body * {
+  letter-spacing: normal;
+  line-height: 1.6;
 }
 
 body {
@@ -1967,6 +1973,10 @@ summary:focus-visible {
 
   .role-switcher {
     position: static;
+  }
+
+  .masthead-actions .text-button + .text-button {
+    display: none; /* The logo and the first link already lead back. */
   }
 
   .role-switcher .bell-panel {

@@ -107,12 +107,13 @@ def test_one_source_alone_does_not_meet_a_signal_rule():
 
 
 class FakeRedis:
-    """As much of Redis as the visitor store uses. `down` makes every call fail."""
+    """As much of Redis as the visitor store uses. `down` makes every call fail, and `full` every save."""
 
     def __init__(self):
-        self.kept, self.down = {}, False
+        self.kept, self.lists, self.down, self.full, self.calls = {}, {}, False, False, 0
 
     def _work(self):
+        self.calls += 1
         if self.down:
             raise ConnectionError
 
@@ -123,7 +124,10 @@ class FakeRedis:
         self._work()
         return True
 
-    release = ping = _work
+    release = _work
+
+    def pipeline(self, transaction):
+        return Batch(self)
 
     def get(self, key):
         self._work()
@@ -132,7 +136,56 @@ class FakeRedis:
     def set(self, key, value, ex):
         self._work()
         assert 0 < ex <= 6 * 3600
+        if self.full:
+            raise OSError("OOM command not allowed when used memory > 'maxmemory'.")
         self.kept[key] = value
+
+    def incr(self, key):
+        self._work()
+        self.kept[key] = self.kept.get(key, 0) + 1
+        return self.kept[key]
+
+    def expire(self, key, seconds):
+        self._work()
+
+    def hset(self, key, field, value):
+        self._work()
+        self.lists.setdefault(key, {})[field.encode()] = value.encode()
+
+    def hgetall(self, key):
+        self._work()
+        return dict(self.lists.get(key, {}))
+
+    def hdel(self, key, *fields):
+        self._work()
+        for field in fields:
+            self.lists[key].pop(field.encode(), None)
+
+    def delete(self, *keys):
+        self._work()
+        for key in keys:
+            self.kept.pop(key, None)
+
+    def info(self, part):
+        self._work()
+        return {"memory": {"used_memory": 2048}, "stats": {"instantaneous_ops_per_sec": 3}, "clients": {"connected_clients": 2}}[part]
+
+
+class Batch:
+    def __init__(self, redis):
+        self.redis, self.work = redis, []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def __getattr__(self, name):
+        return lambda *values, **named: self.work.append((name, values, named))
+
+    def execute(self):
+        return [getattr(self.redis, name)(*values, **named) for name, values, named in self.work]
 
 
 def hosted(tmp_path, monkeypatch, redis, name, visitor=None):
@@ -145,6 +198,10 @@ def hosted(tmp_path, monkeypatch, redis, name, visitor=None):
     if visitor:
         client.set_cookie("hydroshield_agents", visitor)
     return client
+
+
+def files(redis):
+    return {name: value for name, value in redis.kept.items() if isinstance(value, bytes)}
 
 
 def test_copies_share_a_visitors_records_through_redis(tmp_path, monkeypatch):
@@ -162,9 +219,9 @@ def test_copies_share_a_visitors_records_through_redis(tmp_path, monkeypatch):
     assert first.get("/api/runs").json["runs"][0]["decision"] == "APPROVE" and stranger.get("/api/runs").json["runs"] == []
     assert first.get("/api/exports/verify").json["status"] == "INTACT"
     assert "temporary" in first.get("/api/state").json["records_note"]
-    assert visitor not in str(redis.kept) and max(map(len, redis.kept.values())) < 64 * 1024
+    assert visitor not in str(redis.kept) and max(map(len, files(redis).values())) < 64 * 1024
     assert not list((tmp_path / "one/visitors").iterdir())  # No file stays behind.
-    key = next(name for name, value in redis.kept.items() if value == redis.get(name) and len(value) == max(map(len, redis.kept.values())))
+    key = max(files(redis), key=lambda name: len(redis.kept[name]))
     redis.kept[key] = redis.kept[key][:-1] + b"x"  # A changed record is not loaded.
     assert first.get("/api/runs").json["runs"] == []
 
@@ -189,3 +246,51 @@ def test_an_unencrypted_redis_needs_the_owners_permission(tmp_path, monkeypatch)
     assert problem("http://redis.example.com")
     monkeypatch.setenv("HYDROSHIELD_ALLOW_PLAIN_REDIS", "1")
     assert problem("redis://redis.example.com:1") is None
+
+
+def test_the_shared_store_keeps_to_its_limit_and_drops_the_oldest_visitor(tmp_path, monkeypatch):
+    pytest.importorskip("redis")
+    from backend.agents import shared
+
+    monkeypatch.setattr(shared, "LOOK_EVERY", 1)
+    redis, clock = FakeRedis(), [1_000_000]
+    monkeypatch.setattr(shared, "time", lambda: clock[0])
+    people = []
+    for number in range(4):
+        people.append(hosted(tmp_path, monkeypatch, redis, f"copy-{number}"))
+        assert review(people[-1], "WATER-01").status_code == 200
+        clock[0] += 10
+        if number == 1:
+            monkeypatch.setattr(shared, "MAX_TOTAL", int(sum(map(len, files(redis).values())) * 1.6))  # Room for three.
+    assert len(files(redis)) == 3 and people[0].get("/api/runs").json["runs"] == []
+    assert all(person.get("/api/runs").json["runs"] for person in people[1:])
+    used = people[-1].get("/api/overview").json["records"]
+    assert used["visitors"] == 3 and used["kept_kb"] <= used["limit_kb"] and used["removed_early"] == 1
+    clock[0] += 7 * 3600
+    assert review(people[3], "FLOOD-01").status_code == 200 and people[3].get("/api/overview").json["records"]["visitors"] == 1
+
+
+def test_one_visitor_cannot_flood_the_shared_store(tmp_path, monkeypatch):
+    pytest.importorskip("redis")
+    from backend.agents import shared
+
+    redis = FakeRedis()
+    monkeypatch.setattr(shared, "time", lambda: 1_000_000)
+    monkeypatch.setattr(shared, "MAX_CHANGES", 2)
+    client = hosted(tmp_path, monkeypatch, redis, "one")
+    client.get("/api/state")
+    redis.calls = 0
+    assert review(client, "INTAKE-02").status_code == 200 and redis.calls <= 12
+    codes = [review(client, "INTAKE-02").status_code for _ in range(3)]
+    assert codes[-1] == 429 and client.get("/api/runs").status_code == 200
+
+
+def test_a_full_redis_is_reported_and_the_visitor_can_go_on(tmp_path, monkeypatch):
+    pytest.importorskip("redis")
+    redis = FakeRedis()
+    client = hosted(tmp_path, monkeypatch, redis, "one")
+    redis.full = True
+    trace = review(client, "INTAKE-02").json["review_id"]
+    detail = next(item["detail"] for item in client.get("/ready").json["checks"] if item["name"] == "record_store")
+    assert "Redis is full" in detail
+    assert client.post("/api/decision", json={"review_id": trace, "decision": "REJECT", "reviewer": "T"}).status_code == 200

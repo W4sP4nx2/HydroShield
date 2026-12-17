@@ -1,16 +1,20 @@
 'use strict';
 
-// English or Brazilian Portuguese. The page is written in English, and this script swaps the visible text from a small catalog.
+// English, Brazilian Portuguese or Thai. The page is written in English, and this script swaps the visible text from a small catalog.
 // It never touches a value, a request or a stored record, so a language can't change a case, a hold or a decision.
 window.HydroShieldLang = (() => {
-  const CHOICES = [['en', 'EN', 'English'], ['pt-BR', 'PT-BR', 'Português (Brasil)']];
+  const CHOICES = [['en', 'EN', 'English'], ['pt-BR', 'PT-BR', 'Português (Brasil)'], ['th', 'ไทย', 'ไทย']];
   const SAVED = 'hydroshield_language';
   const NAMES = ['aria-label', 'placeholder', 'title'];
   // Research pages and developer detail stay in English.
   const ENGLISH = ['pilot', 'flood', 'evidence', 'turbidity', 'timing', 'capacity', 'duplicate-review', 'playground', 'controls'].map((id) => `#${id}`)
     .concat('.overview-research > :not(summary)', '.dev-details > :not(summary)').join(',');
   const SKIP = `script,style,code,pre,textarea,[data-keep],${ENGLISH}`;
-  const NOTE = 'Texto em português traduzido por máquina. Falta a revisão de um falante nativo. Páginas de pesquisa, cenários, políticas e fontes ficam em inglês.';
+  const NOTES = {
+    'pt-BR': 'Texto em português traduzido por máquina. Falta a revisão de um falante nativo. Páginas de pesquisa, cenários, políticas e fontes ficam em inglês.',
+    th: 'ข้อความภาษาไทยแปลด้วยเครื่อง ยังไม่ได้ตรวจโดยเจ้าของภาษา หน้าวิจัย สถานการณ์ นโยบาย และแหล่งที่มาเป็นภาษาอังกฤษ',
+  };
+  const OR = {'pt-BR': ' ou ', th: ' หรือ '};
   const listeners = [];
   const originals = new WeakMap(); // Text node or element: what the page wrote and what is shown instead.
   const marked = new WeakSet(); // Elements that this script marked as English.
@@ -42,9 +46,10 @@ window.HydroShieldLang = (() => {
 
   // Dates and decimal numbers that stand alone follow the language.
   function local(text) {
+    if (language === 'th' && /^[-+]?\d+ min$/.test(text)) return text.replace('min', 'นาที');
     const day = text.match(/^(\d{4})-(\d\d)-(\d\d)([\d :]*(?:UTC)?)$/);
     if (day) return `${day[3]}/${day[2]}/${day[1]}${day[4]}`;
-    return /^[-+]?\d+\.\d+(%| \S{1,5})?$/.test(text) ? text.replace('.', ',') : /^[-+]?[\d:]+ \S{1,5}$/.test(text) ? text : null;
+    return /^[-+]?\d+\.\d+(%| \S{1,5})?$/.test(text) ? (language === 'pt-BR' ? text.replace('.', ',') : text) : /^[-+]?[\d:]+ \S{1,5}$/.test(text) ? text : null;
   }
 
   // Return the text in the chosen language, or null when the catalog does not cover it.
@@ -54,6 +59,10 @@ window.HydroShieldLang = (() => {
     if (/^[A-Z\d-]*\d[A-Z\d-]*$/.test(text)) return text; // A name such as INTAKE-01.
     const named = text.match(/^([A-Z\d-]*\d): (.+)$/s);
     if (named && lookup(named[2]) !== null) return `${named[1]}: ${lookup(named[2])}`;
+    if (text.includes(' · ')) { // Parts that are each known come first, so a pattern can't swallow its neighbour.
+      const parts = text.split(' · ').map(lookup);
+      if (parts.every((part) => part !== null)) return parts.join(' · ');
+    }
     for (const {test, order, text: wanted} of patterns) {
       const match = text.match(test);
       if (match) return wanted.replace(/\{(\d)\}/g, (_, number) => t(match[order.indexOf(number) + 1]));
@@ -62,7 +71,7 @@ window.HydroShieldLang = (() => {
       if (text.includes(joint)) return text.split(joint).map(t).join(joint);
     }
     const names = text.split(' or ');
-    if (names.length > 1 && names.every((name) => exact.has(name))) return names.map(t).join(' ou ');
+    if (names.length > 1 && names.every((name) => exact.has(name))) return names.map(t).join(OR[language]);
     const sentences = text.split(/(?<=[.?!…]) (?=\p{Lu})/u);
     if (sentences.length > 1) {
       const found = sentences.map(find);
@@ -168,6 +177,8 @@ window.HydroShieldLang = (() => {
       watcher.observe(document.body, {childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: NAMES});
     }
     note.hidden = name === 'en';
+    note.lang = name;
+    note.textContent = NOTES[name] ?? '';
     for (const listener of listeners) listener(name);
   }
 
@@ -187,14 +198,14 @@ window.HydroShieldLang = (() => {
     }
   }
 
-  const note = Object.assign(document.createElement('span'), {id: 'language-note', lang: 'pt-BR', hidden: true, textContent: NOTE});
+  const note = Object.assign(document.createElement('span'), {id: 'language-note', hidden: true});
   note.dataset.keep = '';
 
   function build(place) {
     document.querySelector('.workspace-footer')?.append(note);
     const select = Object.assign(document.createElement('select'), {id: 'language', className: 'language'});
     select.dataset.keep = '';
-    select.setAttribute('aria-label', 'Language / Idioma');
+    select.setAttribute('aria-label', 'Language / Idioma / ภาษา');
     for (const [name, short, full] of CHOICES) {
       const option = Object.assign(new Option(short, name), {lang: name, title: full});
       select.append(option);

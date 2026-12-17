@@ -2,7 +2,7 @@
 
 Usage: .venv/bin/python scripts/live_check.py [--provider openrouter|gemini|groq] [--site local|public|both] [--env] [--evals]
 The key is typed at a hidden prompt, kept in memory and removed from the local service at the end.
-The report in runs/ holds results only. About 15 small AI calls for each site. Gemini and Groq run slowly to respect free limits.
+The report in runs/ holds results only. About 25 small AI calls for each site. Gemini and Groq run slowly to respect free limits.
 --env uses the key from your environment or .env file instead of the prompt, on the local site only.
 --evals also runs the 20 test cases with an AI judge, about 70 more calls.
 """
@@ -31,12 +31,14 @@ KEY = re.compile("|".join(pattern.pattern for pattern in KEYS.values()))
 ROLES = {"Analyst": "What should an analyst compare?", "Auditor": "What does the audit record show?",
          "Buyer": "What can a buyer evaluate?"}
 QUESTION = "Why is INTAKE-02 on hold?"
+SPOKEN = {"pt-BR": "Por que INTAKE-02 está em espera?", "th": "ทำไม INTAKE-02 ถึงพักไว้?"}
 
 
 class Site:
     def __init__(self, name: str, url: str, transport: httpx.BaseTransport | None = None,
                  pause: float = 0) -> None:
         self.name, self.rows, self.pause = name, [], pause
+        self.page = url
         self.http = httpx.Client(base_url=f"{url}/agents/api", timeout=100, transport=transport)
 
     def call(self, path: str, body: dict | None = None, method: str = "POST") -> dict:
@@ -89,7 +91,8 @@ class Site:
         detail = f"{result['mode']}, {result['action']}, hold {result['hold']}, {f'{models}: {timing}' if timing else result['notice']}"
         if good and case_id == "INTAKE-02":
             if self.http.get("/roles").status_code == 200:  # Only a supervisor may decide. Older copies have no roles.
-                self.call("role", {"role": "supervisor"})
+                if self.http.post(f"{self.page}/demo/role", json={"role": "supervisor"}, headers={"Origin": self.page}).status_code != 200:
+                    raise RuntimeError("The role did not change to supervisor.")
             receipt = self.call("decision", {"review_id": result["review_id"], "decision": "REJECT",
                                              "reviewer": "Live check"})
             good, detail = len(receipt["record_sha256"]) == 64, f"{detail}, receipt written"
@@ -124,8 +127,8 @@ class Site:
         status = self.call("review", {"case_id": "INTAKE-01"})["vision"]["status"]
         return status != "UNREACHABLE", status
 
-    def ask(self, message: str, scope: str, mode: str | None = None) -> tuple[bool, str]:
-        result = self.call("hydro/chat", {"message": message})
+    def ask(self, message: str, scope: str, mode: str | None = None, language: str = "en") -> tuple[bool, str]:
+        result = self.call("hydro/chat", {"message": message, "language": language})
         known = set(self.call("hydro/status", method="GET")["sources"])
         cited = {item["source"] for item in result["sources"]}
         good = result["scope"] == scope and (mode is None or result["mode"] == mode) and cited <= known
@@ -143,10 +146,15 @@ class Site:
             self.ai("Model and provider", self.model_route)
             self.ai("INTAKE-01 review", lambda: self.review("INTAKE-01", {"REFER_WATER_QUALITY", more}, None))
             self.ai("INTAKE-02 stays on hold", lambda: self.review("INTAKE-02", {"CHECK_SENSOR_FEED", more}, True))
+            self.ai("FLOOD-01 stays on hold", lambda: self.review("FLOOD-01", {"REQUEST_FIELD_CHECK", more}, True))
+            self.ai("WATER-01 stays on hold", lambda: self.review("WATER-01", {"REQUEST_LAB_SAMPLE", more}, True))
             for scene in ("SAT-01", "SAT-02"):
                 self.ai(f"{scene} stays on hold", lambda scene=scene: self.review(
                     scene, {"SEND_TO_SATELLITE_ANALYST", more}, True))
             self.ai("Hydro AI answer", lambda: self.ask(QUESTION, "ANSWERED", "AI_ASSISTED"))
+            for language, question in SPOKEN.items():
+                self.ai(f"Hydro answer in {language}", lambda language=language, question=question: self.ask(
+                    question, "ANSWERED", "AI_ASSISTED", language))
             for role, question in ROLES.items():
                 self.ai(f"{role} question", lambda question=question: self.ask(question, "ANSWERED", "AI_ASSISTED"))
             if KEYS["groq"].fullmatch(key):

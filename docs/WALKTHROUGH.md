@@ -20,6 +20,10 @@ Every role can start a review, and INTAKE-02 stays on hold for all of them. The 
 
 The bell, the buttons and Hydro's questions follow your role. No role can release a hold. You pick the role yourself, so it is not security until HydroShield has user accounts. The full table is under **Technical settings**.
 
+### Choose your language
+
+The menu beside the bell switches between English, Brazilian Portuguese and Thai. Only the page's text changes. Cases, holds, records and decisions stay the same. You can also ask Hydro in any of the three languages. Research pages, scenarios and policies stay in English. The Portuguese and Thai texts were drafted by machine and need review by a native speaker.
+
 ## 2. See what needs attention
 
 Open **Overview**. The two figures at the top are what a pilot would measure: the time from the first warning to an operator's acknowledgement, and false reviews per station-day. They are synthetic. Below them are two intake cases. The **bell** at the top right counts what is waiting for a person. Open it to see one card for each item. **Open case** takes you to the review. When you acknowledge or refer a case on the intake page, its card follows. **Mark as seen** closes the card for your role and never changes the case or its hold.
@@ -34,7 +38,16 @@ Open **Overview**. The two figures at the top are what a pilot would measure: th
 ## 4. Run the agents and the satellite model
 
 1. Open **Technical settings**, then **Agentic actions**.
-2. Under **Review one case**, choose INTAKE-01 or INTAKE-02 and select **Run agents**.
+2. Under **Review one case**, choose one of the six cases and select **Run agents**.
+
+   | Case | What it shows | Hold |
+   | --- | --- | --- |
+   | INTAKE-01 | Two valid turbidity readings above the limit | No |
+   | INTAKE-02 | A missing reading and a stale sensor | Yes |
+   | FLOOD-01 | A river level above the demo band. A signal, not a confirmed flood | Yes |
+   | WATER-01 | Low chlorine, and more complaints than usual. No laboratory result | Yes |
+   | SAT-01, SAT-02 | Satellite water maps from a research model | Yes |
+
 3. Choose SAT-02. Compare the trained model's water map with the water index and the expert label. The line above the maps names the image source: a saved copy, or [Google Earth Engine](ML_DEPLOYMENT.md#satellite-images-from-google-earth-engine) once you turn it on.
 4. As the **Supervisor**, under **Cases and handoffs**, enter a name and select **Approve** or **Reject**.
 5. Still as the Supervisor, under **Records**, download the receipts or handoffs, or select **Check the log** to see whether any earlier record was changed.
@@ -60,11 +73,33 @@ On your computer, an app such as Claude Desktop can read cases and run a review 
 
 1. As an operator, analyst or supervisor, under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
 2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 24 cases without AI. Add `--live` to use your own key and an AI judge.
-3. Open **System overview**. The first line says whether all parts are running. The tiles count runs, AI calls, failures by reason, open holds and waiting cards. As a supervisor, or in energy and control, you also see recent events. Select a run's number to open it in **Run history**.
+3. Open **System overview**. On the public site, a tile also shows how full the shared record store is. The first line says whether all parts are running. The tiles count runs, AI calls, failures by reason, open holds and waiting cards. As a supervisor, or in energy and control, you also see recent events. Select a run's number to open it in **Run history**.
 
 ## 10. Check that tenants stay apart
 
 A tenant is one organisation. The demo uses `demo`. Set `HYDROSHIELD_TENANT` to another name and start again, on the same database. The new tenant sees no runs, decisions or receipts from the first one, and can't open them by ID. The automatic walkthrough does this for you with a second copy.
+
+## Where records are kept
+
+| | On your computer | On the public site |
+| --- | --- | --- |
+| Store | A SQLite file | Redis in Singapore, over an encrypted connection |
+| How long | Until you delete it | 6 hours at most. A Redis restart can lose them sooner |
+| Who sees a record | Anyone who uses the local demo | Only the browser that made it |
+| Downloads | On | Off, because receipts hold typed names |
+
+The public site uses a free Redis plan, so the service sets its own limits:
+
+| Limit | Value | What happens |
+| --- | --- | --- |
+| All records of the tenant | 20 MB of the plan's 30 MB, or 2,000 visitors | The visitors seen longest ago are removed first |
+| One visitor | 512 KB packed | The page asks for a new private window. A review needs about 10 KB |
+| Changes by one visitor | 40 a minute | The page asks to wait a minute |
+| Redis commands | 45 a second for each running copy, after a short burst | Requests wait their turn |
+| Connections | 3 for each running copy, of 30 in all | Requests wait their turn |
+| Redis full or down | | The running copy keeps the records itself, and `/ready` says so |
+
+Vercel decides how many copies run. With many copies at once, the total can still pass the plan's 100 commands a second.
 
 ## How a case is decided
 
@@ -134,6 +169,8 @@ Each feature has one place on the dashboard.
 | Typed messages | Agentic actions | `/agents/api/contracts` | `backend/agents/contracts.py` |
 | AI key and connection test | API key and runtime | `/agents/api/key`, `/agents/api/live-test` | `backend/agents/providers.py` |
 | Questions about scenarios and policies | Hydro bubble | `/agents/api/hydro/chat` | `backend/agents/hydro_chat.py`, `knowledge.py` |
+| Languages | Menu beside the bell | `/i18n/en.json`, `pt-BR.json`, `th.json` | `frontend/demo/language.js`, `backend/agents/portuguese.py`, `thai.py` |
+| Shared records of the public site | System overview, hosted only | `/ready` | `backend/agents/shared.py` |
 | Counts and event log | System overview | `/agents/api/overview`, `/agents/api/events`, `/demo/events` | `backend/agents/overview.py`, `src/hydroshield/events.py` |
 | Camera model | Flood review | `/edge/v1/vision/...` | `backend/app/` |
 | Health and readiness | API playground | `/health`, `/ready` | `src/hydroshield/health.py` |
@@ -172,7 +209,7 @@ The case type sets the tools. An agent can't name another case, tenant or role, 
 
 | Data in HydroShield-data | Case | Steps before triage | Read tools |
 | --- | --- | --- | --- |
-| Intake readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02 | Evidence, camera status | `get_case_facts`, `get_camera_status`, `search_scenarios`, `get_recall_memory` |
+| Intake, river and treated-water readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02, FLOOD-01, WATER-01 | Evidence, camera status | `get_case_facts`, `get_camera_status`, `search_scenarios`, `get_recall_memory` |
 | Sen1Floods11 scenes (public) | SAT-01, SAT-02 | Satellite | `get_case_facts`, `get_satellite_result`, `get_recall_memory` |
 | BATADAL replay of tank levels and pressures (public, simulated) | None | None | None. It has no water-quality readings, and its [main check](WATER_QUALITY_AND_LLM_MVP.md#scores-in-the-batadal-replay) found 0 of 5 attacks |
 
