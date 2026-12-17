@@ -213,7 +213,7 @@ byId('handoff-form').addEventListener('submit', (event) => {
 });
 
 function navigate(id, moveFocus = true) {
-  const viewId = {pricing: 'settings', keys: 'playground', usage: 'playground'}[id] ?? id;
+  const viewId = {profile: 'account', pricing: 'settings', keys: 'playground', usage: 'playground'}[id] ?? id;
   const destination = document.getElementById(viewId);
   if (!destination?.classList.contains('view')) return;
   const {group} = destination.dataset;
@@ -259,9 +259,9 @@ function navigate(id, moveFocus = true) {
   }
   if (moveFocus) {
     window.scrollTo(0, 0);
-    const title = destination.querySelector('h1');
+    const title = id === 'profile' ? byId('profile') : destination.querySelector('h1');
     title.tabIndex = -1;
-    title.focus({preventScroll: true});
+    title.focus({preventScroll: id !== 'profile'});
   }
 }
 

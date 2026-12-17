@@ -17,6 +17,7 @@
   <script defer src="workload-fit.js"></script>
   <script defer src="language.js"></script>
   <script defer src="roles.js"></script>
+  <script defer src="account.js"></script>
   <script defer src="agent-contract.js"></script>
   <script defer src="agent-review.js"></script>
   <script defer src="agent-activity.js"></script>
@@ -467,6 +468,30 @@
         </article>
         </details>
       </section>
+      <section class="view" id="account" data-group="account" hidden>
+        <div class="page-intro"><div><h1>Account settings</h1><p class="lede">The demo asks for no personal data. Use an alias, not your real name.</p></div></div>
+        <article class="panel stacked" id="account-signed-out"><p>Sign in at the top of the page to see your account.</p></article>
+        <form class="panel stacked account-form" id="account-form" hidden>
+          <section aria-labelledby="account-info"><h2 id="account-info">Account information</h2>
+            <dl class="setting-list">
+              <div><dt>Demo account</dt><dd id="account-id" data-keep></dd></div>
+              <div><dt>Role</dt><dd id="account-role"></dd></div>
+              <div><dt>Organisation</dt><dd id="account-tenant" data-keep></dd></div>
+            </dl></section>
+          <section aria-labelledby="profile"><h2 id="profile" tabindex="-1">Profile information</h2>
+            <label>Display name <input id="account-name" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="account-name-hint"></label>
+            <p class="muted" id="account-name-hint">Only this browser shows it. Leave it empty to show your role.</p>
+            <label>Spoken language <select id="account-language" data-keep><option value="en" lang="en">English</option><option value="pt-BR" lang="pt-BR">Português (Brasil)</option><option value="th" lang="th">ไทย</option></select></label></section>
+          <section aria-labelledby="account-site"><h2 id="account-site">Site preferences</h2>
+            <label class="check"><input type="checkbox" id="account-notifications" aria-describedby="account-notifications-hint"> Show the number on the bell</label>
+            <p class="muted" id="account-notifications-hint">The bell still lists every case that needs a person.</p></section>
+          <section aria-labelledby="account-linked"><h2 id="account-linked">Linked accounts</h2><p class="muted">None in the demo.</p></section>
+          <div class="button-row"><button class="button primary">Save</button><button type="button" class="button subtle" id="account-reset">Reset settings</button></div>
+          <p class="muted">Settings are kept for 8 hours after the last change.</p>
+          <p id="account-status" role="status"></p>
+        </form>
+      </section>
+
       <section class="view" id="system" data-group="technical" hidden>
         <div class="page-intro"><div><h1>System overview</h1><p class="lede">What is running, what the AI is doing and what needs a person.</p></div>
           <button type="button" class="button subtle" id="system-refresh">Refresh</button></div>

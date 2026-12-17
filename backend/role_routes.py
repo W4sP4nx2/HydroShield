@@ -24,13 +24,14 @@ def require(request: Request, permission: Permission) -> RoleId:
     return role
 
 
+def own_page(request: Request) -> None:
+    """The browser sends the cookies by itself, so a write must also come from this site's own page."""
+    if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+        raise HTTPException(403, "Sign in from the HydroShield page.")
+
+
 def role_router(sessions: Sessions) -> APIRouter:
     router = APIRouter(prefix="/demo", include_in_schema=False)
-
-    def own_page(request: Request) -> None:
-        """The browser sends the cookies by itself, so a write must also come from this site's own page."""
-        if request.headers.get("origin") != str(request.base_url).rstrip("/"):
-            raise HTTPException(403, "Sign in from the HydroShield page.")
 
     def answer(request: Request, grant: Grant | None, *, clear: bool = False, status: int = 200, error: str | None = None) -> Response:
         table = sessions.signer.table(grant.access if grant else None if clear else request.cookies.get(ACCESS))

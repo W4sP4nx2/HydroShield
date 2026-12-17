@@ -40,6 +40,7 @@ Base address: `https://hydroshield-demo.vercel.app`. On your computer the same p
 | Agents | `GET /agents/api/handovers` (notes about handoffs and decisions) | Nothing | After the next update |
 | Roles | `GET /demo/roles` and `GET /agents/api/roles` (the same table, your role and the tenant) | Nothing | After the next update |
 | Sign-in | `POST /demo/session` with `account`, such as `demo-operator`. `POST /demo/session/renew`. `DELETE /demo/session` | Same site | After the next update |
+| Account | `GET /demo/account`, `PUT /demo/account` with `display_name`, `language` and `notifications`, `DELETE /demo/account` | Signed in. Changes: same site | After the next update |
 | Typed messages | `GET /agents/api/contracts` and `/agents/api/contracts/{name}` (JSON Schema for each card and handoff) | Nothing | 200 |
 | Agents | `POST /agents/api/review` | Key for AI, rules without | 200 |
 | Agents | `POST /agents/api/image-check` (satellite scenes, research only) | Key | 400 without a key |

@@ -1925,6 +1925,88 @@ summary:focus-visible {
   background: var(--panel-deep);
 }
 
+#role-options[hidden],
+.account-links[hidden] {
+  display: none;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #05201b;
+  font: 700 12px/1 var(--sans);
+}
+
+#role-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#role-title {
+  overflow-wrap: anywhere;
+}
+
+.account-links {
+  display: grid;
+  margin: 8px 0;
+}
+
+.account-links a {
+  padding: 11px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.account-links a:hover {
+  background: var(--panel-deep);
+}
+
+.role-switcher .bell-panel > .button {
+  margin: 4px 8px 4px 0;
+}
+
+.account-form {
+  display: grid;
+  gap: 22px;
+  max-width: 620px;
+}
+
+.account-form .muted {
+  margin: 6px 0 14px;
+}
+
+.account-form .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.account-form .check input {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+#account-status:empty {
+  display: none;
+}
+
+.account-form h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
 #role-options {
   display: grid;
   gap: 8px;
@@ -1968,6 +2050,10 @@ summary:focus-visible {
 
   .environment i {
     display: none;
+  }
+
+  .role-button {
+    padding: 0 7px;
   }
 
   .role-button #role-name {

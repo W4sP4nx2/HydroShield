@@ -230,6 +230,13 @@ class Sessions:
             LOG.error(json.dumps({"event": "session_store_error", "type": type(error).__name__}))
             raise SignInOff("Sign-in does not answer at the moment. Try again in a minute.") from None
 
+    def read(self, name: str) -> str | None:
+        """A small value that is kept beside the sessions of this tenant."""
+        return self._safe(lambda: self._keys.get(f"{self._space}:{name}"))
+
+    def keep(self, name: str, value: str | None, seconds: int) -> None:
+        self._safe(lambda: self._keys.change(f"{self._space}:{name}", lambda _: (value, seconds, None)))
+
     def sign_in(self, account: str) -> Grant:
         if account not in ACCOUNTS:
             raise KeyError(account)

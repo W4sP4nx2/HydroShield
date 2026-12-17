@@ -23,6 +23,7 @@ A signed token (JWT) can be checked without a database, but it is hard to take b
 - **Renewal.** Each renewal replaces the refresh token. Using an old one ends the session, because it may be stolen. There are 30 seconds of grace, so two tabs can ask at the same moment.
 - **Signing out** ends the session and removes both cookies. A supervisor can sign everyone out under Technical settings, on a local start only.
 - **Writes.** The browser sends cookies by itself, so a signed-in write must also name this site as its origin. Together with SameSite=Strict, this stops another site from acting for a visitor.
+- **Account settings.** A display name, a language and the bell's number are kept beside the session. The key holds the tenant, the demo account and a fingerprint of the browser's own cookie, because many people share a demo account. No personal field exists, and an email address as the name is refused.
 - **Answers.** 401 means nobody is signed in. 403 means the role may not do it.
 
 ## The signing secret

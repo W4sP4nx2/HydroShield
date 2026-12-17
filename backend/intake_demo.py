@@ -20,6 +20,7 @@ from hydroshield.events import install
 from hydroshield.roles import Permission, tenant
 from hydroshield.sessions import Sessions, Signer, open_keys, signing_secret
 
+from .account_routes import account_router
 from .agents_proxy import agents_router, agents_url
 from .duplicate_review_demo import duplicate_review_router
 from .intake_rehearsal import (
@@ -283,7 +284,7 @@ def create_app(
         )
 
     @app.get("/intake-assets/{name}", include_in_schema=False)
-    def asset(name: Literal["styles.css", "language.js", "roles.js", "intake-rehearsal.js"]) -> FileResponse:
+    def asset(name: Literal["styles.css", "language.js", "roles.js", "account.js", "intake-rehearsal.js"]) -> FileResponse:
         return FileResponse(demo_root / name, headers={"Cache-Control": "no-cache"})
 
     @app.get("/i18n/{name}.json", include_in_schema=False)
@@ -297,6 +298,8 @@ def create_app(
                 401, "Open the rehearsal page to start a browser session."
             )
         return run
+
+    app.include_router(account_router(app.state.sessions, browser_run))
 
     def confirmed_run(request: Request) -> str:
         if request.headers.get("origin") != str(request.base_url).rstrip("/"):

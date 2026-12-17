@@ -226,5 +226,13 @@ window.HydroShieldLang = (() => {
 
   const place = document.getElementById('language-switcher');
   if (place && ['http:', 'https:'].includes(location.protocol)) build(place);
-  return {t, current: () => language, watch: (listener) => listeners.push(listener)};
+  // The Account page offers the same choice as the menu at the top.
+  function set(name) {
+    const select = document.getElementById('language');
+    if (!select || select.value === name || !CHOICES.some(([known]) => known === name)) return;
+    select.value = name;
+    select.dispatchEvent(new Event('change'));
+  }
+
+  return {t, set, current: () => language, watch: (listener) => listeners.push(listener)};
 })();

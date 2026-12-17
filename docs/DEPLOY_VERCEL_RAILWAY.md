@@ -28,3 +28,7 @@ Open **Technical settings**, then **API playground**, to call the forwarded rout
 - Visitors use their own AI key. A key in the site's environment is ignored, because any visitor could spend its credit.
 - To let a few people use your key, set `HYDROSHIELD_ALLOW_SERVER_KEY=1` and a random `HYDROSHIELD_ACCESS_TOKEN` of at least 24 characters. Each AI request then needs the token in an `X-Access-Token` header. The page has no field for it, so this works for API calls only.
 - The limits are 20 AI requests an hour for each caller and 100,000 tokens a day. They are kept in memory, so each running copy on Vercel counts on its own. Also set a spending limit at the AI provider.
+
+## No automatic previews
+
+The [vercel.json](../vercel.json) at the top of the repository turns off Vercel's automatic deployment for branch `d`. The public site changes only when its owner approves it and `vercel deploy` runs from a clean copy.

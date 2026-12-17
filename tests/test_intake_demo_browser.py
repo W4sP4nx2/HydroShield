@@ -613,7 +613,9 @@ def test_dashboard_duplicate_review_restores_and_exports_bound_decision(intake_u
 
 def choose_role(page, name):
     """Use the switcher in the header, as a person would."""
-    page.get_by_role("button", name="Your role").click()
+    page.locator("#role-button").click()
+    if page.locator("#role-switch").is_visible():
+        page.locator("#role-switch").click()
     page.locator("#role-options").get_by_role("button", name=name).click()
     page.locator("#role-live").get_by_text(f"You are signed in with a demo account: {name}").wait_for(state="attached")
 

@@ -13,6 +13,10 @@ window.HydroShieldCards = (() => {
   let known = null;
   let role = 'everyone';
   let intake = {};
+  let unseen = 0;
+  let counted = true;  // A person can turn the number off. The list always stays complete.
+
+  const count = () => { byId('bell-count').hidden = !unseen || !counted; };
 
   function close(returnFocus) {
     byId('bell-panel').hidden = true;
@@ -68,13 +72,14 @@ window.HydroShieldCards = (() => {
   function show({cards, unread}) {
     const text = unread ? `${unread} ${unread === 1 ? 'item needs' : 'items need'} a person` : 'Nothing is waiting';
     byId('bell-count').textContent = unread > 99 ? '99+' : String(unread);
-    byId('bell-count').hidden = !unread;
+    unseen = unread;
+    count();
     byId('bell-label').textContent = `Notifications: ${text.toLowerCase()}`;
     const place = document.activeElement?.closest?.('[data-card]')?.dataset.card;
     byId('bell-list').replaceChildren(...(cards.length ? cards.map(item) : [make('li', {textContent: 'Nothing is waiting for this role.'})]));
     if (place) document.querySelector(`[data-card="${place}"]`)?.focus();  // A refresh keeps your place.
     const fresh = known && cards.some((card) => !known.has(card.id));
-    if (fresh) byId('bell-live').textContent = byId('bell-label').textContent;
+    if (fresh && counted) byId('bell-live').textContent = byId('bell-label').textContent;
     known = new Set(cards.map((card) => card.id));
   }
 
@@ -128,6 +133,10 @@ window.HydroShieldCards = (() => {
     role = current.id;
     known = null;  // Another role has other cards, so none of them is news.
     void load();
+  });
+  window.addEventListener('hydroshield-account', (event) => {
+    counted = event.detail.notifications;
+    count();
   });
   void load();
   setInterval(() => { if (!document.hidden && !document.activeElement?.closest('.cards-list')) void load(); }, REFRESH_MS);

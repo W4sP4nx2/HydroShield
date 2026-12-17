@@ -21,10 +21,12 @@ window.HydroShieldRoles = (() => {
     node.append(...children);
     return node;
   };
+  const LINKS = [['/#indicators', 'Dashboard'], ['/#profile', 'Profile'], ['/#account', 'Account settings']];
   const listeners = [];
   const sent = new Map();
   const RENEW_EARLY = 120;  // Seconds before the access token ends.
   let table = null;
+  let person = '';  // The display name from the Account page.
   let timer = null;
 
   function path(d, attributes) {
@@ -62,15 +64,20 @@ window.HydroShieldRoles = (() => {
   // The same switcher is used on the dashboard and on the intake page.
   function build() {
     const button = make('button', {type: 'button', id: 'role-button', className: 'role-button'},
-      make('span', {id: 'role-icon', className: 'role-slot'}), make('span', {className: 'sr-only', textContent: 'Your role: '}), make('span', {id: 'role-name', textContent: 'Sign in'}));
+      make('span', {id: 'role-icon', className: 'role-slot'}), make('span', {id: 'role-name', textContent: 'Sign in'}));
     button.setAttribute('aria-haspopup', 'true');
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'role-panel');
     const panel = make('section', {id: 'role-panel', className: 'bell-panel', hidden: true},
-      make('h2', {textContent: 'Demo sign-in'}), make('p', {id: 'role-state', className: 'muted'}), make('div', {id: 'role-options'}),
+      make('h2', {id: 'role-title', textContent: 'Demo sign-in'}), make('p', {id: 'role-state', className: 'muted'}),
+      make('nav', {id: 'account-links', className: 'account-links', hidden: true}, ...LINKS.map(([href, textContent]) => make('a', {href, textContent}))),
+      make('button', {type: 'button', id: 'role-switch', className: 'button subtle', textContent: 'Switch demo account', hidden: true}),
+      make('div', {id: 'role-options'}),
       make('button', {type: 'button', id: 'role-sign-out', className: 'button subtle', textContent: 'Sign out', hidden: true}),
       make('p', {id: 'role-note', className: 'muted'}));
-    panel.setAttribute('aria-label', 'Demo sign-in');
+    panel.setAttribute('aria-labelledby', 'role-title');
+    panel.querySelector('nav').setAttribute('aria-label', 'Your account');
+    panel.querySelector('#role-switch').setAttribute('aria-controls', 'role-options');
     const live = make('span', {id: 'role-live', className: 'sr-only'});
     live.setAttribute('role', 'status');
     byId('role-switcher').append(button, panel, live);
@@ -86,14 +93,40 @@ window.HydroShieldRoles = (() => {
     if (returnFocus) byId('role-button').focus();
   }
 
+  // Initials for a person, the plain figure for a visitor.
+  function head() {
+    const {id, name} = card();
+    const signedIn = id !== 'everyone';
+    const shown = person || name;
+    const initials = window.HydroShieldLang.t(shown).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => [...word][0].toLocaleUpperCase()).join('');
+    const avatar = signedIn ? make('span', {className: 'avatar', textContent: initials}) : icon(id, 'solid', 18);
+    if (signedIn) {
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.dataset.keep = '';
+    }
+    byId('role-icon').replaceChildren(avatar);
+    byId('role-name').textContent = signedIn ? `Welcome, ${shown}` : 'Sign in';
+    byId('role-title').textContent = signedIn ? `Signed in as ${shown}` : 'Demo sign-in';
+  }
+
+  // The four demo accounts: in view to sign in, behind a button to switch.
+  function offer(open) {
+    byId('role-options').hidden = !open;
+    byId('role-note').hidden = !open;
+    byId('role-switch').setAttribute('aria-expanded', String(open));
+  }
+
   function show(found) {
     table = found;
     const current = card();
-    byId('role-icon').replaceChildren(icon(current.id, 'solid', 18));
     const signedIn = current.id !== 'everyone';
-    byId('role-name').textContent = signedIn ? current.name : 'Sign in';
+    if (!signedIn) person = '';
+    head();
+    offer(!signedIn);
+    byId('role-switch').hidden = !signedIn;
+    byId('account-links').hidden = !signedIn;
     byId('role-state').textContent = !table.sign_in ? 'Sign-in is off on this site. You can still look around.'
-      : signedIn ? `You are signed in with a demo account: ${current.name}.` : 'You are signed out and can only look around. Choose a demo account to do more.';
+      : signedIn ? `Demo account: ${current.name}` : 'You are signed out and can only look around. Choose a demo account to do more.';
     byId('role-sign-out').hidden = !signedIn;
     byId('role-note').textContent = table.notice;
     byId('role-options').replaceChildren(...table.roles.filter((role) => role.id !== 'everyone').map((role) => {
@@ -182,8 +215,11 @@ window.HydroShieldRoles = (() => {
     }
     byId('role-panel').hidden = false;
     byId('role-button').setAttribute('aria-expanded', 'true');
-    (byId('role-options').querySelector('button:enabled') ?? byId('role-button')).focus();
+    if (table) offer(card().id === 'everyone');
+    ([...byId('role-panel').querySelectorAll('a, button:enabled')].find((item) => item.checkVisibility()) ?? byId('role-button')).focus();
   });
+  byId('role-switch').addEventListener('click', () => offer(byId('role-options').hidden));
+  byId('account-links').addEventListener('click', (event) => { if (event.target.closest('a')) close(false); });
   byId('role-sign-out').addEventListener('click', () => { void signOut(); });
   byId('sessions-end')?.addEventListener('click', () => { void endAll(); });
   document.addEventListener('visibilitychange', () => {  // A sleeping tab may have missed its renewal.
@@ -205,5 +241,12 @@ window.HydroShieldRoles = (() => {
   } else {
     byId('role-button').hidden = true;
   }
-  return {icon, can, who, watch, syncIntake};
+  window.HydroShieldLang.watch(() => { if (table) head(); });
+
+  function called(name) {
+    person = name;
+    if (table) head();
+  }
+
+  return {icon, can, who, watch, syncIntake, called};
 })();

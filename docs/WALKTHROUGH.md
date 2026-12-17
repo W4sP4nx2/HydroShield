@@ -20,6 +20,12 @@ Every role can start a review, and INTAKE-02 stays on hold for all of them. The 
 
 The bell, the buttons and Hydro's questions follow your role. No role can release a hold. To act as another role, sign in with its account. Your access lasts ten minutes and renews by itself while the page is open. Anyone can use these accounts, so they don't prove who you are. [ADR-023](ADR-023-SIGN-IN-TOKENS-AND-SESSIONS.md) explains how sign-in works. The full table is under **Technical settings**.
 
+### Your account
+
+Once you are signed in, the button at the top right says **Welcome** with your role and initials. It opens a small menu: **Dashboard**, **Profile**, **Account settings**, **Switch demo account** and **Sign out**. On the Account settings page you can set a display name, your language and whether the bell shows a number. The bell always lists every case that needs a person.
+
+The demo asks for no personal data. There is no field for an email address, password, birth year or gender, and no linked accounts. The settings belong to your browser, so other people who use the same demo account don't see them. They are kept for 8 hours after the last change. On your own computer, a restart removes them too.
+
 ### Choose your language
 
 The menu beside the bell switches between English, Brazilian Portuguese and Thai. Only the page's text changes. Cases, holds, records and decisions stay the same. You can also ask Hydro in any of the three languages. Research pages, scenarios and policies stay in English. The Portuguese and Thai texts were drafted by machine and need review by a native speaker.
@@ -212,6 +218,7 @@ Each feature has one place on the dashboard.
 | Other AI apps (MCP) | None, local only | stdio or `127.0.0.1:8791/mcp` | `backend/agents_mcp.py` |
 | Research from arXiv | None, through MCP only | None | `backend/research_arxiv.py` |
 | Demo sign-in | Button at the top right | `/demo/session`, `/demo/roles` | `src/hydroshield/sessions.py`, `backend/role_routes.py` |
+| Account settings | Menu at the top right | `/demo/account` | `src/hydroshield/accounts.py`, `backend/account_routes.py` |
 | Handover monitor | Agentic actions, and the bell | `GET /agents/api/handovers` | `backend/agents/monitor.py` |
 | Request limits | None | Every AI and decision route | `backend/agents/limits.py` |
 | Removal of old data | None | None | `backend/agents/cleanup.py` |
