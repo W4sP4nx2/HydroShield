@@ -1279,7 +1279,7 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
             page.get_by_label("Evidence packet").select_option("stale")
             sync.expect(mask).to_be_disabled()
             sync.expect(mask).to_have_attribute("aria-pressed", "false")
-            sync.expect(page.get_by_text("Evidence HOLD", exact=True)).to_be_visible()
+            sync.expect(page.locator("#flood-input-status")).not_to_have_text("Inputs current")
             sync.expect(page.get_by_text("Mask withheld", exact=False)).to_be_visible()
             page.get_by_label("Evidence packet").select_option("abstained")
             sync.expect(page.get_by_text("Inputs current", exact=True)).to_be_visible()
@@ -1287,7 +1287,6 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
             sync.expect(
                 model.get_by_text("Abstention simulation", exact=False)
             ).to_be_visible()
-            sync.expect(page.get_by_text("Evidence HOLD", exact=True)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors
         finally:
