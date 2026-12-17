@@ -16,7 +16,7 @@ Help duty operators and water-quality analysts acknowledge qualifying evidence s
 | Camera bias and performance | Current MaSTr1325 coverage is 1,325 frames, zero genuine dry examples and zero condition-tagged examples. Characterize false water on dry frames and missed water at the boundary on independent, approved groups before authorizing field use. The project's first camera run measures learnability. |
 | Public observation formatter | Both saved rank-8 LoRA adapters reloaded and reproduced 40/40 intent and Pydantic schema passes. A retrospective variable-name rule also passed 40/40. Reuse the typed rules for known templates. Require a diverse independent holdout to justify further tuning or integration. |
 | Serving | The isolated API using checked-in defaults returned `NOT_READY` with `RELEASE_BUNDLE_MISSING`. The demo uses fixtures. Serving a vision candidate requires exact checkpoint/export hashes, calibration, approved slice results and a signed release. |
-| Agent and provider maturity | Python, LangGraph and ADK each matched 21/21 synthetic runs with zero provider calls and charges. Local median replay times were 0.108 ms, 3.069 ms and 226.962 ms respectively. Independent Gemini and OpenRouter value, safety and cost estimates remain open. |
+| Agent and provider maturity | Python, LangGraph and ADK each matched 21/21 synthetic runs with zero provider calls and charges. Those runs were about training data. [Today's review flow in the three engines](AGENT_ENGINES.md) is measured separately. Independent Gemini and OpenRouter value, safety and cost estimates remain open. |
 
 Exact artifacts, checks and slice evidence (`outputs/HydroShield-model-readiness.md`) · Matched agent replay (`outputs/HydroShield-agent-replay.md`)
 

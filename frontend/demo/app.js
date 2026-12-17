@@ -745,19 +745,19 @@ function renderIndicators(gauge) {
 }
 
 function renderFrameworkReceipt() {
-  const {case_count, repeats, engines, provider_calls, provider_cost_usd, status} = FRAMEWORK_REPLAY_RECEIPT;
-  byId('framework-scope').textContent = case_count + ' synthetic cases × ' + repeats +
-    ' repeats per engine. Timing includes local graph construction.';
-  byId('framework-status').textContent = status === 'MATCHED_SYNTHETIC_REPLAY' ? 'Matched' : 'Hold';
+  const {review_cases, handoff_scenarios, repeats, engines, status, langgraph_in_memory_p50_ms: unsaved} = FRAMEWORK_REPLAY_RECEIPT;
+  byId('framework-scope').textContent = `The same review flow in three engines: ${review_cases} synthetic cases × ${repeats} repeats, and ` +
+    `${handoff_scenarios} handoff scenarios. Fixed stand-ins replace the AI models, so the times are engine overhead only.`;
+  byId('framework-status').textContent = status === 'MATCHED' ? 'Matched' : 'Hold';
   byId('framework-table').replaceChildren(table(
-    ['Engine', 'Matching runs', 'Missed / false blockers', 'p50', 'p95'],
-    Object.values(engines).map((item) => [
-      item.label, item.matched_runs + ' / ' + item.runs, item.missed_blockers + ' / ' + item.false_blockers,
-      item.p50_ms + ' ms', item.p95_ms + ' ms',
-    ]),
+    ['Engine', 'Matching runs', 'Missed / false holds', 'Broken handoffs let through', 'Monitor notes sent / expected', 'Stops for a person', 'p50', 'p95'],
+    Object.values(engines).map((item) => (item.status === 'RUN' ? [
+      item.label, `${item.matched_runs} / ${item.runs}`, `${item.missed_blockers} / ${item.false_blockers}`,
+      `${item.broken_handoffs_let_through} of ${item.broken_handoffs}`, `${item.notes_fired} / ${item.notes_expected}`,
+      `${item.person_reached} / ${item.person_expected}`, `${item.p50_ms.toFixed(1)} ms`, `${item.p95_ms.toFixed(1)} ms`,
+    ] : [item.label, 'Not run', '', '', '', '', '', ''])),
   ));
-  byId('framework-cost').textContent = provider_calls + ' provider calls · $' +
-    provider_cost_usd.toFixed(2) + ' provider charges for this replay.';
+  byId('framework-cost').textContent = `The product uses LangGraph and saves each step to disk. Without saving, its p50 is ${unsaved.toFixed(1)} ms. No AI provider was called.`;
 }
 
 function renderCyber() {

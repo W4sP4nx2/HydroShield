@@ -210,6 +210,9 @@ WRITES = {
     "challenger": {"concern", "background", "held", "memory_use", "usage"},
     "citations": {"reasons", "dropped"}, "review": {"result"}, "person": {"receipt"},
 }
+READS: dict[str, type[Fields]] = {
+    "plan": PlanInput, "evidence": ReadInput, "satellite": ReadInput, "vision": ReadInput, "brief": BriefInput, "triage": TriageInput,
+    "challenger": ChallengerInput, "citations": CitationsInput, "review": ReviewInput, "person": PersonInput}
 _FIELDS = {name: TypeAdapter(Annotated[field.annotation, *field.metadata] if field.metadata else field.annotation)
            for name, field in RunState.model_fields.items()}
 
@@ -232,10 +235,8 @@ class Flow:
         self.crew, self.store, self.knowledge, self.token_cap = crew, store, knowledge, token_cap
         self._saver = CheckpointStore(store)
         graph = StateGraph(RunState, context_schema=RunContext)
-        for name, reads in {
-                "plan": PlanInput, "evidence": ReadInput, "satellite": ReadInput, "vision": ReadInput,
-                "brief": BriefInput, "triage": TriageInput, "challenger": ChallengerInput, "citations": CitationsInput, "review": ReviewInput, "person": PersonInput}.items():
-            graph.add_node(name, self._node(name, getattr(self, f"_{name}")), input_schema=reads,
+        for name, reads in READS.items():
+            graph.add_node(name, self._node(name), input_schema=reads,
                            destinations=tuple(WRITES))
         graph.add_edge(START, "plan")
         self.cache = ToolCache()
@@ -284,11 +285,15 @@ class Flow:
     def _config(trace_id: str) -> dict:
         return {"configurable": {"thread_id": trace_id}}
 
-    def _run(self, value: Any, trace_id: str, context: RunContext) -> dict:
+    def settings(self, trace_id: str, context: RunContext) -> dict:
+        """The config of one run, without the key."""
         provider = self.crew.router.find(context.key) if context.key else None
-        config = {"configurable": checked(RunSettings, {
+        return {"configurable": checked(RunSettings, {
             "thread_id": trace_id, "trace_id": trace_id, "tenant": tenant_of(context.scope), "role": context.role,
             "provider": provider.name if provider else None, "token_cap": self.token_cap})}
+
+    def _run(self, value: Any, trace_id: str, context: RunContext) -> dict:
+        config = self.settings(trace_id, context)
         with tracing_context(enabled=False):  # Case data never goes to a tracing company, whatever the environment says.
             return self._graph.invoke(value, config, context=context, durability="sync")
 
@@ -298,32 +303,36 @@ class Flow:
         except StepTimeout:
             raise RunStopped(trace_id) from None
 
-    def _node(self, name: str, work: Callable) -> Callable:
-        """Time a step, check what it writes and add it to the trace."""
+    def _node(self, name: str) -> Callable:
         def run(state: BaseModel, runtime: Runtime[RunContext]) -> Command:
-            started = perf_counter()
-            try:
-                update, goto, *more = work(state, runtime.context)
-            except GraphInterrupt:
-                self._record(name, "WAITING", started, runtime.context)
-                raise
-            except Exception as error:
-                self._record(name, "TIMED_OUT" if isinstance(error, StepTimeout) else "FAILED", started, runtime.context, level="ERROR")
-                raise
-            failure = more[0].get("failure") if more else None
-            outcome = more[0].get("outcome", "DONE") if more else "DONE"
-            self._record(name, outcome, started, runtime.context, level="INFO" if outcome == "DONE" else "WARNING",
-                         reason=failure and failure["category"], status=failure and failure["provider_status"])
-            if not update.keys() <= WRITES[name]:
-                raise PermissionError(f"The {name} step may not write that field.")
-            update = {field: _FIELDS[field].validate_python(value) for field, value in update.items()}
-            if name in ("review", "person"):  # The trace is written by the review step, so it lists the steps before it.
-                return Command(update=update, goto=goto)
-            step = {"block": name, "outcome": "DONE", "latency_ms": round((perf_counter() - started) * 1000),
-                    "received": list(type(state).model_fields), "hands_to": goto, "hold": update.get("held"),
-                    "payload_sha256": _digest(update), **(more[0] if more else {})}
-            return Command(update={**update, "steps": [checked(RunStep, step)]}, goto=goto)
+            update, goto = self.step(name, state, runtime.context)
+            return Command(update=update, goto=goto)
         return run
+
+    def step(self, name: str, state: BaseModel, context: RunContext, work: Callable | None = None) -> tuple[dict, list[str]]:
+        """Run one step: time it, check what it writes, add it to the trace, and say which steps follow."""
+        started = perf_counter()
+        try:
+            update, goto, *more = (work or getattr(self, f"_{name}"))(state, context)
+        except GraphInterrupt:
+            self._record(name, "WAITING", started, context)
+            raise
+        except Exception as error:
+            self._record(name, "TIMED_OUT" if isinstance(error, StepTimeout) else "FAILED", started, context, level="ERROR")
+            raise
+        failure = more[0].get("failure") if more else None
+        outcome = more[0].get("outcome", "DONE") if more else "DONE"
+        self._record(name, outcome, started, context, level="INFO" if outcome == "DONE" else "WARNING",
+                     reason=failure and failure["category"], status=failure and failure["provider_status"])
+        if not update.keys() <= WRITES[name]:
+            raise PermissionError(f"The {name} step may not write that field.")
+        update = {field: _FIELDS[field].validate_python(value) for field, value in update.items()}
+        if name in ("review", "person"):  # The trace is written by the review step, so it lists the steps before it.
+            return update, goto
+        step = {"block": name, "outcome": "DONE", "latency_ms": round((perf_counter() - started) * 1000),
+                "received": list(type(state).model_fields), "hands_to": goto, "hold": update.get("held"),
+                "payload_sha256": _digest(update), **(more[0] if more else {})}
+        return {**update, "steps": [checked(RunStep, step)]}, goto
 
     def _record(self, name: str, outcome: str, started: float, context: RunContext, **fields: Any) -> None:
         self.log.add(name, outcome, latency_ms=round((perf_counter() - started) * 1000), role=context.role, scope=context.scope,
@@ -506,8 +515,12 @@ class Flow:
 
     def _person(self, state: PersonInput, context: RunContext) -> tuple:
         """Stop here until a person approves or rejects. The hold is copied into the receipt, never chosen."""
-        choice = checked(HumanChoice, interrupt({"review_id": state.trace_id, "action": state.result["action"],
-                                                 "hold": state.result["hold"]}))
+        return self.settle(state, context, interrupt({
+            "review_id": state.trace_id, "action": state.result["action"], "hold": state.result["hold"]}))
+
+    def settle(self, state: PersonInput, context: RunContext, choice: dict) -> tuple:
+        """Record what the person chose."""
+        choice = checked(HumanChoice, choice)
         need(choice["role"], Permission(choice["decision"].lower()))  # Checked here too, so no other caller can skip it.
         tenant = tenant_of(context.scope)
         record = receipt_for(state.result, choice["decision"], choice["reviewer"], choice["at"], choice["role"], tenant)

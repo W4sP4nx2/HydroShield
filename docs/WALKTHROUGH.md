@@ -288,6 +288,10 @@ flowchart LR
 
 An agent needs at least two AI calls: one to read and one to answer. A case on hold therefore uses four or more.
 
+### The same flow in other engines
+
+Under **Technical settings**, open **For developers: framework replay**. It compares this flow in plain Python, LangGraph and Google ADK: matching runs, holds, broken handoffs, monitor notes, stops for a person, and speed. [How it is measured](AGENT_ENGINES.md).
+
 ## What we took from the articles
 
 ### Anthropic: multi-agent research system
