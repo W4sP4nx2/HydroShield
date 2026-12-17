@@ -74,7 +74,7 @@ def test_a_case_that_waits_too_long_is_still_one_card_to_decide(make, monkeypatc
             return datetime.now(UTC) + timedelta(hours=1)
     monkeypatch.setattr(monitor, "datetime", Later)
     card = next(item for item in cards(client) if item["case_id"] == "INTAKE-02")
-    assert (card["group"], card["updates"], card["hold"]) == ("DECIDE", 2, True) and "waited" in card["title"]
+    assert (card["group"], card["updates"], card["hold"]) == ("DECIDE", 3, True) and "waited" in card["title"]
 
 
 def test_information_can_be_marked_as_read(make):  # noqa: F811

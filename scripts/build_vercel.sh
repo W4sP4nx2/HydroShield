@@ -14,7 +14,7 @@ import pathlib, sys
 
 page = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 sys.exit(not all(path.read_text(encoding="utf-8").strip() in page for path in map(pathlib.Path, (
-    "frontend/demo/app.js", "frontend/demo/language.js", "frontend/demo/action-cards.js", "frontend/demo/roles.js", "frontend/demo/account.js", "frontend/demo/agent-review.js"))))
+    "frontend/demo/app.js", "frontend/demo/language.js", "frontend/demo/action-cards.js", "frontend/demo/roles.js", "frontend/demo/account.js", "frontend/demo/agent-review.js", "frontend/demo/team-view.js"))))
 PY
 
 LINK=""

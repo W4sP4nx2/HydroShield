@@ -16,6 +16,33 @@ window.HydroShieldCards = (() => {
   let unseen = 0;
   let counted = true;  // A person can turn the number off. The list always stays complete.
 
+  // One pop-up for each case, and only for the role that decides. The server marks the card. It never takes the focus.
+  const POPPED = 'hydroshield_popups';
+  function popped(id) {
+    try {
+      const before = JSON.parse(sessionStorage.getItem(POPPED) ?? '[]');
+      if (before.includes(id)) return true;
+      sessionStorage.setItem(POPPED, JSON.stringify([...before, id].slice(-50)));  // Card numbers only.
+    } catch {
+      // Private windows may refuse. The pop-up may then show again after a reload.
+    }
+    return false;
+  }
+
+  function popup(cards) {
+    const place = byId('case-popup');
+    const card = cards.find((item) => item.popup && !popped(item.id));
+    if (!card) {
+      if (!cards.some((item) => item.id === place.dataset.card)) place.replaceChildren();  // Decided, or another role.
+      return;
+    }
+    place.dataset.card = card.id;
+    const hide = () => { place.replaceChildren(); };
+    place.replaceChildren(make('div', {className: 'case-popup'}, make('strong', {textContent: card.title}), make('p', {className: 'muted', textContent: card.detail}),
+      make('div', {className: 'card-actions'}, button('button primary', 'Open case', `Open case ${card.case_id}`, () => { hide(); return open(card); }),
+        button('button subtle', 'Close', 'Close this message', hide))));
+  }
+
   const count = () => { byId('bell-count').hidden = !unseen || !counted; };
 
   function close(returnFocus) {
@@ -34,7 +61,13 @@ window.HydroShieldCards = (() => {
     history.replaceState(null, '', '#agent-contract');
     await window.HydroShieldAgentReview.load();
     window.HydroShieldAgentReview.choose(card.case_id);
-    byId('agent-case').focus();
+    if (card.review_id) {
+      if (card.group === 'DECIDE') {  // Puts the case in the table where it can be decided.
+        window.HydroShieldAgentActivity.record(await window.HydroShieldAgentReview.call(`runs/${card.review_id}/resume`, 'POST', {question: ''}));
+      }
+      await window.HydroShieldTeam.open(card.review_id);
+      byId('team-title').focus();
+    } else byId('agent-case').focus();
   }
 
   async function seen(...cards) {
@@ -42,6 +75,7 @@ window.HydroShieldCards = (() => {
       let feed;
       for (const card of cards) feed = await window.HydroShieldAgentReview.call('cards/ack', 'POST', {card_id: card.id});
       show(follow(feed));
+      window.HydroShieldTeam.refresh();
       byId('bell-live').textContent = cards[0].group === 'FYI' ? 'Marked as read.'
         : `${cards[0].case_id ?? 'Alert'} marked as reviewed.${cards[0].hold ? ' The case stays on hold.' : ''}`;
     } catch (error) {
@@ -63,7 +97,8 @@ window.HydroShieldCards = (() => {
     if (card.hold) actions.append(make('span', {className: 'pill amber', textContent: 'On hold'}));
     if (card.updates > 1) actions.append(make('span', {className: 'pill neutral', textContent: `${card.updates} updates`}));
     if (card.case_id) actions.append(button(`button ${card.group === 'DECIDE' ? 'primary' : 'subtle'}`, 'Open case', `Open case ${card.case_id}`, () => open(card)));
-    if (card.group === 'REVIEW') actions.append(button('button subtle', 'Mark as reviewed', `Mark as reviewed: ${card.title}`, () => seen(card)));
+    const handed = card.kind === 'HANDED_OFF';
+    if (card.group === 'REVIEW') actions.append(button('button subtle', handed ? 'Mark as received' : 'Mark as reviewed', `${handed ? 'Mark as received' : 'Mark as reviewed'}: ${card.title}`, () => seen(card)));
     const node = make('li', {tabIndex: -1}, make('strong', {textContent: card.title}),
       make('p', {className: 'muted', textContent: card.detail}),
       ...(actions.childNodes.length ? [actions] : []));
@@ -98,6 +133,7 @@ window.HydroShieldCards = (() => {
     const fresh = known && work.some((card) => !known.has(card.id));
     if (fresh && counted) byId('bell-live').textContent = byId('bell-label').textContent;
     known = new Set(work.map((card) => card.id));
+    popup(cards);
   }
 
   // A hosted site runs several copies of the agent service, and a new copy may not know the last step yet.

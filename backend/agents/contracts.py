@@ -51,7 +51,7 @@ AGENTS = {
     "satellite": ("Satellite agent", "Runs the trained SegFormer + LoRA model and compares it with a water index.", False),
     "triage": ("Triage agent", "Chooses one permitted next step and cites the facts for it.", True),
     "challenger": ("Challenger agent", "Looks for a reason to hold the triage choice.", True),
-    "review": ("Review coordinator", "Plans the review, runs the other agents and waits for a person.", False),
+    "review": ("Review coordinator", "Puts the result together and waits for a person. Another program can ask it for a whole review.", False),
 }
 HOLD_ACTIONS = {"CHECK_SENSOR_FEED", "SEND_TO_SATELLITE_ANALYST", "REQUEST_FIELD_CHECK", "REQUEST_LAB_SAMPLE"}  # These steps always keep the hold.
 
@@ -78,7 +78,7 @@ Effort = _enum("Effort", ["RULES", "TRIAGE", "FULL"])
 Outcome = _enum("Outcome", ["DONE", "RULES", "SKIPPED", "FAILED", "WAITING"])
 Decision = _enum("Decision", ["APPROVE", "REJECT"])
 AlertKind = _enum("AlertKind", ["CASE_HELD", "CASE_WAITING", "CASE_ACKNOWLEDGED", "SERVICE", "MODEL_REVISION"])
-CardKind = _enum("CardKind", ["HOLD_REVIEW", "HANDOFF_WAITING", "CHALLENGER_CONCERN", "HANDOVER_CHECK", "ALERT"])
+CardKind = _enum("CardKind", ["HOLD_REVIEW", "HANDOFF_WAITING", "CHALLENGER_CONCERN", "HANDOVER_CHECK", "ALERT", "DECISION_WAITING", "HANDED_OFF"])
 Severity = _enum("Severity", ["info", "warning"])
 HydroScope = _enum("HydroScope", ["ANSWERED", "INTRO", "SAFETY_OR_CONTROL", "NOT_IN_SOURCES"])
 HydroMode = _enum("HydroMode", ["SOURCES_ONLY", "AI_ASSISTED"])
@@ -272,6 +272,12 @@ class ReviewRequest(Contract):
     question: str = Field(default="", max_length=300)
 
 
+class ReviewStart(ReviewRequest):
+    """What the dashboard sends to POST /agents/api/review."""
+
+    engine: Literal["langgraph", "adk"] = "langgraph"
+
+
 class AgentTask(ReviewRequest):
     action: Action | None = None
 
@@ -373,11 +379,14 @@ class ActionCard(Contract):
     tenant: TenantId | None = None
     group: Literal["DECIDE", "REVIEW", "FYI"] = "REVIEW"  # What the current role must do with it.
     updates: int = Field(default=1, ge=1)  # How many open notes about the case this card stands for.
+    popup: bool = False  # The first waiting decision of a case, for the role that can decide. The page shows it once.
 
     @model_validator(mode="after")
     def limits(self):
         if self.kind in ("HOLD_REVIEW", "CHALLENGER_CONCERN") and not self.hold:
             raise ValueError("This card belongs to a case on hold.")
+        if self.popup and (self.kind != "DECISION_WAITING" or self.group != "DECIDE"):
+            raise ValueError("Only a waiting decision may open a pop-up.")
         if (self.kind == "ALERT") != (self.case_id is None):
             raise ValueError("Only an alert has no case to open.")
         return self
@@ -626,7 +635,7 @@ REPLIES: dict[str, type[Contract]] = {
 CONTRACTS: dict[str, tuple[type[BaseModel], str, str, str]] = {
     "agent-card": (AgentCard, "Every agent", "Any A2A client", "Streaming and push are always off."),
     "agent-request": (AgentRequest, "Any A2A client", "Every agent", "One message with one JSON part."),
-    "review-request": (ReviewRequest, "Person", "Review coordinator", ""),
+    "review-request": (ReviewStart, "Person", "Review coordinator", ""),
     "evidence": (EvidenceHandoff, "Evidence or Satellite", "Triage", "A held case cannot offer the step for a qualified case. A satellite scene is always held."),
     "vision": (VisionHandoff, "Vision", "Triage", "Status and blockers are short codes, never free text."),
     "triage": (TriageHandoff, "Triage", "Challenger", "The step and facts must be permitted for this case."),

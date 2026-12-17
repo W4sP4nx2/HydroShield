@@ -13,9 +13,10 @@ from datetime import date, datetime, timezone
 from flask import Flask, Response, jsonify, request
 from pydantic import ValidationError
 
-from hydroshield.roles import Permission
+from hydroshield.roles import Permission, RoleRefused
 
-from .access import require
+from .access import current_role, require
+from . import team
 from .alerts import secret_matches
 from .contracts import DecisionRequest, StoreCheck, checked, read
 from .flow import AlreadyDecided, Flow, RunNotFound
@@ -67,10 +68,22 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
     def unavailable(error: StoreUnavailable) -> tuple[Response, int]:
         return jsonify(error=str(error)), 503
 
+    def note(review_id: object, reason: str, attempted: str, status: int) -> None:
+        """Show a refused attempt in the conversation of the run, when it is this visitor's run."""
+        try:
+            result = flow.saved_result(review_id, scope()) if isinstance(review_id, str) and re.fullmatch(r"[0-9a-f]{32}", review_id) else None
+        except RunNotFound:
+            return
+        if result:
+            team.refused(store, scope(), result, reason, current_role(), attempted, status)
+
     @app.post("/api/decision")
     def decide() -> Response:
         spend()
-        data = read_body({"review_id", "decision", "reviewer"})
+        data = read_body({"review_id", "decision", "reviewer", "hold"})  # `hold` is read only to refuse it.
+        if "hold" in data:
+            note(data.get("review_id"), "HOLD_RELEASE", "RELEASE_HOLD", 400)
+            raise RequestError(400, "A decision cannot change a hold. Only new evidence can.")
         review_id, reviewer = read_text(data, "review_id", 32), read_text(data, "reviewer", 40)
         try:
             read(DecisionRequest, {**data, "review_id": review_id, "reviewer": reviewer})
@@ -78,7 +91,11 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
             if error.errors()[0]["loc"] == ("decision",):
                 raise RequestError(400, "Choose APPROVE or REJECT.") from None
             raise RequestError(400, "Use letters, numbers, spaces, dots or dashes for the reviewer.") from None
-        role = require(Permission(data["decision"].lower()))
+        try:
+            role = require(Permission(data["decision"].lower()))
+        except RoleRefused as error:
+            note(review_id, "WRONG_ROLE", data["decision"], error.status)
+            raise
         try:
             # The run has waited at its person step, in the database, so any copy of this service can take the decision.
             record = flow.decide(review_id, {"decision": data["decision"], "role": role, "reviewer": reviewer,
@@ -86,6 +103,7 @@ def register(app: Flask, store: RecordLog, flow: Flow, scope: Callable[[], str],
         except RunNotFound:
             raise RequestError(404, "This review has expired. Run it again.") from None
         except AlreadyDecided:
+            note(review_id, "ALREADY_DECIDED", data["decision"], 409)
             raise RequestError(409, "A decision is already recorded for this review.") from None
         count(f"human.{data['decision']}")
         return jsonify(record)

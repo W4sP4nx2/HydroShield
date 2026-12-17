@@ -80,6 +80,7 @@ class Desk:
     background: list[dict] = field(default_factory=list)  # Read for context. Never a source for a claim.
     memory_use: list[dict] = field(default_factory=list)
     called: list[str] = field(default_factory=list)
+    results: list[str] = field(default_factory=list)  # One line for each read: the tool and how much it returned. Never its text.
     replies: list[dict] = field(default_factory=list)
     calls: list[dict] = field(default_factory=list)  # Every AI call, also a failed one.
     final: Contract | None = None
@@ -105,26 +106,27 @@ def _desk(name: str) -> Desk:
     return desk
 
 
-def _facts(desk: Desk, wanted: Callable[[str], bool]) -> str:
+def _facts(desk: Desk, tool: str, wanted: Callable[[str], bool]) -> str:
     found = {name: text for name, text in desk.packet["facts"].items() if wanted(name)}
     with desk.lock:
         desk.facts.update(found)
+        desk.results.append(f"{tool}: facts returned: {len(found)}")
     return json.dumps({"facts": found})
 
 
 def get_case_facts() -> str:
     """Read the checked facts of this case, with their IDs."""
-    return _facts(_desk("get_case_facts"), lambda name: name != "V1" and not name.startswith("M"))
+    return _facts(_desk("get_case_facts"), "get_case_facts", lambda name: name != "V1" and not name.startswith("M"))
 
 
 def get_satellite_result() -> str:
     """Read how the satellite model and the water index compare on this scene. The model is research only."""
-    return _facts(_desk("get_satellite_result"), lambda name: name == "V1" or name.startswith("M"))
+    return _facts(_desk("get_satellite_result"), "get_satellite_result", lambda name: name == "V1" or name.startswith("M"))
 
 
 def get_camera_status() -> str:
     """Read whether the camera model may be used. No image is used in this case."""
-    return _facts(_desk("get_camera_status"), lambda name: name == "V1")
+    return _facts(_desk("get_camera_status"), "get_camera_status", lambda name: name == "V1")
 
 
 def search_scenarios(query: str) -> str:
@@ -136,6 +138,7 @@ def search_scenarios(query: str) -> str:
             if item not in desk.passages.values():
                 desk.passages[f"K{len(desk.passages) + 1}"] = item
         desk.memory_use.append(use)
+        desk.results.append(f"search_scenarios: sections returned: {len(found)}")
         shown = {name: {"heading": item["heading"], "text": item["text"]} for name, item in desk.passages.items() if item in found.values()}
     return json.dumps({"scenarios": shown})
 
@@ -145,6 +148,7 @@ def search_background(query: str) -> str:
     desk = _desk("search_background")
     found = desk.memory.background({"text": query})
     with desk.lock:
+        desk.results.append(f"search_background: sections returned: {len(found)}")
         desk.background.extend(item for item in found if item not in desk.background)
     return json.dumps({"background": [{"heading": item["heading"], "text": item["text"]} for item in found], "may_be_cited": False})
 
@@ -155,6 +159,7 @@ def get_recall_memory() -> str:
     lines, use = desk.memory.recall({"case_id": desk.packet["case_id"], "limit": 3})
     with desk.lock:
         desk.memory_use.append(use)
+        desk.results.append(f"get_recall_memory: earlier decisions returned: {len(lines)}")
     return json.dumps({"earlier": lines})
 
 

@@ -119,8 +119,10 @@ window.HydroShieldAgentActivity = (() => {
       say(`Decision recorded for ${receipt.case_id}. Simulation only: nothing was sent.`);
       void window.HydroShieldRuns.load();
       window.HydroShieldCards.load();
+      window.HydroShieldTeam.refresh();
       byId('activity-title').focus();
     } catch (error) {
+      window.HydroShieldTeam.refresh();  // A refused attempt shows up there too.
       say(error.message, true);
     }
   }

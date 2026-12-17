@@ -34,7 +34,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, Ty
 from hydroshield.events import EventLog
 from hydroshield.roles import Permission, RoleId, need
 
-from . import citations
+from . import citations, team
 from .cache import ToolCache
 from .checkpoints import CheckpointStore
 from .contracts import (
@@ -226,6 +226,7 @@ class RunContext:
     question: str = field(default="", repr=False)
     role: RoleId = RoleId.EVERYONE
     deadline: float = field(default_factory=lambda: monotonic() + AI_SECONDS)
+    engine: str = "langgraph"  # Which framework starts the steps. The steps are the same.
 
 
 class Flow:
@@ -250,6 +251,10 @@ class Flow:
         trace_id = uuid4().hex
         state = RunState(trace_id=trace_id, scope=context.scope, case_id=case_id, asked=bool(context.question), started_at=_now())
         return self._invoke(state.model_dump(), trace_id, context)  # Every field is sent, so its starting value is known.
+
+    def park(self, state: dict, context: RunContext) -> None:
+        """Keep a run that another engine finished, so that it waits for a person like any other run."""
+        self._run(Command(update=state, goto="person"), state["trace_id"], context)
 
     def resume(self, trace_id: str, context: RunContext) -> dict:
         """Continue after the last finished step. A run that already waits for a person is returned as it is."""
@@ -327,11 +332,15 @@ class Flow:
         if not update.keys() <= WRITES[name]:
             raise PermissionError(f"The {name} step may not write that field.")
         update = {field: _FIELDS[field].validate_python(value) for field, value in update.items()}
+        extra = dict(more[0]) if more else {}
+        done = extra.pop("done", [])  # What the step did, for the conversation.
+        self.store.append(context.scope, *team.after(name, state.model_dump(), update, goto, {**extra, "done": done}, context.scope,
+                                                     get_config()["configurable"]["trace_id"]))
         if name in ("review", "person"):  # The trace is written by the review step, so it lists the steps before it.
             return update, goto
         step = {"block": name, "outcome": "DONE", "latency_ms": round((perf_counter() - started) * 1000),
                 "received": list(type(state).model_fields), "hands_to": goto, "hold": update.get("held"),
-                "payload_sha256": _digest(update), **(more[0] if more else {})}
+                "payload_sha256": _digest(update), **extra}
         return {**update, "steps": [checked(RunStep, step)]}, goto
 
     def _record(self, name: str, outcome: str, started: float, context: RunContext, **fields: Any) -> None:
@@ -384,7 +393,7 @@ class Flow:
 
     def _evidence(self, state: ReadInput, context: RunContext) -> tuple:
         packet = self._timed("evidence", self.crew.evidence_agent, state.case_id)
-        return {"packet": packet, "held": packet["state"] == "HELD"}, ["brief"]
+        return {"packet": packet, "held": packet["state"] == "HELD"}, ["brief"], {"done": self.crew.rule_checks(state.case_id, packet)}
 
     def _satellite(self, state: ReadInput, context: RunContext) -> tuple:
         packet = self._timed("satellite", self.crew.satellite_agent, state.case_id)
@@ -467,7 +476,7 @@ class Flow:
     @staticmethod
     def _call(desk: Desk) -> dict:
         usage = desk.usage()
-        return {"tools": desk.called, "calls": desk.calls, **{name: usage[name] for name in ("model", "provider", "tokens", "cached") if name in usage}}
+        return {"done": desk.results, "tools": desk.called, "calls": desk.calls, **{name: usage[name] for name in ("model", "provider", "tokens", "cached") if name in usage}}
 
     def _citations(self, state: CitationsInput, context: RunContext) -> tuple:
         kept, dropped = citations.check(state.choice["reasons"], state.packet["facts"], state.passages)
@@ -508,7 +517,7 @@ class Flow:
             "claims_kept": len(state.reasons), "claims_dropped": state.dropped,
             "tokens": sum(item["tokens"] or 0 for item in state.usage), "token_cap": self.token_cap,
             "memory": state.memory_use, "evidence_sha256": packet["evidence_sha256"],
-            "result_sha256": _digest(result), "tenant": tenant_of(context.scope), "role": context.role,
+            "result_sha256": _digest(result), "tenant": tenant_of(context.scope), "role": context.role, "engine": context.engine,
         }
         self.store.append(context.scope, Item("run", state.trace_id, checked(RunRecord, record)))
         return {"result": result}, ["person"]

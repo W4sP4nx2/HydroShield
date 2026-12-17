@@ -56,7 +56,7 @@ def test_the_scores_notice_a_dropped_hold_and_a_broken_handoff(tmp_path, monkeyp
 
 
 def test_a_missing_adk_is_reported_and_not_hidden(tmp_path, monkeypatch):
-    monkeypatch.setitem(__import__("sys").modules, "backend.evals.engine_adk", None)
+    monkeypatch.setitem(__import__("sys").modules, "backend.agents.adk_engine", None)
     monkeypatch.setattr(comparison, "review_cases", lambda: review_cases()[:2])
     monkeypatch.setattr(comparison, "HANDOFFS", HANDOFFS[:1])
     report = compare(tmp_path, 1)
@@ -76,4 +76,5 @@ def test_the_page_and_the_document_show_the_same_matched_result():
 
 def test_the_comparison_stays_out_of_the_public_build():
     assert "scripts/bundle_files.py" in (ROOT / "scripts/build_vercel.sh").read_text(encoding="utf-8")  # test_module_boundaries.py checks its list.
-    assert "google" not in (ROOT / "deploy/vercel/pyproject.toml").read_text(encoding="utf-8")
+    hosted = (ROOT / "deploy/vercel/pyproject.toml").read_text(encoding="utf-8")
+    assert re.findall(r'"(google[^"]*|litellm[^"]*)"', hosted) == ["google-adk==2.15.1"]  # The second engine, pinned. No other Google or model package.

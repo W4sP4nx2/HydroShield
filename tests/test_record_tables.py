@@ -56,15 +56,16 @@ def test_tables_refuse_changes_and_fill_from_an_older_log(make, tmp_path):  # no
     trace = review(client, "INTAKE-02").json["review_id"]
     client.post("/api/decision", json={"review_id": trace, "decision": "REJECT", "reviewer": "T"})
     store = client.application.config["HYDROSHIELD_RUNS"].store
-    for statement in ("UPDATE agent_decisions SET decision = 'APPROVE'", "DELETE FROM agent_holds", "DELETE FROM agent_runs"):
+    for statement in ("UPDATE agent_decisions SET decision = 'APPROVE'", "DELETE FROM agent_holds", "DELETE FROM agent_runs",
+                      "UPDATE agent_case_events SET kind = 'decided'", "DELETE FROM agent_case_events"):
         with pytest.raises(StoreUnavailable), store._connection() as db:
             db.execute(statement)
     before = {name: store.read(f"SELECT * FROM agent_{name}") for name in NAMES}  # noqa: S608
     with sqlite3.connect(tmp_path / "agents.sqlite3") as db:  # As it was before these tables existed.
-        for name in (*NAMES, "schema"):
+        for name in (*NAMES, "case_events", "schema"):
             db.execute(f"DROP TABLE agent_{name}")
     again = SqliteStore(tmp_path / "agents.sqlite3")
-    assert again.version == 1 and before == {name: again.read(f"SELECT * FROM agent_{name}") for name in NAMES}  # noqa: S608
+    assert again.version == 2 and before == {name: again.read(f"SELECT * FROM agent_{name}") for name in NAMES}  # noqa: S608
     assert before["decisions"] and SqliteStore(tmp_path / "agents.sqlite3").read("SELECT COUNT(*) AS n FROM agent_runs") == [{"n": 1}]
 
 

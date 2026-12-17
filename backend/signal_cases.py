@@ -38,6 +38,20 @@ def is_met(signal: Signal) -> bool:
     return max(last) < CHLORINE_BAND and now >= COMPLAINTS
 
 
+def checks(signal: Signal) -> list[str]:
+    """Each comparison that the rule makes, with its numbers."""
+    river, (before, now) = signal.case_id == "FLOOD-01", signal.second
+    lines = []
+    for number, (_, value) in enumerate(signal.readings, 1):
+        if river:
+            lines.append(f"R{number}: {value:.2f} m is {'above' if value >= RIVER_BAND else 'below'} the {RIVER_BAND:.2f} m limit.")
+        else:
+            lines.append(f"R{number}: {value:.2f} mg/L is {'below' if value < CHLORINE_BAND else 'above'} the {CHLORINE_BAND:.2f} mg/L limit.")
+    agrees = now > before if river else now >= COMPLAINTS
+    lines.append(f"W1: water extent {before:g} to {now:g} km2." if river else f"W1: {now:g} complaints, and the rule needs {COMPLAINTS}.")
+    return [*lines, f"The second source {'agrees' if agrees else 'does not agree'}.", f"The rule is {'met' if is_met(signal) else 'not met'}.", "Hold set."]
+
+
 def packet(case_id: str, signal: Signal | None = None) -> dict:
     """The checked facts of one signal case, in the form every agent reads."""
     signal = signal or SIGNALS[case_id]

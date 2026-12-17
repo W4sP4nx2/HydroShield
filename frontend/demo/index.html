@@ -20,6 +20,7 @@
   <script defer src="account.js"></script>
   <script defer src="agent-contract.js"></script>
   <script defer src="agent-review.js"></script>
+  <script defer src="team-view.js"></script>
   <script defer src="agent-activity.js"></script>
   <script defer src="action-cards.js"></script>
   <script defer src="records.js"></script>
@@ -46,6 +47,7 @@
         <div id="bell-list" class="bell-groups"></div>
       </section>
       <span class="sr-only" id="bell-live" role="status"></span>
+      <div id="case-popup" role="status"></div>
       <span class="environment" title="The cases and readings are synthetic. Real and research data is marked where it appears."><i></i> DEMO DATA</span>
     </div>
   </header>
@@ -516,10 +518,26 @@
           <form id="agent-form" class="stack-form">
             <label>Case <select id="agent-case"></select></label>
             <label>Question (optional) <input id="agent-question" maxlength="300" placeholder="Why is this the next step?" aria-describedby="agent-hint"></label>
+            <label>Engine <select id="agent-engine" aria-describedby="engine-hint"><option value="langgraph">LangGraph</option><option value="adk">Google ADK</option></select></label>
+            <p class="muted" id="engine-hint">Both engines run the same agents, rules and holds.</p>
             <p class="muted" id="agent-hint">With a key, the case facts and your question go to the provider that issued it. Do not enter real utility data. Without a key, the fixed rules answer.</p>
             <div class="button-row"><button class="button primary">Run agents</button></div>
           </form>
           <p id="agent-status" role="status" aria-live="polite"></p>
+          <section id="team-panel" class="team-panel" aria-labelledby="team-title" hidden>
+            <div class="panel-heading"><div><h3 id="team-title" tabindex="-1">Agent conversation</h3><p class="muted" id="team-case"></p></div>
+              <button type="button" class="button subtle" id="team-replay" hidden>Replay</button></div>
+            <p class="muted" id="team-agents-hint">Choose a head to read that agent’s instructions.</p>
+            <ul id="team-agents" class="team-agents" aria-labelledby="team-agents-hint"></ul>
+            <ul id="team-chips" class="team-chips" aria-label="Case state"></ul>
+            <p class="muted">Robot heads are agents. Open a line to see what the agent did and the checked message it sent.</p>
+            <ol id="team-messages" class="team-messages"></ol>
+          </section>
+          <dialog id="team-instructions" class="team-dialog" aria-labelledby="team-instructions-title">
+            <h2 id="team-instructions-title"></h2>
+            <div id="team-instructions-body"></div>
+            <button type="button" class="button subtle" id="team-instructions-close">Close</button>
+          </dialog>
           <section id="agent-result" aria-labelledby="agent-result-title" hidden>
             <div class="panel-heading"><h3 id="agent-result-title" tabindex="-1">Suggested next step</h3><span><span class="pill" id="agent-mode"></span> <span class="pill amber" id="agent-hold">On hold</span></span></div>
             <p><b id="agent-action"></b></p>

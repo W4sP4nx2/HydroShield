@@ -21,12 +21,14 @@ from hydroshield.roles import DEMO_TENANT
 from .contracts import ActionCard, Alert, CardSeen, HandoffRecord, IntakeRecord, Receipt, checked
 from .run_contracts import AgentNote, CasePlan, RunLabel, RunRecord
 from .tables import MIGRATIONS, migrate, write
+from .team_contracts import CaseEvent, SavedMessage
 
 LOG = logging.getLogger("hydroshield.agents")
 KINDS: dict[str, type[BaseModel]] = {
     "receipt": Receipt, "handoff": HandoffRecord, "card": ActionCard, "alert": Alert, "acknowledgement": CardSeen,
     "intake": IntakeRecord,
-    "plan": CasePlan, "run": RunRecord, "note": AgentNote, "label": RunLabel}
+    "plan": CasePlan, "run": RunRecord, "note": AgentNote, "label": RunLabel,
+    "team_message": SavedMessage, "case_event": CaseEvent}
 START = "0" * 64  # The first row has no row before it.
 IDLE_CONNECTIONS = 2  # Few, because every copy of a hosted function keeps its own.
 LOCAL_DATABASES = {"localhost", "127.0.0.1", "::1"}

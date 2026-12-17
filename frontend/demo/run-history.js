@@ -33,10 +33,16 @@ window.HydroShieldRuns = (() => {
     const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Show steps'});
     button.setAttribute('aria-label', `Show steps of ${run.case_id}, ${at(run.finished_at)}`);
     button.addEventListener('click', () => { void open(run.trace_id); });
+    const talk = make('button', {type: 'button', className: 'button subtle', textContent: 'Conversation'});
+    talk.setAttribute('aria-label', `Agent conversation of ${run.case_id}, ${at(run.finished_at)}`);
+    talk.addEventListener('click', async () => {
+      await window.HydroShieldTeam.open(run.trace_id);
+      byId('team-title').focus();
+    });
     const label = run.label === 'BAD' ? `Bad: ${REASONS[run.reason]}` : run.label === 'GOOD' ? 'Good' : 'Not labelled';
     return make('tr', {}, make('th', {scope: 'row', textContent: run.case_id}), make('td', {textContent: `${at(run.finished_at)} UTC`}),
       make('td', {textContent: EFFORT[run.effort]}), make('td', {textContent: String(run.tokens)}),
-      make('td', {textContent: DECISIONS[run.decision] ?? 'Waiting for a person'}), make('td', {textContent: label}), make('td', {}, button));
+      make('td', {textContent: DECISIONS[run.decision] ?? 'Waiting for a person'}), make('td', {textContent: label}), make('td', {className: 'run-actions'}, button, talk));
   }
 
   const FAILURES = {QUOTA: 'quota used up', RATE_LIMIT: 'too many calls', OVERLOADED: 'model overloaded', INVALID_KEY: 'key not accepted',

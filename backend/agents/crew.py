@@ -10,7 +10,7 @@ from uuid import uuid4
 import httpx
 
 from backend import signal_cases
-from backend.intake_rehearsal import evaluated_cases
+from backend.intake_rehearsal import INTAKE_LIMIT, evaluated_cases
 
 from .cache import ToolCache
 from .contracts import EvidenceHandoff, ReadinessReport, VisionHandoff, checked, read
@@ -62,6 +62,23 @@ def evidence_agent(case_id: str, cases: dict[str, dict] | None = None) -> dict:
     })
 
 
+def rule_checks(case_id: str, packet: dict, cases: dict[str, dict]) -> list[str]:
+    """What the fixed rule compared, with its numbers, for the agent conversation."""
+    if case_id in signal_cases.SIGNALS:
+        return signal_cases.checks(signal_cases.SIGNALS[case_id])
+    if case_id.startswith("SAT-"):
+        return [*(packet["facts"][name] for name in ("M1", "M2", "M3") if name in packet["facts"]), "Hold set."]
+    case, limit = cases[case_id], INTAKE_LIMIT
+    readings = {row["observed_at_utc"]: row["value"] for row in case["records"] if row["observed_at_utc"] not in case["missing_times"]}
+    lines = [f"R{number}: {readings[at]:g} NTU is {'above' if readings[at] > limit else 'not above'} the {limit:g} NTU limit." if at in readings
+             else f"R{number}: there is no usable reading." for number, at in enumerate(case["expected_times"], 1)]
+    health = case["sensor_health"]
+    if health["age_minutes"] is not None:
+        lines.append(f"S1: the last reading is {health['age_minutes']:g} min old, and the limit is {health['max_age_minutes']} min.")
+    met = case["state"] == "QUALIFIED"
+    return [*lines, f"The rule is {'met' if met else 'not met'}.", "No hold set." if met else "Hold set."]
+
+
 class Crew:
     def __init__(self, router: Providers, *, vision: httpx.Client | None = None,
                  satellite: SatelliteModel | None = None,
@@ -83,6 +100,9 @@ class Crew:
 
     def evidence_agent(self, case_id: str) -> dict:
         return evidence_agent(case_id, self.cases())
+
+    def rule_checks(self, case_id: str, packet: dict) -> list[str]:
+        return rule_checks(case_id, packet, {} if case_id.startswith("SAT-") or case_id in signal_cases.SIGNALS else self.cases())
 
     def sources_disagree(self, case_id: str) -> bool:
         """The sensor is above the limit while the laboratory is not, or the other way round."""

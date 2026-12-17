@@ -10,6 +10,7 @@ import secrets
 from collections import Counter, deque
 from collections.abc import Callable
 from datetime import UTC, datetime
+from importlib.util import find_spec
 from pathlib import Path
 from threading import Lock, Timer
 from time import monotonic
@@ -26,7 +27,7 @@ from hydroshield.sessions import ACCESS, Signer, signing_secret
 
 from backend.signal_cases import SIGNALS
 
-from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, monitor, overview, records, runs
+from . import a2a, access, alerts, cards, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, runs, team
 from .access import current_role
 from .cleanup import sweep
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
@@ -117,6 +118,14 @@ class Sessions:
                 self._items[session_id] = {"key": None}
             self._items[session_id]["seen"] = now
             return session_id, self._items[session_id]
+
+
+def adk_ready() -> bool:
+    """Whether Google ADK is installed. It is not loaded for this."""
+    try:
+        return find_spec("google.adk") is not None
+    except ModuleNotFoundError:
+        return False
 
 
 class Metrics:
@@ -300,12 +309,19 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         limits.spend("ai", g.session_id)
         own_key.spend(key(), request.remote_addr or "")
 
-    def run_review(case_id: str, question: str, trace_id: str | None = None) -> dict:
+    def run_review(case_id: str, question: str, trace_id: str | None = None, engine: str = "langgraph") -> dict:
         """Start a run, or continue one from its last finished step."""
+        if engine == "adk" and not adk_ready():
+            raise RequestError(503, "Google ADK is not installed here. Use LangGraph.")
         if key():
             spend()
         context = RunContext(scope(), key(), question, current_role())
-        result = flow.resume(trace_id, context) if trace_id else flow.start(case_id, context)
+        if engine == "adk":
+            from .adk_engine import review as adk_review  # Only here, so that a LangGraph run never waits for it.
+
+            result = adk_review(flow, case_id, context)
+        else:
+            result = flow.resume(trace_id, context) if trace_id else flow.start(case_id, context)
         metrics.count(f"review.{result['mode']}")
         if card := cards.concern_card(result, datetime.now(UTC).isoformat(), owned_by):
             store.append(scope(), Item("card", card["id"], card))
@@ -328,6 +344,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             agents=[{"id": name, "name": title, "role": role, "uses_ai": ai}
                     for name, (title, role, ai) in AGENTS.items()],
             cases=[evidence_agent(case_id) for case_id in WATER_CASES],
+            engines={"langgraph": True, "adk": adk_ready()},
+            live_steps=not header_mode and not isinstance(store, VisitorStore),  # Hosted records are saved when a request ends.
             satellite=scenes.status(), camera_model_host=crew.camera_host, exports=not header_mode, records_note=health.records_note(store, header_mode),
         )
 
@@ -364,8 +382,11 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
 
     @app.post("/api/review")
     def review() -> Response:
-        data = read_body({"case_id", "question"})
-        return jsonify(run_review(read_text(data, "case_id", 40), read_text(data, "question", 300, required=False)))
+        data = read_body({"case_id", "question", "engine"})
+        engine = data.get("engine", "langgraph")
+        if engine not in ("langgraph", "adk"):
+            raise RequestError(400, "Choose the engine langgraph or adk.")
+        return jsonify(run_review(read_text(data, "case_id", 40), read_text(data, "question", 300, required=False), engine=engine))
 
     def paid_key() -> SecretStr:
         value = key()
@@ -384,6 +405,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     alerts.register(app, crew, scenes, watch, scope, store, owned_by)
     access.register(app, Signer(owned_by, signing_secret()), header_mode, metrics.count)
     handovers = monitor.register(app, store, scope)
+    team.register(app, store, scope, handovers)
+    instructions.register(app)
     waiting = cards.register(app, watch, crew, scenes, store, scope, owned_by, metrics.count, handovers)
     overview.register(app, log, metrics.ai, metrics.counts, [router.answers, crew.cache.kept, flow.cache.kept], store, owned_by, scope, lambda: (found_key()[0], own_key.mode),
                       lambda: sum(evidence_agent(name)["state"] == "HELD" for name in WATER_CASES) + len(scenes.config["scenes"]), waiting)

@@ -80,14 +80,14 @@ class TestFlow(Flow):
     fault = ""
 
     def _evidence(self, state: Any, context: RunContext) -> tuple:
-        update, goto = super()._evidence(state, context)
+        update, *rest = super()._evidence(state, context)
         if self.fault == "extra field":
             update["packet"] = {**update["packet"], "release": True}
         if self.fault == "missing field":
             update["packet"] = {name: value for name, value in update["packet"].items() if name != "evidence_sha256"}
         if self.fault == "forbidden step":
             update["packet"] = {**update["packet"], "allowed_actions": ["REFER_WATER_QUALITY"], "default_action": "REFER_WATER_QUALITY"}
-        return update, goto
+        return update, *rest
 
     def _challenger(self, state: Any, context: RunContext) -> tuple:
         update, *rest = super()._challenger(state, context)

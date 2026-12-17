@@ -1,9 +1,16 @@
-"""The same review steps as a Google ADK workflow. Needs the google-adk package, which the product itself does not use."""
+"""The same review steps, run by Google ADK instead of LangGraph. Loaded only when somebody picks it.
+
+ADK starts the steps, joins the two parallel reads, follows the routes and stops for a person. The steps, their contracts, the AI
+agents, the citation check and the role rules are the product's own code in flow.py. A product run then waits in the same saved place
+as any other, so any copy of the service can take the decision.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from contextvars import copy_context
+from dataclasses import replace
 from typing import Any
 
 from google.adk import Workflow
@@ -12,9 +19,9 @@ from google.adk.runners import InMemoryRunner
 from google.adk.workflow import START, JoinNode, node
 from google.genai.types import FunctionResponse, Part, UserContent
 
-from backend.agents.flow import Flow, RunContext
-
-from .engines import SavedRuns, merge
+from .crew import AgentInputError
+from .engine_state import SavedRuns, merge
+from .flow import Flow, RunContext
 
 ASK = "adk_request_input"
 logging.getLogger("google_adk").setLevel(logging.CRITICAL)  # A stopped handoff is an expected result here, not an error to print.
@@ -28,7 +35,6 @@ class AdkEngine(SavedRuns):
     def __init__(self, flow: Flow) -> None:
         super().__init__(flow)
         self._runs: dict[str, tuple[dict, RunContext]] = {}  # The key and the question stay out of ADK's session.
-        self._loop = asyncio.Runner()
         names = ("plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "review")
         at = {name: node(self._work(name), name=name) for name in names}
         both = JoinNode(name="both_reads")
@@ -62,26 +68,43 @@ class AdkEngine(SavedRuns):
         return {"done": "receipt"}
 
     async def _send(self, session: str, part: Part) -> list:
-        return [event async for event in self._runner.run_async(user_id="comparison", session_id=session, new_message=UserContent(parts=[part]))]
+        return [event async for event in self._runner.run_async(user_id="person", session_id=session, new_message=UserContent(parts=[part]))]
+
+    @staticmethod
+    def _go(work: Any) -> Any:
+        with asyncio.Runner() as loop:  # One loop for each call: the service answers on several threads.
+            return loop.run(work, context=copy_context())  # The steps still see whose records are open.
 
     def start(self, case_id: str, context: RunContext) -> dict:
-        state = self.opening(case_id, context)
+        state, context = self.opening(case_id, context), replace(context, engine="adk")
 
         async def work() -> None:
             session = state["trace_id"]
             self._runs[session] = (state, context)
-            await self._runner.session_service.create_session(app_name=self._runner.app_name, user_id="comparison", session_id=session)
+            await self._runner.session_service.create_session(app_name=self._runner.app_name, user_id="person", session_id=session)
             events = await self._send(session, Part(text="Review this case."))
             if not any(session in (event.long_running_tool_ids or ()) for event in events):
                 raise RuntimeError("The ADK workflow did not stop for a person.")
-        self._loop.run(work())
+        self._go(work())
         self.waiting[state["trace_id"]] = (context.scope, state)
         return state["result"]
 
     def decide(self, trace_id: str, choice: dict, scope: str) -> dict:
         state = self.take(trace_id, scope)
-        self._loop.run(self._send(trace_id, Part(function_response=FunctionResponse(id=trace_id, name=ASK, response=choice))))
+        self._go(self._send(trace_id, Part(function_response=FunctionResponse(id=trace_id, name=ASK, response=choice))))
         if not state["receipt"]:
             raise RuntimeError("The ADK workflow did not continue after the decision.")
         self.close(trace_id)
         return state["receipt"]
+
+
+def review(flow: Flow, case_id: str, context: RunContext) -> dict:
+    """One product run with ADK, up to the person. A new engine each time, so nothing of a run stays in memory."""
+    engine = AdkEngine(flow)
+    try:
+        result = engine.start(case_id, context)
+    except TimeoutError:
+        raise AgentInputError("A step did not finish. A run with Google ADK can't be continued, so run the case again.") from None
+    _, state = engine.waiting[result["review_id"]]
+    flow.park(state, context)
+    return result

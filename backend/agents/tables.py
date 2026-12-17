@@ -43,19 +43,26 @@ labels (trace_id TEXT NOT NULL, position BIGINT NOT NULL, {OWNED}, case_id TEXT 
 NAMES = ("runs", "run_steps", "model_calls", "citations", "handoffs", "holds", "decisions", "receipts", "cards", "labels")
 
 
-def _first() -> list[str]:
-    """Version 1. Table names start with agent_, beside the log and the saved steps."""
+SECOND = f"""
+case_events (event_key TEXT PRIMARY KEY, trace_id TEXT NOT NULL, {OWNED}, case_id TEXT NOT NULL, kind TEXT NOT NULL, from_step TEXT NOT NULL,
+  to_role TEXT, hold BOOLEAN, bell_group TEXT, payload_sha256 TEXT NOT NULL)
+"""
+ADDED = {1: NAMES, 2: ("case_events",)}  # The tables of each version.
+
+
+def _tables(text: str, names: tuple[str, ...]) -> list[str]:
+    """Table names start with agent_, beside the log and the saved steps."""
     parts, current = [], ""
-    for line in FIRST.strip().splitlines():
+    for line in text.strip().splitlines():
         if not line.startswith(" ") and current:
             parts.append(current)
             current = ""
         current += f"{line}\n"
     return [f"CREATE TABLE IF NOT EXISTS agent_{part}" for part in (*parts, current)] + [
-        f"CREATE INDEX IF NOT EXISTS agent_{name}_by_owner ON agent_{name} (tenant_id, created_at)" for name in NAMES]
+        f"CREATE INDEX IF NOT EXISTS agent_{name}_by_owner ON agent_{name} (tenant_id, created_at)" for name in names]
 
 
-MIGRATIONS = [_first()]  # Add a list for each later version. Never edit one that a database already has.
+MIGRATIONS = [_tables(FIRST, NAMES), _tables(SECOND, ADDED[2])]  # Add a list for each later version. Never edit one that a database already has.
 
 
 def migrate(run: Run, protect: Callable[[Run, str], None]) -> int:
@@ -66,12 +73,12 @@ def migrate(run: Run, protect: Callable[[Run, str], None]) -> int:
         for statement in statements:
             run(statement)
         run("INSERT INTO agent_schema (version, applied_at) VALUES (?, ?)", (version, datetime.now(timezone.utc).isoformat()))
-        if version == 1:
-            for name in NAMES:
-                protect(run, f"agent_{name}")
-            for row in run("SELECT seq, kind, recorded_at_utc, scope, body, previous_sha256, row_sha256 FROM agent_records ORDER BY seq").fetchall():
-                seq, kind, at, scope, body, previous, digest = row
-                write(run, kind, json.loads(body), scope, at, seq, previous, digest)
+        for name in ADDED[version]:
+            protect(run, f"agent_{name}")
+    if not have:  # All tables are new. A later version has nothing to fill, because older logs have no rows for it.
+        for row in run("SELECT seq, kind, recorded_at_utc, scope, body, previous_sha256, row_sha256 FROM agent_records ORDER BY seq").fetchall():
+            seq, kind, at, scope, body, previous, digest = row
+            write(run, kind, json.loads(body), scope, at, seq, previous, digest)
     return max(have, len(MIGRATIONS))
 
 
@@ -155,7 +162,12 @@ def _label(add: Callable, body: dict, row: dict) -> None:
         note=body.get("note", ""))
 
 
-WRITERS = {"run": _run, "receipt": _receipt, "handoff": _handoff, "card": _card, "label": _label}
+def _event(add: Callable, body: dict, row: dict) -> None:
+    add("case_events", event_key=f"{row['scope']}/{body['id']}", trace_id=body["run_id"], case_id=body["case_id"], kind=body["kind"],
+        from_step=body["from_step"], to_role=body["to_role"], hold=body["hold"], bell_group=body["group"], payload_sha256=body["fingerprint"])
+
+
+WRITERS = {"case_event": _event, "run": _run, "receipt": _receipt, "handoff": _handoff, "card": _card, "label": _label}
 
 
 def main() -> None:
@@ -168,7 +180,7 @@ def main() -> None:
         os.environ["DATABASE_URL"] = direct  # Only in this process.
     store = open_store(Path(os.getenv("HYDROSHIELD_AGENT_STATE", "tmp/agents")))
     print(f"{store.name} is at version {store.version}. " + ", ".join(
-        f"{name} {store.read(f'SELECT COUNT(*) AS n FROM agent_{name}')[0]['n']}" for name in NAMES))
+        f"{name} {store.read(f'SELECT COUNT(*) AS n FROM agent_{name}')[0]['n']}" for names in ADDED.values() for name in names))
 
 
 if __name__ == "__main__":

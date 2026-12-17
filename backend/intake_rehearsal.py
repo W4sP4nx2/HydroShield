@@ -25,6 +25,7 @@ CUTOFF = "2026-12-05T12:00:00Z"
 HORIZON_MINUTES = 60
 SIMULATED_ACK_MINUTES = 12
 MAX_SENSOR_AGE_MINUTES = 2
+INTAKE_LIMIT = 30.0  # NTU. Fictional.
 RULE = RobustRule(
     rule_id="synthetic-intake-turbidity-v1",
     source_kind="iot",
@@ -36,7 +37,7 @@ RULE = RobustRule(
     baseline_median=10.0,
     baseline_mad=0.0,
     robust_z_threshold=3.0,
-    upper_limit=30.0,
+    upper_limit=INTAKE_LIMIT,
     required_observations=2,
     minimum_breaches=2,
 )

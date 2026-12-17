@@ -198,6 +198,7 @@ class RunRecord(Contract):
     result_sha256: Digest
     tenant: TenantId | None = None
     role: RoleId | None = None  # Who started the run. Older runs have none.
+    engine: Literal["langgraph", "adk"] | None = None  # Which framework started the steps. Older runs have none, and used LangGraph.
 
 
 class HumanChoice(Contract):

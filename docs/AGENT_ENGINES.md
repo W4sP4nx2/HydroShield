@@ -1,6 +1,6 @@
 # The review flow in three engines
 
-This compares the product's own review flow in plain Python, LangGraph and Google ADK. The product uses LangGraph. The other two show whether the result depends on the framework, and what the framework costs in time.
+This compares the product's own review flow in plain Python, LangGraph and Google ADK. The product uses LangGraph by default, and a visitor can pick Google ADK for a run. The comparison shows whether the result depends on the framework, and what the framework costs in time.
 
 ## Result
 
@@ -16,7 +16,7 @@ Measured on 2026-12-17, Darwin arm64, with langgraph 1.3.4, google-adk 2.15.1, p
 
 All cases are synthetic, and the AI agents are fixed stand-ins. The times are the engine's own overhead on one computer. They say nothing about the speed or quality of a real AI model.
 
-LangGraph takes longer than Python mostly because the product saves each finished step to disk, so a stopped run can continue. The Python and ADK versions keep a run in memory only.
+LangGraph takes longer than Python mostly because the product saves each finished step to disk, so a stopped run can continue. In this comparison, the Python and ADK versions keep a run in memory only. In the product, a finished ADK run is saved, so any copy of the service can take the decision.
 
 ## What runs
 
@@ -53,7 +53,7 @@ The review cases are the six product cases and the 24 [test cases](../configs/ev
 
 ## Run it yourself
 
-Google ADK is not part of the product, so it gets its own environment:
+Google ADK comes with the `demo` and `adk` groups. For a clean environment of its own:
 
 ```bash
 uv venv tmp/engines --python 3.12

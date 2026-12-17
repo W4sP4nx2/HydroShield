@@ -7,6 +7,7 @@ window.HydroShieldAgentReview = (() => {
   let loaded = false;
   let cameraHost = 'Camera model';
   let browserKey = ''; // Hosted demo only. Never stored, so a reload forgets it.
+  let liveSteps = false; // True where the service saves each step at once.
   let onKeyChange = () => {};
 
   const keyHeader = () => (browserKey ? {'X-AI-Key': browserKey} : {});
@@ -145,6 +146,9 @@ window.HydroShieldAgentReview = (() => {
         ...data.satellite.scenes.filter(() => data.satellite.status !== 'UNAVAILABLE').map((id) =>
           new Option(`${id}: Satellite water map from the trained model (research only)`, id)));
       showModel(data.provider, data.model);
+      const adk = byId('agent-engine').querySelector('[value="adk"]');
+      adk.disabled = !data.engines.adk;
+      liveSteps = data.live_steps;
       setButtons(false);
       say('');
       loaded = true;
@@ -205,11 +209,13 @@ window.HydroShieldAgentReview = (() => {
     const question = byId('agent-question').value;
     void busy(event.currentTarget, 'Agents are reviewing the case…', async () => {
       byId('agent-result').hidden = true;
-      const result = await call('review', 'POST', {case_id: byId('agent-case').value, question}).catch((error) => {
+      const caseId = byId('agent-case').value;
+      const result = await window.HydroShieldTeam.follow(caseId, liveSteps, () => call('review', 'POST',
+        {case_id: caseId, question, engine: byId('agent-engine').value}).catch((error) => {
         if (!error.traceId) throw error;
         say('One step did not finish. Continuing from the last finished step…');
         return call(`runs/${error.traceId}/resume`, 'POST', {question});
-      });
+      }));
       byId('satellite-view').hidden = true;
       if (result.case_id.startsWith('SAT-')) showMaps(await call('satellite', 'POST', {scene_id: result.case_id}), result.facts.M4);
       showReview(result);

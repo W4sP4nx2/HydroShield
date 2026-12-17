@@ -40,7 +40,8 @@ The public site does not use these groups. It has its own short list in `deploy/
 | Shared rules and records | `src/hydroshield/sessions.py`, `roles.py`, `events.py`, `accounts.py` | None | Any of the above |
 | Satellite indices and scores | `src/hydroshield/evaluation/` | NumPy, Rasterio, SciPy | Dashboard code |
 | Training | `src/hydroshield/cli/train_*.py`, `finetune_sen1.py`, `pipelines/` | PyTorch, Transformers | Dashboard code |
-| Framework comparison | `backend/evals/` | Google ADK, in its own environment | Nothing here reaches the site |
+| Second engine | `backend/agents/adk_engine.py` | Google ADK 2.15.1, the `adk` group | Loads only when somebody picks it. LangGraph runs never load it |
+| Framework comparison | `backend/evals/` | Nothing more | Nothing here reaches the site |
 | MCP server | `backend/agents_mcp.py` | `mcp` | PyTorch, pandas |
 
 `tests/test_module_boundaries.py` starts the dashboard, the agents and the camera service, then fails if one of them loaded a package that it must not.
