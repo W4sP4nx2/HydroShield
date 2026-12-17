@@ -319,7 +319,8 @@
     const resize = new ResizeObserver(() => invalidate());
     resize.observe(canvas);
 
-    if (window.HYDROSHIELD_EARTH_TEXTURE) {
+    function paint() {
+      if (!window.HYDROSHIELD_EARTH_TEXTURE || texture || textureRenderPending) return;
       textureRenderPending = true;
       const textureImage = new Image();
       textureImage.onload = () => {
@@ -334,6 +335,8 @@
       };
       textureImage.src = window.HYDROSHIELD_EARTH_TEXTURE;
     }
+    paint();
+    window.addEventListener("hydroshield-part", paint);  // The hosted site loads the picture when its page opens.
     invalidate(true);
     return {
       focus,
@@ -343,6 +346,7 @@
       zoomOut: () => changeZoom(1 / 1.18),
       destroy() {
         textureRenderPending = false;
+        window.removeEventListener("hydroshield-part", paint);
         resize.disconnect();
         if (frame) cancelAnimationFrame(frame);
       },

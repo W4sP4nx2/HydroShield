@@ -67,7 +67,7 @@ def test_the_switch_sends_nothing_but_the_choice_of_catalog():
     code = (DEMO / "language.js").read_text(encoding="utf-8")
     assert code.count("fetch(") == 1 and "method" not in code and "/i18n/" in code
     assert re.findall(r"localStorage\.setItem\((\w+),", code) == ["SAVED"]
-    assert "/i18n" not in (ROOT / "deploy/vercel/vercel.json").read_text(encoding="utf-8")  # The normal route serves it.
+    assert "/i18n" not in (ROOT / "deploy/vercel/vercel.json").read_text(encoding="utf-8")  # The hosted page names its own copies.
     assert "frontend/demo/i18n" in (ROOT / "scripts/build_vercel.sh").read_text(encoding="utf-8")
 
 

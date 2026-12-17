@@ -250,8 +250,7 @@ def create_app(
         request: Request, path: Path, headers: dict[str, str]
     ) -> FileResponse:
         result = FileResponse(path, headers=headers)
-        if not RUN_ID.fullmatch(request.cookies.get(COOKIE, "")):
-            result.set_cookie(COOKIE, uuid4().hex, httponly=True, samesite="strict")
+        start_run(request, result)
         return result
 
     def dashboard_ready() -> str:
@@ -291,6 +290,13 @@ def create_app(
     def catalog(name: Literal["en", "pt-BR", "th"]) -> FileResponse:
         return FileResponse(demo_root / "i18n" / f"{name}.json", headers={"Cache-Control": "no-cache"})
 
+    def start_run(request: Request, response: Response) -> str:
+        run = request.cookies.get(COOKIE, "")
+        if not RUN_ID.fullmatch(run):
+            run = uuid4().hex
+            response.set_cookie(COOKIE, run, httponly=True, samesite="strict", secure=request.url.scheme == "https")
+        return run
+
     def browser_run(request: Request) -> str:
         run = request.cookies.get(COOKIE, "")
         if not RUN_ID.fullmatch(run):
@@ -319,7 +325,7 @@ def create_app(
     @app.get("/demo/intake/state")
     def state(request: Request, response: Response) -> dict:
         response.headers["Cache-Control"] = "no-store"
-        run = browser_run(request)
+        run = start_run(request, response)  # The hosted pages are plain files, so the session starts here.
         current = {
             (case_id, case["evidence_sha256"]) for case_id, case in cases.items()
         }

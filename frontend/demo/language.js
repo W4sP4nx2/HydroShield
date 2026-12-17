@@ -160,8 +160,11 @@ window.HydroShieldLang = (() => {
     watcher.takeRecords(); // Our own changes.
   });
 
+  // The hosted page lists catalog files that the browser may keep. The local demo serves them at a fixed address.
+  const kept = JSON.parse(document.querySelector('meta[name="hydroshield-catalogs"]')?.content ?? '{}');
+
   async function catalog(name) {
-    const response = await fetch(`/i18n/${name}.json`);
+    const response = await fetch(kept[name] ?? `/i18n/${name}.json`);
     if (!response.ok) throw new Error('The language could not be loaded.');
     return response.json();
   }

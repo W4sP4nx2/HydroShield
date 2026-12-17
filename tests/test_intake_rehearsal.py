@@ -40,7 +40,7 @@ def test_dashboard_mounts_existing_model_api_with_release_gate(tmp_path, monkeyp
 def test_intake_api_from_evidence_to_durable_ack_and_full_cohort(tmp_path):
     database = tmp_path / "rehearsal.sqlite3"
     with TestClient(create_app(database), base_url=ORIGIN) as client:
-        assert client.get("/demo/intake/state").status_code == 401
+        assert client.get("/demo/research/hackberry-bay").status_code == 401  # No browser session yet.
         assert client.get("/intake-rehearsal").status_code == 200
         before = client.get("/demo/intake/state").json()
         qualified, held = before["cases"]

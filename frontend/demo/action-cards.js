@@ -144,8 +144,10 @@ window.HydroShieldCards = (() => {
     if (!path.includes(byId('bell-panel')) && !path.includes(byId('bell'))) close(false);
   });
 
+  let watched = null;
   window.HydroShieldRoles.watch((current) => {
-    role = current.id;
+    if (watched === current.id) return;  // A renewed sign-in has the same tasks.
+    watched = role = current.id;
     known = null;  // Another role has other cards, so none of them is news.
     void load();
   });
@@ -153,7 +155,6 @@ window.HydroShieldCards = (() => {
     counted = event.detail.notifications;
     count();
   });
-  void load();
   setInterval(() => { if (!document.hidden && !document.activeElement?.closest('.cards-list')) void load(); }, REFRESH_MS);
   return {load: () => { void load(); }};
 })();

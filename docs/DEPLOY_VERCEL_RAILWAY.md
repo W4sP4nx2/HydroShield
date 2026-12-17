@@ -21,6 +21,20 @@ The public demo is one product at [hydroshield-demo.vercel.app](https://hydroshi
 
 Open **Technical settings**, then **API playground**, to call the forwarded routes.
 
+### What the browser keeps
+
+[scripts/static_pages.py](../scripts/static_pages.py) splits the one-file dashboard for the hosted site. The local demo keeps the one file.
+
+| Part | Served by | Kept by the browser |
+|---|---|---|
+| Styles, scripts, research data and translations, under `/assets` | Vercel's static files | One year. The file name holds a hash of its content, so a change gets a new name |
+| The two pages | Vercel's static files | Checked on every visit |
+| Sign-in, cases, records, the bell | Python | Never |
+
+The globe picture and the data for Turbidity replay, Review timing and One daily review load when their page first opens ([frontend/demo/late-parts.js](../frontend/demo/late-parts.js)).
+
+To see how much of the plan is used, run `npx vercel billing usage`. Don't point an uptime monitor at `/agents/ready`. It checks the satellite model and used about 0.7 seconds of computing time per call on 17 December 2026. Use `/agents/health` instead.
+
 ## Rules
 
 - Never deploy `.env`, real utility data or `HydroShield-data` to a public host.
