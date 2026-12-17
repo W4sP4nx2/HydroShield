@@ -165,10 +165,23 @@ window.HydroShieldTeam = (() => {
     frame({...found, chips: paced ? [] : found.chips});
     window.HydroShieldDuty.show(null);
     if (!from) clear();
+    const repeats = new Map();
     for (const message of found.messages.slice(from)) {
+      const same = message.kind === 'Refusal' ? message.summary : message.id;
+      const before = repeats.get(same);
+      if (before) {  // The same refusal again: one line with a count.
+        before.count += 1;
+        before.badge.textContent = `× ${before.count}`;
+        before.badge.hidden = false;
+        continue;
+      }
       const {from_agent: sender, kind} = message;
       const step = kind === 'Refusal' ? 'person' : Object.keys(STEPS).find((name) => STEPS[name].includes(sender)) ?? 'rule';
-      byId(`team-${step}`).append(bubble(message, found.messages));
+      const node = bubble(message, found.messages);
+      const badge = make('span', {className: 'pill neutral', hidden: true});
+      node.querySelector('.team-line').append(badge);
+      repeats.set(same, {count: 1, badge});
+      byId(`team-${step}`).append(node);
       if (paced && !still) await wait(STEP_MS);
       if (mine !== turn) return;
     }

@@ -120,7 +120,7 @@ def test_a_run_in_order_needs_no_note(make):  # noqa: F811
     assert kinds(client) == []
     client.post("/api/decision", json={"review_id": trace, "decision": "APPROVE", "reviewer": "T"})
     feed = client.get("/api/handovers").json
-    assert feed == {"notes": [], "runs": 1, "decisions": 1, "agreed": 1}
+    assert feed == {"notes": [], "runs": 1, "decisions": 1, "older": 0, "agreed": 1}
 
 
 def test_a_rejected_step_is_a_note_until_the_run_is_labelled(make):  # noqa: F811
@@ -197,9 +197,45 @@ def test_a_missing_record_is_found_on_both_sides(tmp_path, result):
     assert watch(ReadOnly(store, "local"), now)["notes"] == []
 
 
+def test_the_same_problem_is_one_note_and_watching_again_adds_nothing(make):  # noqa: F811
+    client = make()
+    traces = []
+    for _ in range(4):
+        traces.append(review(client, "INTAKE-02").json["review_id"])
+        client.post("/api/decision", json={"review_id": traces[-1], "decision": "REJECT", "reviewer": "T"})
+    first, again = (client.get("/api/handovers").json for _ in range(2))
+    note, = first["notes"]
+    assert first == again and (note["kind"], note["seen"], note["review_id"]) == ("PERSON_DISAGREED", 4, traces[-1])
+    client.post(f"/api/runs/{traces[-1]}/label", json={"label": "BAD", "reason": "WRONG_STEP", "note": ""})
+    assert kinds(client) == []  # One label answers all four.
+    other = review(client, "FLOOD-01").json["review_id"]
+    client.post("/api/decision", json={"review_id": other, "decision": "REJECT", "reviewer": "T"})
+    assert [(note["case_id"], note["seen"]) for note in client.get("/api/handovers").json["notes"]] == [("FLOOD-01", 1)]
+
+
+@pytest.mark.parametrize("case", ["INTAKE-01", "INTAKE-02", "FLOOD-01", "WATER-01"])
+def test_a_forward_always_writes_its_handoff(make, case):  # noqa: F811
+    client = make()
+    trace = review(client, case).json["review_id"]
+    receipt = client.post("/api/decision", json={"review_id": trace, "decision": "APPROVE", "reviewer": "T"}).json
+    handoff_row, = [json.loads(row.body) for row in rows(client).rows("handoff", "local")]
+    assert handoff_row["review_id"] == trace and handoff_row["receipt_sha256"] == receipt["record_sha256"] and receipt["tenant"]
+    assert kinds(client) == []
+
+
+def test_decisions_imported_from_before_handoffs_were_kept_make_no_note(tmp_path, result):
+    """They have no run to open, so nobody could ever close such a note."""
+    store = SqliteStore(tmp_path / "old.sqlite3")
+    for number, decision in enumerate(("APPROVE", "REJECT")):
+        receipt = receipt_for({**result, "review_id": str(number) * 32}, decision, "Tester", AT, "supervisor", "demo")
+        old = {name: value for name, value in receipt.items() if name not in ("tenant", "reviewer_role")}
+        store.append("local", Item("receipt", old["review_id"], {**old, "record_sha256": record_digest(old)}))
+    assert watch(ReadOnly(store, "local"), datetime.now(UTC)) == {"notes": [], "runs": 0, "decisions": 2, "older": 2, "agreed": 1}
+
+
 def test_the_monitor_sees_one_visitor_only(make):  # noqa: F811
     client = make()
     review(client, "INTAKE-02")
     for scope in ("someone-else", "city-b:local"):
-        assert watch(ReadOnly(rows(client), scope), datetime.now(UTC) + timedelta(days=1)) == {"notes": [], "runs": 0, "decisions": 0, "agreed": 0}
+        assert watch(ReadOnly(rows(client), scope), datetime.now(UTC) + timedelta(days=1)) == {"notes": [], "runs": 0, "decisions": 0, "older": 0, "agreed": 0}
     assert json.dumps(acting(client, "everyone").get("/api/handovers").json)

@@ -50,6 +50,7 @@ class HandoverNote(Contract):
     review_id: ReviewId
     title: Text
     text: Text
+    seen: int = Field(ge=1)  # Runs with the same case, check and evidence. They make one note, about the newest run.
     hold: bool  # Copied from the run. The monitor never sets it.
     at: Annotated[str, Field(pattern=r"^\d{4}-\d\d-\d\dT")]
 
@@ -58,11 +59,12 @@ class HandoverFeed(Contract):
     notes: list[HandoverNote]
     runs: int = Field(ge=0)
     decisions: int = Field(ge=0)
+    older: int = Field(ge=0)  # Decisions imported from before runs and handoffs were kept. Nobody can open or label them, so they make no note.
     agreed: int = Field(ge=0)  # Decisions that approved the agents' step with no open concern.
 
     @model_validator(mode="after")
     def totals(self):
-        if not self.agreed <= self.decisions:
+        if not max(self.agreed, self.older) <= self.decisions:
             raise ValueError("The totals do not fit together.")
         return self
 
@@ -88,14 +90,15 @@ def watch(records: ReadOnly, now: datetime, signals: dict[str, Signal] | None = 
     labelled = {row["trace_id"] for row in records.rows("label")}
     newest = {run["case_id"]: run for run in runs.values()}
     undecided = Counter((run["case_id"], run["evidence_sha256"]) for trace_id, run in runs.items() if trace_id not in receipts)
-    notes, agreed = [], 0
+    notes, agreed, older = [], 0, 0
+    groups: dict[tuple[str, ...], list[tuple]] = {}  # Later finds about finished runs, by check, case and evidence.
 
-    def note(kind: str, text: str, case_id: str, review_id: str, hold: bool, at: str) -> None:
-        notes.append({"id": hashlib.sha256(f"{kind}:{text}:{review_id}".encode()).hexdigest()[:16], "kind": kind, "case_id": case_id,
+    def note(kind: str, text: str, case_id: str, review_id: str, hold: bool, at: str, seen: int = 1) -> None:
+        notes.append({"seen": seen, "id": hashlib.sha256(f"{kind}:{text}:{review_id}".encode()).hexdigest()[:16], "kind": kind, "case_id": case_id,
                       "review_id": review_id, "title": TITLES[kind].format(case_id), "text": TEXTS[text], "hold": hold, "at": at})
 
     for case_id, run in newest.items():
-        about = (case_id, run["trace_id"], run["hold"], run["finished_at"])
+        about = (case_id, run["trace_id"], run["hold"], run["finished_at"], max(1, undecided[case_id, run["evidence_sha256"]]))
         if run["trace_id"] in receipts:
             continue
         if now - datetime.fromisoformat(run["finished_at"]) > STALE:
@@ -108,15 +111,24 @@ def watch(records: ReadOnly, now: datetime, signals: dict[str, Signal] | None = 
         about = (receipt["case_id"], review_id, receipt["hold"], receipt["recorded_at_utc"])
         approved, concern = receipt["decision"] == "APPROVE", runs.get(review_id, {}).get("concern") not in (None, "NONE")
         agreed += approved and not concern
-        if not (approved and not concern) and review_id not in labelled:
-            note("PERSON_DISAGREED", "approved" if approved else "rejected", *about)
+        if not receipt.get("tenant"):  # Every receipt since runs and handoffs are kept names its tenant.
+            older += 1
+            continue
+        if not (approved and not concern):
+            key = ("PERSON_DISAGREED", "approved" if approved else "rejected", receipt["case_id"], receipt["evidence_sha256"])
+            if review_id in labelled:
+                groups.pop(key, None)  # The label answers the earlier ones too: same case, same evidence, same disagreement.
+            else:
+                groups.setdefault(key, []).append(about)
         if approved and review_id not in handoffs:
-            note("MISSING_RECORD", "no_handoff", *about)
+            groups.setdefault(("MISSING_RECORD", "no_handoff", receipt["case_id"], receipt["evidence_sha256"]), []).append(about)
     for review_id, handoff in handoffs.items():
         if receipts.get(review_id, {}).get("record_sha256") != handoff["receipt_sha256"]:
             at = runs.get(review_id, {}).get("finished_at") or now.isoformat()
-            note("MISSING_RECORD", "no_receipt", handoff["case_id"], review_id, handoff["hold"], at)
-    return checked(HandoverFeed, {"notes": notes, "runs": len(runs), "decisions": len(receipts), "agreed": agreed})
+            groups.setdefault(("MISSING_RECORD", "no_receipt", handoff["case_id"], ""), []).append((handoff["case_id"], review_id, handoff["hold"], at))
+    for (kind, text, *_), found in groups.items():
+        note(kind, text, *found[-1], len(found))
+    return checked(HandoverFeed, {"notes": notes, "runs": len(runs), "decisions": len(receipts), "older": older, "agreed": agreed})
 
 
 def card(note: dict, tenant: str) -> dict:

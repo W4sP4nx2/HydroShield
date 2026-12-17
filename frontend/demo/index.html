@@ -529,10 +529,11 @@
             <div class="panel-heading"><div><h3 id="team-title" tabindex="-1">Agent conversation</h3><p class="muted" id="team-case"></p></div>
               <button type="button" class="button subtle" id="team-replay" hidden>Replay</button></div>
             <p class="muted">Read-only. HydroShield sends no commands to pumps, valves or controllers.</p>
-            <p class="muted" id="team-agents-hint">Choose a head to read that agent’s instructions.</p>
-            <ul id="team-agents" class="team-agents" aria-labelledby="team-agents-hint"></ul>
             <ul id="team-chips" class="team-chips" aria-label="Case state"></ul>
-            <p class="muted">Robot heads are agents. Open a line to see what the agent did and the checked message it sent.</p>
+            <details class="info"><summary>The agents and their instructions</summary>
+              <p>Robot heads are agents. Open a line below to see what the agent did and the checked message it sent.</p>
+              <p id="team-agents-hint">Choose a head to read that agent’s instructions.</p>
+              <ul id="team-agents" class="team-agents" aria-labelledby="team-agents-hint"></ul></details>
             <section class="duty-step" aria-labelledby="duty-reading"><h4 id="duty-reading" tabindex="-1"><span>1</span> · <span>Reading</span></h4><p class="duty-line" id="duty-reading-line"></p>
               <ul id="duty-readings" class="duty-readings"></ul>
               <ol id="team-reading" class="team-messages"></ol></section>
@@ -578,30 +579,31 @@
         </article>
         <article class="panel" aria-labelledby="activity-title">
           <div class="panel-heading">
-            <div><h2 id="activity-title" tabindex="-1">Cases and handoffs</h2><p class="muted">Agents suggest. A person decides. The list stays in this tab, and every handoff is simulated.</p></div>
+            <div><h2 id="activity-title" tabindex="-1">Cases and handoffs</h2><p class="muted">Agents suggest. A person decides.</p>
+              <details class="info"><summary>About this list</summary><p>The list stays in this tab, and every handoff is simulated. These are risk signals. A person or a laboratory must confirm them. Forwarding a step never releases a hold.</p></details></div>
             <button type="button" id="activity-run" class="button primary">Run all cases</button>
           </div>
-          <p class="muted">These are risk signals. A person or a laboratory must confirm them. Forwarding a step never releases a hold.</p>
           <p id="activity-status" role="status" aria-live="polite"></p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Cases and handoffs table"><table class="activity-table">
             <thead><tr><th scope="col">Case</th><th scope="col">Next step</th><th scope="col">Handoffs</th><th scope="col">Hold</th><th scope="col">Decision and receipt</th></tr></thead>
             <tbody id="activity-cases"></tbody></table></div>
           <h3>Handover checks</h3>
-          <p class="muted">A monitor with fixed rules checks each handover and decision. It only tells people what to look at. It cannot decide or release anything.</p>
           <p id="handover-count" class="muted"></p>
+          <details class="info"><summary>About these checks</summary><p>A monitor with fixed rules checks each handover and decision. It only tells people what to look at. It cannot decide or release anything.</p><p id="handover-older"></p></details>
           <ul id="handover-notes" class="handover-notes"></ul>
-          <h3>How a case is decided</h3>
-          <div id="activity-paths"></div>
-          <h3 id="runs-title">Run history</h3>
+          <details class="fold"><summary><h3>How a case is decided</h3></summary>
+          <div id="activity-paths"></div></details>
+          <details class="fold"><summary><h3 id="runs-title">Run history</h3> <span class="pill neutral" id="runs-count">0</span></summary>
           <p class="muted">Each run keeps its plan, steps, sources and tokens. Prompts, questions and keys are never saved. Label a run good or bad to help test the agents.</p>
           <p class="muted" id="records-note" hidden></p>
           <div class="table-wrap" tabindex="0" role="region" aria-labelledby="runs-title"><table class="activity-table">
             <thead><tr><th scope="col">Case</th><th scope="col">Time</th><th scope="col">Effort</th><th scope="col">Tokens</th><th scope="col">Decision</th><th scope="col">Label</th><th scope="col">Steps</th></tr></thead>
             <tbody id="runs-list"></tbody></table></div>
           <p id="runs-failures" class="muted"></p>
+          </details>
           <p id="runs-status" role="status"></p>
           <section id="run-detail" aria-labelledby="run-detail-title" hidden></section>
-          <div id="records-panel"><h3>Records</h3>
+          <details class="fold" id="records-panel"><summary><h3>Records</h3></summary>
           <p class="muted">Every decision, handoff, card and alert is added to one log. Each row stores the hash of the row before it, so a changed row shows up.</p>
           <p class="records-off muted">Downloads are turned off on the public site, because receipts hold typed names.</p>
           <p id="records-role" class="muted"></p>
@@ -612,7 +614,7 @@
             <button class="button subtle" id="records-export">Download</button>
             <button type="button" class="button subtle" id="records-verify">Check the log</button>
           </form>
-          <p id="records-status" role="status"></p></div>
+          <p id="records-status" role="status"></p></details>
         </article>
         <details class="dev-details">
           <summary>For developers: agents, typed messages and service contracts</summary>

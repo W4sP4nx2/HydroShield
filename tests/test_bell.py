@@ -48,8 +48,8 @@ def test_many_notes_about_a_case_stay_one_card_and_information_is_not_counted(ma
     assert service["group"] == "FYI" and (role != "everyone" or feed["unread"] == 0)
     if role == "analyst":
         note = next(card for card in feed["cards"] if card["case_id"] == "INTAKE-02")
-        assert note["updates"] == 3
-        after = client.post("/api/cards/ack", json={"card_id": note["id"]}).json  # One click closes all three notes.
+        assert note["updates"] == 1  # The monitor already made one note of the three runs.
+        after = client.post("/api/cards/ack", json={"card_id": note["id"]}).json  # One click closes it.
         assert "INTAKE-02" not in {card["case_id"] for card in after["cards"]}
 
 

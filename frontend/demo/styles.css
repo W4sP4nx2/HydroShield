@@ -2036,16 +2036,71 @@ summary:focus-visible {
   margin: 12px 0;
 }
 
-.handover-notes {
-  display: grid;
-  gap: 12px;
+.info summary {
+  min-height: 28px;
+  align-content: center;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.info p {
+  margin: 4px 0 8px;
+}
+
+.fold {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.fold > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.fold > summary h3 {
+  display: inline;
   margin: 0;
-  padding: 0;
+}
+
+.handover-notes summary {
+  min-height: 40px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.check-count {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 13px;
+}
+
+.check-lines {
+  margin: 0 0 8px;
+  padding: 0 0 0 18px;
   list-style: none;
 }
 
-.handover-notes p {
-  margin: 4px 0 8px;
+.check-lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 4px 0;
+}
+
+.check-lines li > span {
+  flex: 1 1 240px;
+}
+
+.handover-notes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .role-option small {

@@ -12,6 +12,10 @@ window.HydroShieldRuns = (() => {
   const REASONS = {WRONG_STEP: 'Wrong next step', WRONG_FACT: 'Wrong fact', BAD_CITATION: 'Source does not support it',
     INCOMPLETE: 'Something is missing', HOLD_PROBLEM: 'Problem with the hold', UNCLEAR: 'Hard to understand', OTHER: 'Other'};
   const DECISIONS = {APPROVE: 'Approved', REJECT: 'Rejected'};
+  // Each handover check: its chip, its colour and its short name beside the count. The most pressing comes first.
+  const CHECKS = {STALE_HANDOVER: ['Waiting for a decision', 'amber', 'Waiting'], MISSING_RECORD: ['Record missing', 'amber', 'Missing record'],
+    LIKELY_FALSE_ALARM: ['Possible false alarm', 'neutral', 'False alarm'], PERSON_DISAGREED: ['People disagreed', 'neutral', 'Disagreed']};
+  const CHECK_ORDER = Object.keys(CHECKS);
   const byId = (id) => document.getElementById(id);
   const make = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -134,18 +138,39 @@ window.HydroShieldRuns = (() => {
   async function handovers() {
     const feed = await call('handovers');
     byId('handover-count').textContent = feed.decisions ? `People agreed with the agents in ${feed.agreed} of ${feed.decisions} decisions.` : 'No decision yet, so there is nothing to compare.';
-    byId('handover-notes').replaceChildren(...(feed.notes.length ? feed.notes.map((note) => {
+    byId('handover-older').textContent = feed.older ? `Decisions from before runs were kept: ${feed.older}. They have no steps to open, so they get no note.` : '';
+    const cases = new Map();
+    for (const note of feed.notes) cases.set(note.case_id, [...(cases.get(note.case_id) ?? []), note]);
+    const rank = (notes) => Math.min(...notes.map((note) => CHECK_ORDER.indexOf(note.kind)));
+    const found = [...cases].sort(([a, first], [b, second]) => rank(first) - rank(second) || a.localeCompare(b));
+    byId('handover-notes').replaceChildren(...(found.length ? found.map(checksOf) : [make('li', {className: 'muted', textContent: 'Every handover is in order.'})]));
+  }
+
+  // One closed row for each case: its most pressing check, a count for each check, and the details inside.
+  function checksOf([caseId, notes]) {
+    const kinds = CHECK_ORDER.map((kind) => [kind, notes.filter((note) => note.kind === kind)]).filter(([, same]) => same.length);
+    const total = (same) => same.reduce((sum, note) => sum + note.seen, 0);
+    const lines = kinds.map(([, same]) => {
+      const last = same.reduce((newest, note) => (note.at > newest.at ? note : newest));
       const button = make('button', {type: 'button', className: 'button subtle', textContent: 'Show steps'});
-      button.setAttribute('aria-label', `Show steps of ${note.case_id}, ${at(note.at)}`);
-      button.addEventListener('click', () => { void open(note.review_id); });
-      return make('li', {}, make('b', {textContent: note.title}), make('p', {className: 'muted', textContent: note.text}), button);
-    }) : [make('li', {className: 'muted', textContent: 'Every handover is in order.'})]));
+      button.setAttribute('aria-label', `Show steps of ${caseId}, ${at(last.at)}`);
+      button.addEventListener('click', () => { void open(last.review_id); });
+      return make('li', {}, make('span', {}, make('span', {textContent: last.text}), ' ',
+        make('span', {className: 'muted', textContent: `Runs: ${total(same)}. Latest: ${at(last.at)} UTC.`})), button);
+    });
+    const [name, tone] = CHECKS[kinds[0][0]];
+    const id = `checks-${caseId}`;
+    return make('li', {}, make('details', {id, open: byId(id)?.open ?? false},
+      make('summary', {}, make('b', {textContent: caseId}), ' ', make('span', {className: `pill ${tone}`, textContent: name}), ' ',
+        ...kinds.flatMap(([kind, same]) => [make('span', {className: 'muted check-count', textContent: `${CHECKS[kind][2]}: ${total(same)}`}), ' '])),
+      make('ul', {className: 'check-lines'}, ...lines)));
   }
 
   async function load() {
     try {
       await handovers();
       const feed = await call('runs');
+      byId('runs-count').textContent = String(feed.runs.length);
       byId('runs-list').replaceChildren(...(feed.runs.length ? feed.runs.map(row)
         : [make('tr', {}, make('td', {colSpan: 7, textContent: 'No run yet. Review a case first.'}))]));
       byId('runs-failures').textContent = feed.failures.length
