@@ -97,6 +97,7 @@ def test_overview_counts_calls_failures_and_cache(make):  # noqa: F811
     client = make(provider())
     empty = client.get("/api/overview").json
     assert (empty["runs_today"], empty["cards_waiting"] > 0, empty["holds_open"]) == (0, True, 5)
+    assert empty["decisions_waiting"] == 0
     client.post("/api/key", json={"key": KEY})
     review(client)
     review(client)
@@ -105,6 +106,7 @@ def test_overview_counts_calls_failures_and_cache(make):  # noqa: F811
     assert found["ai"][0] == {"provider": "OpenRouter", "calls": 2, "tokens": 20} and found["cache"]["hits"] >= 2
     assert (found["runs_today"], found["effort_today"], found["hydro"]["refused"]) == (2, {"TRIAGE": 2}, 1)
     assert found["peak_memory_mb"] > 0 and SystemOverview.model_validate_json(json.dumps(found))
+    assert found["decisions_waiting"] == 1  # Two reviews of one case ask for one decision.
     with pytest.raises(ValueError):
         SystemOverview.model_validate_json(json.dumps({**found, "note": "x"}))
 

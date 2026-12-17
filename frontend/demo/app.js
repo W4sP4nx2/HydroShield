@@ -461,7 +461,7 @@ function updateScopeHint() {
     } else if (endpoint === '/demo/intake/state') {
       byId('scope-hint').textContent = 'Intake cases and handoffs for this browser';
     } else if (endpoint === '/demo/rag/agent-brief') {
-      byId('scope-hint').textContent = 'Local research runner · switch engine ("langchain" | "langgraph") and llm_provider ("none" | "ollama")';
+      byId('scope-hint').textContent = 'Local research runner, not the product engine · switch engine ("langgraph" | "langchain") and llm_provider ("none" | "ollama")';
     } else if (endpoint in EDGE_GET_SCOPES) {
       byId('scope-hint').textContent = 'Live mounted edge API (GET) · permission: ' + EDGE_GET_SCOPES[endpoint];
     } else {
@@ -679,13 +679,14 @@ function intakeSummaryCard(record, acknowledgement, handoff) {
   const guidance = element('div', undefined, 'intake-next-step');
   const basis = element('p', undefined, 'muted');
   basis.append(element('strong', 'Why'), document.createTextNode(' ' + reason));
-  guidance.append(element('h4', 'Suggested next step'), element('p', next), basis);
+  guidance.append(element('h4', 'Suggested next step'), element('p', next));
+  const more = element('details', undefined, 'info');
+  more.append(element('summary', 'Reason and source'), basis, element('p', source, 'muted'), element('p', age, 'muted'));
   const link = element('a', action, 'button subtle');
   link.href = '/intake-rehearsal#intake-case-' + encodeURIComponent(id);
   link.setAttribute('aria-label', action + ' for ' + id);
   card.append(
-    heading, readings, element('p', source, 'muted'), element('p', age, 'muted'),
-    guidance, link,
+    heading, readings, guidance, link, more,
   );
   return card;
 }
@@ -734,16 +735,6 @@ function renderIndicators(gauge) {
     ' limit · ' + distanceFromLimit(latest.value, gauge.threshold, gauge.unit);
   byId('summary-gauge-time').textContent =
     gauge.source + ' · ' + formatReadingTime(latest.time);
-  const available = cyberFeeds.filter((feed) => feed.received === feed.expected).length;
-  byId('summary-ot-feeds').textContent = available + ' / ' + cyberFeeds.length + ' current · Synthetic';
-  const {pilot: {acknowledgement: pilot, review_burden: burden}} = WATER_PILOT_SCENARIOS.matched.comparison;
-  byId('headline-time').textContent = pilotMinutes(pilot.median_acknowledgement_minutes);
-  byId('headline-time-detail').textContent = `Median from the first qualifying warning to an operator's acknowledgement. ` +
-    `${pilot.acknowledged_cases} of ${pilot.mature_cases} cases were acknowledged in time.`;
-  byId('headline-false').textContent = (burden.false_review_count / burden.station_days).toFixed(2);
-  byId('headline-false-detail').textContent = `False reviews per station-day: ${burden.false_review_count} in ${burden.station_days} days. The proposed limit is 0.10.`;
-  byId('summary-pilot-coverage').textContent = pilot.acknowledged_cases + ' / ' + pilot.mature_cases;
-  byId('summary-pilot-status').textContent = 'Matched synthetic · ' + pilot.acknowledgement_window_minutes + ' min horizon';
 }
 
 function renderFrameworkReceipt() {

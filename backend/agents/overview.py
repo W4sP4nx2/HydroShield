@@ -23,6 +23,7 @@ from hydroshield.roles import Permission, TenantId
 
 from .access import current_role, require
 from .cache import BoundedCache
+from .cards import decisions_waiting
 from .contracts import CONTRACTS, Contract, Effort, SharedRecords, checked
 from .http_input import RequestError
 from .run_contracts import StepFailure
@@ -73,6 +74,7 @@ class SystemOverview(Contract):
     cache: CacheUse
     holds_open: int = Field(ge=0)
     cards_waiting: int = Field(ge=0)
+    decisions_waiting: int = Field(ge=0)
     peak_memory_mb: int = Field(ge=0)
     hydro: HydroUse
     records: SharedRecords | None
@@ -139,7 +141,7 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
             "ai": [{"provider": name, "calls": ai.calls[name], "tokens": ai.tokens[name]} for name in ("OpenRouter", "Gemini", "Groq")],
             "failures": dict(ai.failures),
             "cache": {"hits": sum(item.hits for item in caches), "misses": sum(item.misses for item in caches)},
-            "holds_open": held(), "cards_waiting": len(cards()), "peak_memory_mb": peak_memory_mb(),
+            "holds_open": held(), "cards_waiting": len(cards()), "decisions_waiting": decisions_waiting(store, scope()), "peak_memory_mb": peak_memory_mb(),
             "records": shared.model_dump() if isinstance(store, VisitorStore) and (shared := store.usage()) else None,
             "hydro": {"answered": counts["hydro.scope.ANSWERED"],
                       "refused": counts["hydro.scope.SAFETY_OR_CONTROL"] + counts["hydro.scope.NOT_IN_SOURCES"]}}))
@@ -155,6 +157,6 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
 
 
 CONTRACTS.update({
-    "system-overview": (SystemOverview, "Agent service", "System overview page", "Numbers only. No case text, name, key or question."),
+    "system-overview": (SystemOverview, "Agent service", "Overview and System overview pages", "Numbers only. No case text, name, key or question."),
     "log-event": (Event, "Every service", "Log file and System overview page", "Fixed fields with strict patterns. Only two roles see the list."),
 })

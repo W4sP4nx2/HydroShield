@@ -13,6 +13,7 @@
   <script defer src="pilot-receipt.js"></script>
   <script defer src="routing-review.js"></script>
   <script defer src="framework-receipt.js"></script>
+  <script defer src="ai-test-receipt.js"></script>
   <script defer src="flood-review.js"></script>
   <script defer src="workload-fit.js"></script>
   <script defer src="language.js"></script>
@@ -30,6 +31,7 @@
   <script defer src="hydro-chat.js"></script>
   <script defer src="case-frame.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="overview-cards.js"></script>
 </head>
 <body>
   <a class="skip" href="#workspace">Skip to workspace</a>
@@ -87,27 +89,31 @@
           <h1>Municipal review queue</h1>
         </div>
         <p class="muted limits-line" data-translate></p>
-        <div class="metrics headline-metrics" role="group" aria-label="Headline measures from the synthetic pilot">
-          <article class="stat"><span class="stat-name">Time to acknowledgement, simulated pilot</span><strong id="headline-time"></strong><span id="headline-time-detail"></span></article>
-          <article class="stat"><span class="stat-name">False reviews per station-day, simulated pilot</span><strong id="headline-false"></strong><span id="headline-false-detail"></span></article>
+        <div class="metrics overview-cards" role="group" aria-label="HydroShield at a glance">
+          <article class="stat"><span class="stat-name">Cases on hold</span><strong id="card-holds"></strong><span class="pill neutral" id="card-holds-status">Checking</span><details class="info"><summary>Details</summary><div id="card-holds-details"></div></details></article>
+          <article class="stat"><span class="stat-name">Waiting for a decision</span><strong id="card-waiting"></strong><span class="pill neutral" id="card-waiting-status">Checking</span><details class="info"><summary>Details</summary><div id="card-waiting-details"></div></details></article>
+          <article class="stat"><span class="stat-name">Agent engine</span><strong id="card-engine"></strong><span class="pill neutral" id="card-engine-status">Checking</span><details class="info"><summary>Details</summary><div id="card-engine-details"></div></details></article>
+          <article class="stat"><span class="stat-name">Real AI test</span><strong id="card-test"></strong><span class="pill neutral" id="card-test-status">Checking</span><details class="info"><summary>Details</summary><div id="card-test-details"></div></details></article>
+          <article class="stat"><span class="stat-name">Time to acknowledgement, simulated pilot</span><strong id="card-time"></strong><span class="pill neutral" id="card-time-status">Checking</span><details class="info"><summary>Details</summary><div id="card-time-details"></div></details></article>
+          <article class="stat"><span class="stat-name">False reviews per station-day, simulated pilot</span><strong id="card-false"></strong><span class="pill neutral" id="card-false-status">Checking</span><details class="info"><summary>Details</summary><div id="card-false-details"></div></details></article>
         </div>
-        <div class="municipal-layout">
-          <article class="panel" aria-labelledby="intake-overview-title">
-            <h2 id="intake-overview-title">Intake cases</h2>
-            <p id="intake-overview-status" class="muted" role="status">Checking replay evidence…</p>
-            <div id="summary-intake" class="intake-overview"></div>
-            <a class="button subtle" id="intake-overview-link" href="/intake-rehearsal" hidden>Open intake rehearsal</a>
-          </article>
-          <section class="panel intake-pipeline" aria-labelledby="intake-pipeline-title">
-            <h2 id="intake-pipeline-title">Data pipeline</h2>
-            <ol role="list">
-              <li><strong>Collect evidence</strong><p>Read turbidity, SCADA feed status and bench lab results.</p></li>
-              <li><strong>Check data quality</strong><p>Verify the site, units, scheduled readings and freshness.</p></li>
-              <li><strong>Apply the intake rule</strong><p>Use valid, scheduled turbidity readings to qualify or hold the case.</p></li>
-              <li><strong>Record human review</strong><p>Show the next reviewer, the reason and any recorded handoff.</p></li>
-            </ol>
-          </section>
-        </div>
+        <article class="panel" aria-labelledby="intake-overview-title">
+          <div class="panel-heading"><h2 id="intake-overview-title">Intake cases</h2><a class="button subtle" id="intake-overview-link" href="/intake-rehearsal" hidden>Open intake rehearsal</a></div>
+          <p id="intake-overview-status" class="muted" role="status">Checking replay evidence…</p>
+          <div id="summary-intake" class="intake-overview"></div>
+        </article>
+        <details class="panel fold" id="team-adds">
+          <summary>What the agent team adds to an LLM</summary>
+          <p class="muted">The team runs in LangGraph. Without an AI key, fixed rules choose the step and no LLM is used.</p>
+          <ul class="team-adds">
+            <li><h3>Prompts</h3><p class="muted"><span>An LLM alone:</span> <span>Answers one message at a time.</span></p><p>Triage and the challenger each follow fixed instructions. Agentic actions shows them in full.</p><div><span class="pill teal">Built</span><details class="info"><summary>Evidence</summary><p><code>backend/agents/instructions.py</code></p><p><code>test_instructions_show_the_prompt_that_the_model_really_gets</code></p></details></div></li>
+            <li><h3>Memory</h3><p class="muted"><span>An LLM alone:</span> <span>Forgets the last message.</span></p><p>A new run reads the hold, the open concerns and earlier decisions on the case. LangGraph saves each step.</p><div><span class="pill teal">Built</span><details class="info"><summary>Evidence</summary><p>The Everyone role cannot read earlier decisions.</p><p>Saved steps are kept for 7 days. The public site keeps a visitor's records for 6 hours.</p><p><code>backend/agents/memory.py</code> <code>backend/agents/checkpoints.py</code></p><p><code>test_earlier_decisions_reach_the_ai_without_names</code> <code>test_a_stopped_run_continues_from_the_last_finished_step</code></p></details></div></li>
+            <li><h3>Typed answers</h3><p class="muted"><span>An LLM alone:</span> <span>Only returns text.</span></p><p>Each answer must fit a Pydantic type. Anything else is discarded.</p><div><span class="pill teal">Built</span><details class="info"><summary>Evidence</summary><p><code>propose_action</code> <code>raise_concern</code></p><p><code>backend/agents/contracts.py</code> <code>backend/agents/run_contracts.py</code></p><p><code>test_a_bad_proposal_is_discarded</code></p></details></div></li>
+            <li><h3>Tools</h3><p class="muted"><span>An LLM alone:</span> <span>Can't touch your systems.</span></p><p>Six read-only tools. By design, none can reach a pump, a valve or a controller.</p><div><span class="pill teal">Built</span><details class="info"><summary>Evidence</summary><p><code>get_case_facts</code> <code>get_satellite_result</code> <code>get_camera_status</code> <code>search_scenarios</code> <code>search_background</code> <code>get_recall_memory</code></p><p><code>backend/agents/tool_agents.py</code></p><p><code>test_no_tool_can_release_approve_or_reject</code></p></details></div></li>
+            <li><h3>Search</h3><p class="muted"><span>An LLM alone:</span> <span>Doesn't know your files.</span></p><p>Keyword search in Qdrant over the demo scenarios and UN background pages. It uses no embeddings. No approved site procedures are loaded yet.</p><div><span class="pill teal">Built</span><span class="pill neutral">Site procedures: planned</span><details class="info"><summary>Evidence</summary><p><code>backend/agents/knowledge.py</code></p><p><code>test_saved_index_matches_the_listed_documents</code> <code>test_only_the_scenarios_and_the_background_pages_are_indexed</code></p></details></div></li>
+            <li><h3>One interface</h3><p class="muted"><span>An LLM alone:</span> <span>Is locked to one company's API.</span></p><p>OpenRouter, Gemini and Groq work the same way. Our own adapter sits behind LangChain's chat model class.</p><div><span class="pill teal">Built</span><details class="info"><summary>Evidence</summary><p><code>backend/agents/providers.py</code> <code>backend/agents/tool_agents.py</code></p><p><code>test_each_key_format_belongs_to_one_provider_and_hints_are_never_shown</code> <code>test_groq_runs_both_agents_and_the_hold_stays</code></p></details></div></li>
+          </ul>
+        </details>
         <details class="panel overview-research" id="overview-research">
           <summary>Research and diagnostics</summary>
           <div class="overview-secondary" id="overview-research-content">
@@ -123,18 +129,7 @@
                 <button type="button" id="summary-model-refresh" class="button subtle" hidden>Check camera status</button>
               </article>
               <article class="stat"><span class="stat-name">Satellite layers</span><strong id="summary-satellite-coverage"></strong><span>Historical public sources</span></article>
-              <article class="stat"><span class="stat-name">Pilot acknowledgements</span><strong id="summary-pilot-coverage"></strong><span id="summary-pilot-status"></span></article>
             </div>
-            <article class="panel">
-              <div class="panel-heading"><h2>Other evidence</h2></div>
-              <div class="overview-links">
-                <button data-nav="flood"><span>River level and camera</span><small>Flood review</small></button>
-                <button data-nav="water"><span>Water verification</span><small>Lab result pending</small></button>
-                <button data-nav="cyber"><span>Passive OT feeds</span><small id="summary-ot-feeds"></small></button>
-                <button data-nav="evidence"><span>Satellite evidence</span><small>Independent review pending</small></button>
-                <button data-nav="pilot"><span>Pilot results</span><small>Synthetic comparison</small></button>
-              </div>
-            </article>
             <!-- Public indicator overview -->
           </div>
         </details>

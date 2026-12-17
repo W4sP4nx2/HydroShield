@@ -136,3 +136,12 @@ def test_a_refused_key_changes_no_saved_result(monkeypatch, tmp_path):
     with pytest.raises(SystemExit) as stop:
         ai_matrix.main()
     assert "Not valid" in str(stop.value) and "gsk_" not in str(stop.value) and report.read_text() == '{"providers": []}'
+
+
+def test_overview_shows_the_saved_result_and_counts_only_finished_answers():
+    row = {"ok": True, "mode": "AI_ASSISTED"}
+    found = [{"provider": "Groq", "started_at_utc": "2026-12-17T11:30", "stopped": "QUOTA at WATER-01",
+              "cases": [row, {**row, "ok": False}, {**row, "mode": "RULES_FALLBACK"}]}]
+    assert ai_matrix.receipt(found) == {"cases": 6, "providers": [{"provider": "Groq", "date": "2026-12-17", "limited": True, "finished": 1}]}
+    saved = (ROOT / "frontend/demo/ai-test-receipt.js").read_text(encoding="utf-8")
+    assert saved.startswith("// Written by scripts/ai_matrix.py --write from a real run.") and '"finished"' in saved

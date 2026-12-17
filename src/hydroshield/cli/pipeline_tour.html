@@ -1,11 +1,16 @@
         <details class="panel overview-research" id="pipeline-tour">
-          <summary>Walk through the data and LangChain pipelines</summary>
+          <summary>How a case is checked</summary>
+          <ol class="case-steps" data-translate aria-label="Data pipeline">
+            <li><strong>Reading</strong><p>Collect the readings. Check the site, unit, time and quality.</p></li>
+            <li><strong>Rule</strong><p>A fixed rule qualifies or holds the case. Then the agents suggest one step and cite the facts.</p></li>
+            <li><strong>Human decision</strong><p>A person acknowledges, forwards or flags a gap. The time is recorded.</p></li>
+          </ol>
           <p class="pt-scope">Explore five saved examples. Switching views here never changes a case, contacts a model or sends a message.</p>
           <div class="pt-steps" role="group" aria-label="Choose a walkthrough step">
             <button type="button" data-tour-step="0" aria-pressed="true" aria-controls="pt-intake">1 &nbsp; Intake rule</button>
             <button type="button" data-tour-step="1" aria-pressed="false" aria-controls="pt-match">2 &nbsp; Match sources</button>
             <button type="button" data-tour-step="2" aria-pressed="false" aria-controls="pt-fit">3 &nbsp; Test the model</button>
-            <button type="button" data-tour-step="3" aria-pressed="false" aria-controls="pt-lookup">4 &nbsp; LangChain</button>
+            <button type="button" data-tour-step="3" aria-pressed="false" aria-controls="pt-lookup">4 &nbsp; Find the procedure</button>
             <button type="button" data-tour-step="4" aria-pressed="false" aria-controls="pt-human">5 &nbsp; Human review</button>
           </div>
           <div class="pt-stage">
@@ -65,7 +70,7 @@
                 <strong>One eligible procedure · sop-1</strong>
                 <p>“Review the synthetic turbidity sequence. Keep camera and satellite evidence separate. Do not draw operational conclusions.”</p>
               </div>
-              <p>These results came from a temporary signed test release. The lookup made zero language-model calls. Technical settings shows a separate LangGraph comparison of deterministic checks.</p>
+              <p>These results came from a temporary signed test release. The lookup made zero language-model calls. The case review itself runs in LangGraph, with LangChain tool-calling agents for triage and the challenger. Google ADK can run the same review.</p>
             </section>
             <section id="pt-human" aria-labelledby="pt-title-5" hidden>
               <span class="pt-tag">Old River · Local research replay</span>

@@ -81,7 +81,6 @@ def formatter_status(receipt: Path) -> str:
   const camera = document.getElementById("summary-model-status").closest(".stat");
   const formatter = document.getElementById("formatter-card-template").content.cloneNode(true);
   camera.parentElement.prepend(camera, formatter);
-  document.getElementById("summary-pilot-status").closest(".stat").style.gridColumn = "1 / -1";
 }})();
 </script>
 """

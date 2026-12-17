@@ -1190,41 +1190,8 @@ td small {
   margin-top: 6px;
 }
 
-.municipal-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 20px;
-}
-
 .municipal-intro {
   align-items: center;
-}
-
-.municipal-layout h2 {
-  margin: 0 0 14px;
-}
-
-.intake-pipeline ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.intake-pipeline li {
-  border-top: 1px solid var(--border);
-  display: grid;
-  gap: 4px;
-  padding: 12px 0;
-}
-
-.intake-pipeline li:last-child {
-  padding-bottom: 0;
-}
-
-.intake-pipeline li p {
-  margin: 0;
-  color: var(--muted);
 }
 
 .overview-research {
@@ -1264,7 +1231,7 @@ td small {
   outline-offset: 4px;
 }
 
-.municipal-layout .button {
+.intake-overview-case .button {
   margin-top: 8px;
 }
 
@@ -1319,33 +1286,6 @@ td small {
 
 .intake-overview-readings strong {
   font-size: 1.25rem;
-}
-
-.overview-links {
-  display: grid;
-}
-
-.overview-links button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
-  border: 0;
-  border-top: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  padding: 10px 0;
-}
-
-.overview-links button:hover span {
-  text-decoration: underline;
-  color: var(--accent);
-}
-
-.overview-links small {
-  text-align: right;
-  color: var(--muted);
 }
 
 .contract-skills {
@@ -1414,7 +1354,6 @@ figure.map-panel {
 }
 
 @media (max-width: 640px) {
-  .municipal-layout { grid-template-columns: minmax(0, 1fr); }
   #flood .panel-heading { flex-wrap: wrap; }
   .human-review-grid .handoff { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1489,10 +1428,6 @@ figure.map-panel {
   display: block;
   width: 100%;
   border-radius: 8px;
-}
-
-.municipal-layout + .panel {
-  margin-top: 18px;
 }
 
 .hydro-bubble {
@@ -2162,8 +2097,64 @@ summary:focus-visible {
   }
 }
 
-.headline-metrics {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+.overview-cards {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+.overview-cards .stat {
+  height: 100%;
+  padding: 12px;
+}
+
+.overview-cards .stat-name {
+  min-height: 3.9em;
+  line-height: 1.3;
+}
+
+.overview-cards .stat strong {
+  font-size: 22px;
+}
+
+.overview-cards .pill {
+  align-self: flex-start;
+  font-size: 12px;
+}
+
+.overview-cards .info p {
+  font-size: 13px;
+  color: #a6bad0;
+}
+
+.intake-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0 24px;
+}
+
+.case-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 24px;
+  padding-left: 18px;
+}
+
+.case-steps p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+@media (max-width: 1150px) {
+  .overview-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .overview-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .system-metrics {
@@ -2500,4 +2491,45 @@ details.panel.fold:not([open]) {
 .team-facts dd {
   font-weight: 400;
   text-align: left;
+}
+
+#team-adds > summary {
+  font-weight: 700;
+}
+
+.team-adds {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.team-adds li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.4fr);
+  gap: 4px 16px;
+  align-items: start;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.team-adds h3,
+.team-adds li > p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.team-adds .pill {
+  margin-right: 6px;
+  font-size: 12px;
+}
+
+.team-adds code {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+@media (max-width: 800px) {
+  .team-adds li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -32,7 +32,7 @@ The menu beside the bell switches between English, Brazilian Portuguese and Thai
 
 ## 2. See what needs attention
 
-Open **Overview**. The two figures at the top are what a pilot would measure: the time from the first warning to an operator's acknowledgement, and false reviews per station-day. They are synthetic. Below them are two intake cases. The **bell** at the top right counts your role's open tasks. Each case has one card, in one of three groups. **Decide now** holds cases that wait for your decision, and a card leaves when you act on the case. **Review** holds cases to check, and **Mark as reviewed** closes the card for your role. **For information** is closed at first and is not counted. Nothing in the bell changes a case or its hold.
+Open **Overview**. Six small cards show the cases on hold, the decisions that wait for a person, the agent engine, how far the real AI test got, and the two figures that a pilot would measure. Those two are from a simulated pilot. Select **Details** on a card to read more. Below the cards are two intake cases. **What the agent team adds to an LLM** lists six things, such as memory and tools, with their status and the code or test behind each. **How a case is checked** explains the three steps and opens a tour of saved examples. The **bell** at the top right counts your role's open tasks. Each case has one card, in one of three groups. **Decide now** holds cases that wait for your decision, and a card leaves when you act on the case. **Review** holds cases to check, and **Mark as reviewed** closes the card for your role. **For information** is closed at first and is not counted. Nothing in the bell changes a case or its hold.
 
 ## 3. Handle a water alert
 

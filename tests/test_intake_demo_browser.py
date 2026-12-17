@@ -138,9 +138,12 @@ def test_compact_workspace_keeps_sections_and_readiness_in_sync(intake_url, widt
             )
             sync.expect(settings).to_be_hidden()
             sync.expect(page.get_by_role("heading", name="Municipal review queue")).to_be_visible()
-            pipeline = page.get_by_role("region", name="Data pipeline")
-            sync.expect(pipeline.get_by_role("listitem")).to_have_count(4)
-            sync.expect(pipeline.get_by_text("Check data quality", exact=True)).to_be_visible()
+            page.locator("#pipeline-tour > summary").press("Enter")
+            pipeline = page.get_by_role("list", name="Data pipeline")
+            sync.expect(pipeline.get_by_role("listitem")).to_have_count(3)
+            sync.expect(pipeline.get_by_text("Human decision", exact=True)).to_be_visible()
+            for summary in page.locator("#summary-intake summary").all():
+                summary.click()
             qualified = page.get_by_role("region", name="INTAKE-01")
             held = page.get_by_role("region", name="INTAKE-02")
             sync.expect(qualified.get_by_text("Duty operator reviews and acknowledges")).to_be_visible()
@@ -769,6 +772,7 @@ def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, hei
             ).to_be_visible()
             sync.expect(held_overview.get_by_text("Evidence hold", exact=True)).to_be_visible()
             sync.expect(held_overview.get_by_text("OT lead verifies the sensor feed", exact=True)).to_be_visible()
+            held_overview.get_by_text("Reason and source", exact=True).click()
             sync.expect(held_overview.get_by_text("The intake case remains on hold.", exact=False)).to_be_visible()
             sync.expect(qualified_overview.get_by_text("Water-quality analyst reviews the referred case")).to_be_visible()
             assert page.locator("#summary-intake > section").evaluate_all(

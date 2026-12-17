@@ -1,7 +1,7 @@
 """Run each product case once with a real AI model from OpenRouter, Gemini and Groq, through the running local demo.
 
 Usage: bash scripts/ai_matrix.sh --provider openrouter|gemini|groq [--missing]
-       .venv/bin/python scripts/ai_matrix.py --write   (put the saved results in docs/LIVE_AI_RESULTS.md)
+       .venv/bin/python scripts/ai_matrix.py --write   (put the saved results in docs/LIVE_AI_RESULTS.md and on Overview)
 The only input is one hidden prompt for the key. Nothing that is typed shows at any time, also not before or after the prompt.
 The key stays in memory and is removed from the demo at the end. --missing runs only what that provider has not answered yet.
 Every case takes the product's own path: data, agents in LangGraph, typed handoffs, then a person's decision.
@@ -29,6 +29,7 @@ from live_check import KEY, KEYS, NAMES, PAUSE, ROOT, SPOKEN  # noqa: E402
 URL = "http://127.0.0.1:8765"
 REPORT = ROOT / "runs/ai-matrix.json"
 DOC = ROOT / "docs/LIVE_AI_RESULTS.md"
+PAGE = ROOT / "frontend/demo/ai-test-receipt.js"
 START, END = "<!-- results -->", "<!-- /results -->"
 MORE = "REQUEST_MORE_EVIDENCE"
 # Case: permitted steps, the hold that the rules set, and the handoff that is tried at the end.
@@ -228,8 +229,16 @@ def money(value: float | None) -> str:
     return "Not reported" if value is None else f"${value:.4f}"
 
 
+def receipt(found: list[dict]) -> dict:
+    """How many cases each provider finished with a real AI answer. Counts only, for the Overview page."""
+    return {"cases": len(CASES), "providers": [
+        {"provider": item["provider"], "date": item["started_at_utc"][:10], "limited": (item["stopped"] or "").split(" ")[0] in LIMITS,
+         "finished": sum(row["ok"] and row["mode"] == "AI_ASSISTED" for row in item["cases"])} for item in found]}
+
+
 def write() -> None:
     found = [short(report) for report in saved()]
+    PAGE.write_text(f"// Written by scripts/ai_matrix.py --write from a real run.\nconst AI_TEST_RECEIPT = {json.dumps(receipt(found), indent=2)};\n", encoding="utf-8")
     lines = []
     for item in found:
         lines += [f"### {item['provider']}", "", (f"Model `{item['model']}`, " if item["model"] else "No AI answer, ") + f"{item['started_at_utc'][:16].replace('T', ' ')} UTC."

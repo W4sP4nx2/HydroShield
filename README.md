@@ -12,7 +12,7 @@ The [product requirements](docs/PRODUCT_REQUIREMENTS.md) put the duty operator i
 
 | What to try | What runs | What the reviewer can change |
 | --- | --- | --- |
-| [Five-step dashboard](#start-with-the-local-demo) | Saved intake cases, source timestamps, satellite scores, LangChain requests and a pending review | Change the displayed evidence. No requests or state changes occur inside the tour. |
+| [Five-step dashboard](#start-with-the-local-demo) | Saved intake cases, source timestamps, satellite scores, procedure lookups and a pending review | Change the displayed evidence. No requests or state changes occur inside the tour. |
 | [Local intake rehearsal](docs/INTAKE_REHEARSAL.md) | Loopback service and a local SQLite audit trail | Acknowledge a synthetic event or simulate a permitted referral. |
 | [Terminal](#try-the-two-cases-in-a-terminal) and [demo API](frontend/site/worker.js) | The same read-only case handler in memory or through `POST /api/demo` | Inspect either decision. Optional advice leaves the rule result unchanged. |
 | [Evidence replay](docs/LOCAL_REPLAY.md) | Public samples, a temporary Qdrant store, demonstration procedures and optional local Ollama wording | Inspect citations and save a local note. The analyst decision stays open. |
@@ -80,7 +80,7 @@ To stop a key from being committed, install [gitleaks](https://github.com/gitlea
 git config core.hooksPath .githooks
 ```
 
-Open `outputs/HydroShield-product-demo.html` for the saved examples. In **Indicators → Overview**, expand **Walk through the data and LangChain pipelines**. The [five steps](src/hydroshield/cli/pipeline_tour.html) cover the intake rule, source matching, model evaluation, procedure lookup and human review.
+Open `outputs/HydroShield-product-demo.html` for the saved examples. In **Indicators → Overview**, expand **How a case is checked**. The [five steps](src/hydroshield/cli/pipeline_tour.html) cover the intake rule, source matching, model evaluation, procedure lookup and human review.
 
 For interactive acknowledgements and simulated handoffs, run the loopback server from the project root and open the [local dashboard](http://127.0.0.1:8765/). Keep it on loopback. For an offline walkthrough, leave live gauge refresh and remote advice off.
 

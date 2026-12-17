@@ -64,6 +64,11 @@ def _for_roles(kind: str, case_id: str | None) -> list[str]:
     return [*([worker] if worker else []), RoleId.SUPERVISOR]
 
 
+def decisions_waiting(store: RecordLog, scope: str) -> int:
+    """Cases whose newest finished review nobody has decided."""
+    return sum(event["kind"] == "waiting_for_decision" for event in store.read(OPEN, (scope,)))
+
+
 def _group(card: dict, role: str, late: bool) -> str:
     """The supervisor decides on cases. The operator's only task is to acknowledge one. All other work is a review."""
     if role == RoleId.EVERYONE or card["group"] == "FYI":
