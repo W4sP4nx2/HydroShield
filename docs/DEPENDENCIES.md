@@ -66,7 +66,7 @@ Measured on 17 December 2026 on an idle Mac, from the built public bundle. Each 
 | NumPy | Used by the indices, models and studies |
 | pandas | Used by studies and data checks only |
 | Matplotlib | Used by figures only |
-| Seaborn | One notebook. Listed only in the old `requirements.txt` |
+| Seaborn | One notebook. Not in any group |
 | Plotly | Not used, not installed |
 | scikit-learn | Used by studies and the first satellite comparison |
 | XGBoost | One archived notebook. Not installed |
