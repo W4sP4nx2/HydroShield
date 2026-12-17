@@ -1,6 +1,6 @@
 """Build metrics reports from validated pilot inputs."""
 
-from hydroshield.evaluation.metrics import (
+from hydroshield.evaluation.pilot_times import (
     acknowledgement_time_summary,
     false_reviews_per_station_day,
 )

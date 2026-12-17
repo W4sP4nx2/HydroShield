@@ -9,6 +9,8 @@ locally. `configs/datasets.yaml` is the camera catalog and
 below are relative to the external workspace. Null revisions and
 `REVIEW_REQUIRED` still block admission.
 
+The counts, problems and uses of every dataset are in [Datasets and the product pipeline](DATASET_DEEP_DIVE.md).
+
 ## Current answer: what feeds which model
 
 The [satellite experiment](SATELLITE_EVALUATION.md) used Sen1Floods11 hand masks paired with Sentinel-2 imagery. The [split record](../tests/fixtures/optical/splits.csv) separates training, validation and test events. Only public counts, provenance and hashes are included. Raw inputs, predictions and weights stay in the data workspace.

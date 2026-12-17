@@ -75,6 +75,5 @@ def test_the_page_and_the_document_show_the_same_matched_result():
 
 
 def test_the_comparison_stays_out_of_the_public_build():
-    build_script = (ROOT / "scripts/build_vercel.sh").read_text(encoding="utf-8")
-    assert "-not -path 'backend/evals/*'" in build_script
+    assert "scripts/bundle_files.py" in (ROOT / "scripts/build_vercel.sh").read_text(encoding="utf-8")  # test_module_boundaries.py checks its list.
     assert "google" not in (ROOT / "deploy/vercel/pyproject.toml").read_text(encoding="utf-8")

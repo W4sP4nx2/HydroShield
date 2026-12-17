@@ -774,21 +774,9 @@ name = "hydroshield-ai"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "matplotlib" },
     { name = "numpy" },
-    { name = "onnx" },
-    { name = "onnxruntime" },
-    { name = "onnxscript" },
-    { name = "opencv-python-headless" },
-    { name = "pandas" },
-    { name = "pillow" },
     { name = "pydantic" },
     { name = "pyyaml" },
-    { name = "scikit-learn" },
-    { name = "segmentation-models-pytorch" },
-    { name = "torch" },
-    { name = "torchvision" },
-    { name = "transformers" },
 ]
 
 [package.optional-dependencies]
@@ -798,15 +786,86 @@ agents = [
     { name = "httpx" },
     { name = "langchain" },
     { name = "langgraph" },
-    { name = "onnxruntime" },
     { name = "pydantic-settings" },
-    { name = "qdrant-client" },
+    { name = "pyjwt" },
+]
+analysis = [
+    { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "pyarrow" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+]
+camera = [
+    { name = "onnxruntime" },
+    { name = "opencv-python-headless" },
+    { name = "pillow" },
+]
+core = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pyjwt" },
+    { name = "uvicorn", extra = ["standard"] },
+]
+demo = [
+    { name = "fastapi" },
+    { name = "flask" },
+    { name = "gunicorn" },
+    { name = "httpx" },
+    { name = "langchain" },
+    { name = "langgraph" },
+    { name = "onnxruntime" },
+    { name = "opencv-python-headless" },
+    { name = "pillow" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic-settings" },
+    { name = "pyjwt" },
+    { name = "qdrant-client", extra = ["fastembed"] },
+    { name = "rasterio" },
+    { name = "redis" },
+    { name = "requests" },
+    { name = "uvicorn", extra = ["standard"] },
 ]
 dev = [
+    { name = "packaging" },
     { name = "pytest" },
 ]
 earth = [
     { name = "earthengine-api" },
+]
+full = [
+    { name = "fastapi" },
+    { name = "flask" },
+    { name = "gunicorn" },
+    { name = "httpx" },
+    { name = "langchain" },
+    { name = "langgraph" },
+    { name = "matplotlib" },
+    { name = "mcp" },
+    { name = "onnx" },
+    { name = "onnxruntime" },
+    { name = "onnxscript" },
+    { name = "opencv-python-headless" },
+    { name = "packaging" },
+    { name = "pandas" },
+    { name = "pillow" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pyarrow" },
+    { name = "pydantic-settings" },
+    { name = "pyjwt" },
+    { name = "pytest" },
+    { name = "qdrant-client", extra = ["fastembed"] },
+    { name = "rasterio" },
+    { name = "redis" },
+    { name = "requests" },
+    { name = "safetensors" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+    { name = "segmentation-models-pytorch" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "transformers" },
+    { name = "uvicorn", extra = ["standard"] },
 ]
 geo = [
     { name = "rasterio" },
@@ -818,54 +877,82 @@ mcp = [
 postgres = [
     { name = "psycopg", extra = ["binary"] },
 ]
-server = [
-    { name = "fastapi" },
-    { name = "httpx" },
+rag = [
     { name = "qdrant-client", extra = ["fastembed"] },
-    { name = "uvicorn", extra = ["standard"] },
+]
+redis = [
+    { name = "redis" },
+]
+satellite-infer = [
+    { name = "onnxruntime" },
 ]
 tensorflow = [
     { name = "tensorflow", extra = ["and-cuda"], marker = "sys_platform == 'linux'" },
+]
+train = [
+    { name = "onnx" },
+    { name = "onnxruntime" },
+    { name = "onnxscript" },
+    { name = "opencv-python-headless" },
+    { name = "pillow" },
+    { name = "rasterio" },
+    { name = "requests" },
+    { name = "safetensors" },
+    { name = "scikit-learn" },
+    { name = "segmentation-models-pytorch" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "transformers" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "earthengine-api", marker = "extra == 'earth'", specifier = ">=1.7.57,<2" },
-    { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.121,<1" },
+    { name = "fastapi", marker = "extra == 'core'", specifier = ">=0.121,<1" },
     { name = "flask", marker = "extra == 'agents'", specifier = ">=3.1,<4" },
     { name = "gunicorn", marker = "extra == 'agents'", specifier = ">=23,<27" },
     { name = "httpx", marker = "extra == 'agents'", specifier = ">=0.28,<1" },
-    { name = "httpx", marker = "extra == 'server'", specifier = ">=0.28,<1" },
+    { name = "httpx", marker = "extra == 'core'", specifier = ">=0.28,<1" },
+    { name = "hydroshield-ai", extras = ["camera", "geo"], marker = "extra == 'train'" },
+    { name = "hydroshield-ai", extras = ["core", "agents", "rag", "satellite-infer", "camera", "geo", "postgres", "redis"], marker = "extra == 'demo'" },
+    { name = "hydroshield-ai", extras = ["demo", "train", "analysis", "mcp", "dev"], marker = "extra == 'full'" },
+    { name = "hydroshield-ai", extras = ["satellite-infer"], marker = "extra == 'camera'" },
     { name = "langchain", marker = "extra == 'agents'", specifier = ">=1.7,<2" },
     { name = "langgraph", marker = "extra == 'agents'", specifier = ">=1.3,<2" },
-    { name = "matplotlib", specifier = ">=3.8,<4" },
+    { name = "matplotlib", marker = "extra == 'analysis'", specifier = ">=3.8,<4" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "numpy", specifier = ">=2.3,<3" },
-    { name = "onnx", specifier = ">=1.23.2" },
-    { name = "onnxruntime", specifier = ">=1.32.0" },
-    { name = "onnxruntime", marker = "extra == 'agents'", specifier = ">=1.32.0" },
-    { name = "onnxscript", specifier = ">=0.7.2" },
-    { name = "opencv-python-headless", specifier = ">=4.11,<5" },
-    { name = "pandas", specifier = ">=2.2,<3" },
-    { name = "pillow", specifier = ">=13,<14" },
+    { name = "onnx", marker = "extra == 'train'", specifier = ">=1.23.2" },
+    { name = "onnxruntime", marker = "extra == 'satellite-infer'", specifier = ">=1.32.0" },
+    { name = "onnxscript", marker = "extra == 'train'", specifier = ">=0.7.2" },
+    { name = "opencv-python-headless", marker = "extra == 'camera'", specifier = ">=4.11,<5" },
+    { name = "packaging", marker = "extra == 'dev'", specifier = ">=24" },
+    { name = "pandas", marker = "extra == 'analysis'", specifier = ">=2.2,<3" },
+    { name = "pillow", marker = "extra == 'camera'", specifier = ">=13,<14" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.2,<4" },
+    { name = "pyarrow", marker = "extra == 'analysis'", specifier = ">=18,<27" },
     { name = "pydantic", specifier = ">=2.11,<3" },
     { name = "pydantic-settings", marker = "extra == 'agents'", specifier = ">=2.10,<3" },
+    { name = "pyjwt", marker = "extra == 'agents'", specifier = ">=2.10,<3" },
+    { name = "pyjwt", marker = "extra == 'core'", specifier = ">=2.10,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9,<10" },
     { name = "pyyaml", specifier = ">=6,<7" },
-    { name = "qdrant-client", marker = "extra == 'agents'", specifier = ">=1.15,<2" },
-    { name = "qdrant-client", extras = ["fastembed"], marker = "extra == 'server'", specifier = ">=1.15,<2" },
+    { name = "qdrant-client", extras = ["fastembed"], marker = "extra == 'rag'", specifier = ">=1.15,<2" },
     { name = "rasterio", marker = "extra == 'geo'", specifier = ">=1.4,<2" },
+    { name = "redis", marker = "extra == 'redis'", specifier = ">=5.2,<8" },
     { name = "requests", marker = "extra == 'geo'", specifier = ">=2.32,<3" },
-    { name = "scikit-learn", specifier = ">=1.7,<2" },
-    { name = "segmentation-models-pytorch", specifier = ">=0.3,<1" },
+    { name = "safetensors", marker = "extra == 'train'", specifier = ">=0.7,<1" },
+    { name = "scikit-learn", marker = "extra == 'analysis'", specifier = ">=1.7,<2" },
+    { name = "scikit-learn", marker = "extra == 'train'", specifier = ">=1.7,<2" },
+    { name = "scipy", marker = "extra == 'analysis'", specifier = ">=1.16,<2" },
+    { name = "segmentation-models-pytorch", marker = "extra == 'train'", specifier = ">=0.3,<1" },
     { name = "tensorflow", extras = ["and-cuda"], marker = "sys_platform == 'linux' and extra == 'tensorflow'", specifier = ">=2.18,<3" },
-    { name = "torch", specifier = "==2.9.1" },
-    { name = "torchvision", specifier = "==0.24.1" },
-    { name = "transformers", specifier = ">=5,<6" },
-    { name = "uvicorn", extras = ["standard"], marker = "extra == 'server'", specifier = ">=0.38,<1" },
+    { name = "torch", marker = "extra == 'train'", specifier = "==2.9.1" },
+    { name = "torchvision", marker = "extra == 'train'", specifier = "==0.24.1" },
+    { name = "transformers", marker = "extra == 'train'", specifier = ">=5,<6" },
+    { name = "uvicorn", extras = ["standard"], marker = "extra == 'core'", specifier = ">=0.38,<1" },
 ]
-provides-extras = ["dev", "geo", "agents", "mcp", "postgres", "earth", "server", "tensorflow"]
+provides-extras = ["core", "agents", "rag", "satellite-infer", "camera", "train", "analysis", "geo", "mcp", "postgres", "redis", "earth", "tensorflow", "dev", "demo", "full"]
 
 [[package]]
 name = "hyperframe"
@@ -1863,6 +1950,21 @@ wheels = [
 ]
 
 [[package]]
+name = "pyarrow"
+version = "26.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/bc/5e/9cb2a56d5e293aab4e2fbecc5b0620d93227d66b8d5a63c554c31e1f80fe/pyarrow-26.0.1.tar.gz", hash = "sha256:93affcbd8a343e98dc19e9ec8fe17271ebf8fe98102d8b7454175074409f8b72", size = 1237985, upload-time = "2026-11-03T10:54:17.563Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/61/81/dc5814d61f8c956363e81bcaba61b4712a5d227324d40c766b3858160711/pyarrow-26.0.1-cp312-cp312-macosx_12_0_arm64.whl", hash = "sha256:217497a51fd41abb74502ba2f4900872e0944c226945c02ee8a1cb4f81df3392", size = 37290209, upload-time = "2026-11-03T10:49:25.185Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/c8/dcc42b1cceb69ff032fa16430bd82c086b933e35ef05ab521e56313b76be/pyarrow-26.0.1-cp312-cp312-macosx_12_0_x86_64.whl", hash = "sha256:a2c5e9cec45b318917b630dc040cf197aef624d94866ab2c8e709708057123d2", size = 39757493, upload-time = "2026-11-03T10:49:30.886Z" },
+    { url = "https://files.pythonhosted.org/packages/ab/7e/da9831bfcaaa908ae6d5d049c04c2233a5a7e216d6b961e22861056ef3fd/pyarrow-26.0.1-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:6c18167774fb599d42444b7ac558a893d49e750fb14232b538955e6f0d1d51ea", size = 51818506, upload-time = "2026-11-03T10:49:37.89Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/79/e2fc9b1317b7a21e7bcd57eb035cac3fe72f47af3efe2ec3b4dea9a08a04/pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:c718bf97a92a6dea97fd1062c3b9f9e2e83cb9cc926e752289fa4ffff41738f9", size = 55043763, upload-time = "2026-11-03T10:49:45.732Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/66/dbe72f5fa21a92b645d56410bacac605defe63e5d3e9794b2fd8c7d77030/pyarrow-26.0.1-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:40aea57ab8bd3cf35a11e604cd7d0c7436dc90d1ce9b88b6711ef2f1a232968e", size = 55438656, upload-time = "2026-11-03T10:49:53.74Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/b1/c91322fc4c1800c1f7dd78f911b1dd74187acaeb246d86478a0f064f6af5/pyarrow-26.0.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:73534fbda7f73cab0791b569b93112d4c9e1546cedd0f309d1f69889beb6a08f", size = 58625736, upload-time = "2026-11-03T10:50:01.442Z" },
+    { url = "https://files.pythonhosted.org/packages/30/61/d94decccacb4dd40a4ebeed0ff3b2cea8f0b680f50184ea7eb0264db779b/pyarrow-26.0.1-cp312-cp312-win_amd64.whl", hash = "sha256:9379f0d1056cad6866c4697aec83a15830202ec7e0bd52f8bd508b316260fa61", size = 29078866, upload-time = "2026-11-03T10:50:06.854Z" },
+]
+
+[[package]]
 name = "pyasn1"
 version = "0.6.5"
 source = { registry = "https://pypi.org/simple" }
@@ -2110,6 +2212,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/06/c5/860f1c58249b5229722bcde42b4c9c88766450107977f57d283579a7934b/rasterio-1.5.2-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:8d0f9c1ba8975fe2980bbef313310982eeea0558f8c8f4989aed5fc6fbeac5c0", size = 39205905, upload-time = "2026-09-30T15:55:40.791Z" },
     { url = "https://files.pythonhosted.org/packages/d4/b7/91643e597cd59c7c74fa6ae1b5f48a6baf04a8b457434e80059fca8c392d/rasterio-1.5.2-cp312-cp312-win_amd64.whl", hash = "sha256:508d8ca45893fea9785128b6206e0347300d015a7dc453822f9d25a376aa3754", size = 30703173, upload-time = "2026-09-30T15:55:43.484Z" },
     { url = "https://files.pythonhosted.org/packages/3e/76/e2ceccbc5fe63db14100780c72a4d3bd5622bc1f807f95a22a096807ea6d/rasterio-1.5.2-cp312-cp312-win_arm64.whl", hash = "sha256:c148628357f43a54d7b26e9ef52ed0be3cc9d3e33456cff6a72ddd8347633287", size = 29568812, upload-time = "2026-09-30T15:55:46.116Z" },
+]
+
+[[package]]
+name = "redis"
+version = "7.4.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/93/05e7d4a65285066a74f48697f9b9cde5cfce71398033d69ed83c3d98f5c9/redis-7.4.1.tar.gz", hash = "sha256:1a1df5067062cf7cbe677994e391f8ee0840f499d370f1a71266e0dd3aa9308e", size = 4945742, upload-time = "2026-06-05T09:10:06.703Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4a/2e/2677f3f93dae0497e7e33b6637302e7f3744efc553f34231183e32584885/redis-7.4.1-py3-none-any.whl", hash = "sha256:1fa4647af1c5e93a2c685aa248ee44cce092691146d41390518dabe9a99839b0", size = 410171, upload-time = "2026-06-05T09:10:05.128Z" },
 ]
 
 [[package]]

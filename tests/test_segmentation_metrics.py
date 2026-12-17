@@ -8,14 +8,17 @@ from hydroshield.evaluation.evaluator import (
     target_boundary_summary,
 )
 from hydroshield.evaluation.metrics import (
-    acknowledgement_time_summary,
     boundary_metrics,
     calibration_error,
     conformal_metrics,
-    false_reviews_per_station_day,
     has_target_boundary,
     segmentation_metrics,
     waterline_error,
+)
+from hydroshield.evaluation.pilot_times import (
+    _percentile,
+    acknowledgement_time_summary,
+    false_reviews_per_station_day,
 )
 
 
@@ -260,3 +263,10 @@ def test_fully_ignored_cohort_has_no_dry_scene_rate() -> None:
     assert summary["fully_ignored_sample_count"] == 1
     assert summary["dry_scene_count"] == 0
     assert summary["dry_scene_false_positive_rate"] is None
+
+
+def test_the_percentile_matches_numpy() -> None:
+    random = np.random.default_rng(42)
+    for size in (1, 2, 3, 10, 57):
+        values = random.uniform(0, 600, size).tolist()
+        assert _percentile(values, 0.9) == float(np.percentile(values, 90))

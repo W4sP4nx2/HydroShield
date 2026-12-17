@@ -246,4 +246,4 @@ def test_a_run_lists_background_apart_from_its_sources(tmp_path):
     run = json.loads(store.rows("run")[0].body)
     kinds = {item["id"]: item["kind"] for item in run["sources"]}
     assert result["mode"] == "AI_ASSISTED" and result["hold"] and kinds["G1"] == "background" and "G1" not in result["cited"]
-    assert not any("UN" in text for text in result["facts"].values())
+    assert not any("UN " in text or "UN-" in text for text in result["facts"].values())

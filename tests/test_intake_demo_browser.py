@@ -1260,13 +1260,13 @@ def test_browser_pilot_blocks_mismatched_pair_and_explains_matched_hold(
             model.get_by_text("Camera API requirements", exact=True).click()
             sync.expect(endpoint).to_be_visible()
             sync.expect(
-                page.get_by_text("Hand-labeled example", exact=True)
+                page.get_by_text("Drawn example", exact=True)
             ).to_be_visible()
             mask = page.get_by_role("button", name="Water mask", exact=True)
             mask.click()
             sync.expect(mask).to_have_attribute("aria-pressed", "true")
             sync.expect(
-                page.get_by_role("img", name="Hand-labeled mask", exact=False)
+                page.get_by_role("img", name="Drawn mask", exact=False)
             ).to_be_visible()
             sync.expect(
                 page.get_by_text("Review suspected inundation", exact=True)

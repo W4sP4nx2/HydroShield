@@ -219,7 +219,7 @@ cd "$HOME/Desktop/HydroShield"
 data="$HOME/Desktop/HydroShield-data"
 export UV_CACHE_DIR="$data/.uv-cache"
 uv python find 3.12
-uv sync --locked --python 3.12
+uv sync --locked --python 3.12 --extra train --extra analysis
 uv pip install --python .venv/bin/python -r configs/evidence_formatter_requirements.txt
 uv run --no-sync python -c 'import sys, torch; print(sys.executable); print(sys.version); print("CUDA", torch.cuda.is_available(), "MPS", torch.backends.mps.is_available())'
 system_profiler SPHardwareDataType

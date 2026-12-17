@@ -14,7 +14,7 @@ from backend.app.schemas import (
     ScadaSourceRecord,
 )
 from hydroshield.case_engine import evaluate_case
-from hydroshield.evaluation.metrics import acknowledgement_time_summary
+from hydroshield.evaluation.pilot_times import acknowledgement_time_summary
 from hydroshield.research_runs import receipt_digest
 from hydroshield.telemetry import RobustRule
 

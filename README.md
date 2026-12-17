@@ -43,11 +43,11 @@ The [terminal](frontend/terminal/README.md) invokes the same `POST /api/demo` ha
 
 ## Start with the local demo
 
-Use a fresh checkout with Python 3.12 and uv. Install dependencies once. The build then uses bundled public and synthetic fixtures. It needs no private data, API key, model download or live provider.
+Use a fresh checkout with Python 3.12 and uv. Install dependencies once. `--extra full` adds the training packages, which are large. The demo alone needs `--extra demo`. [Dependencies](docs/DEPENDENCIES.md) lists every group. The build then uses bundled public and synthetic fixtures. It needs no private data, API key, model download or live provider.
 
 ```sh
-uv sync --locked --extra dev --extra geo
-uv pip install -r backend/requirements-edge.txt -r backend/requirements-agent-research.txt playwright "pyarrow>=18,<27"
+uv sync --locked --extra full
+uv pip install playwright
 uv run --no-sync python -m hydroshield.cli.prepare_demo
 ```
 
@@ -59,7 +59,7 @@ bash scripts/run_demo.sh
 
 Add `--keep` to keep earlier acknowledgements. Add `--rebuild-model` to retrain the small water-sensor models from `HydroShield-data` first. Set `HYDROSHIELD_DATA_DIR` if that folder is not on the Desktop. The demo starts without it. Set `PORT` and `AGENT_PORT` to change ports.
 
-Paste your own OpenRouter key under [Technical settings](http://127.0.0.1:8765/#settings), then run the agents there. The key stays in memory and is never saved to a file. Run `bash scripts/test_openrouter.sh` to check a key against the live service. The flood model in this demo is a signed synthetic rehearsal release, not the trained model. [Deployment, agents and SegFormer-B0 with LoRA](docs/ML_DEPLOYMENT.md) · [Water scenarios used by the Hydro chat](docs/SCENARIOS.md) · [Model results and open gaps](docs/MODEL_RESULTS.md) · [Vercel and Railway](docs/DEPLOY_VERCEL_RAILWAY.md) · [Endpoint map](docs/ENDPOINTS.md) · [Product walkthrough](docs/WALKTHROUGH.md) · [Review flow in three engines](docs/AGENT_ENGINES.md) · [Use it from another AI app](docs/MCP_AGENTS.md) · [Compact features](docs/COMPACT_FEATURES.md) · [YOLO11n-seg adapter](docs/ADR-021-YOLO11N-SEG-WATER-SEGMENTATION.md)
+Paste your own OpenRouter key under [Technical settings](http://127.0.0.1:8765/#settings), then run the agents there. The key stays in memory and is never saved to a file. Run `bash scripts/test_openrouter.sh` to check a key against the live service. The flood model in this demo is a signed synthetic rehearsal release, not the trained model. [Deployment, agents and SegFormer-B0 with LoRA](docs/ML_DEPLOYMENT.md) · [Water scenarios used by the Hydro chat](docs/SCENARIOS.md) · [Model results and open gaps](docs/MODEL_RESULTS.md) · [Vercel and Railway](docs/DEPLOY_VERCEL_RAILWAY.md) · [What is real, synthetic or research](docs/FEATURE_STATUS.md) · [Datasets and pipeline](docs/DATASET_DEEP_DIVE.md) · [Dependencies](docs/DEPENDENCIES.md) · [Endpoint map](docs/ENDPOINTS.md) · [Product walkthrough](docs/WALKTHROUGH.md) · [Review flow in three engines](docs/AGENT_ENGINES.md) · [Use it from another AI app](docs/MCP_AGENTS.md) · [Compact features](docs/COMPACT_FEATURES.md) · [YOLO11n-seg adapter](docs/ADR-021-YOLO11N-SEG-WATER-SEGMENTATION.md)
 
 ### AI keys in a .env file
 

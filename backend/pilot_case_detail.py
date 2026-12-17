@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
-from hydroshield.evaluation.metrics import (
+from hydroshield.evaluation.pilot_times import (
     PilotAcknowledgementStatus,
     classify_pilot_acknowledgement,
 )

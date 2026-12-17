@@ -15,7 +15,6 @@ from threading import Lock
 from time import monotonic, perf_counter
 from typing import Literal
 
-from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
@@ -274,6 +273,8 @@ class ToolAgents:
 
     def _run(self, agent: str, key: SecretStr, desk: Desk, system: str, opening: dict, question: str = "") -> Contract:
         final = final_tool(desk, agent, question)
+        from langchain.agents import create_agent  # Only an AI answer needs it, so the service starts without it.
+
         graph = create_agent(
             ToolModel(turn=lambda messages, tools: self._turn(agent, key, desk, final.name, messages, tools)),
             [*read_tools(desk), final], system_prompt=GUARD + system, context_schema=Desk)

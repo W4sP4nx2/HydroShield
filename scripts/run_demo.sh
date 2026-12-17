@@ -44,10 +44,15 @@ if demo_ok; then
   echo "   Already installed"
 else
   echo "   Installing (first run only, needs internet, can take several minutes)"
-  uv sync --locked --extra dev --extra geo --extra server --extra agents --extra postgres --inexact
+  uv sync --locked --extra demo --inexact
   # Repairs an OpenCV install whose files are missing although uv lists it.
   .venv/bin/python -c "import cv2; cv2.imdecode" 2>/dev/null || uv sync --locked --inexact --reinstall-package opencv-python-headless
   demo_ok || die "Server packages failed to import. Run: cd $REPO && .venv/bin/python -c 'import backend.intake_demo, backend.app.main, backend.agents.app'"
+fi
+
+if [ "$REBUILD" = 1 ] && ! .venv/bin/python -c "import torch, pandas, sklearn" 2>/dev/null; then
+  echo "   Installing the training packages (about 500 MB)"
+  uv sync --locked --extra demo --extra train --extra analysis --inexact
 fi
 
 say "2/5 Checking demo files"

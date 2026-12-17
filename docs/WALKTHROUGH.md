@@ -201,7 +201,7 @@ A person's decision always stands. When it differs from the agents' step, the mo
 
 ## Where each feature lives
 
-Each feature has one place on the dashboard.
+Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md) says which ones use real, synthetic or research data.
 
 | Building block | Page | Address | Code |
 | --- | --- | --- | --- |

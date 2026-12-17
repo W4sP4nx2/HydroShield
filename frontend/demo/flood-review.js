@@ -329,7 +329,7 @@
       const showMask = overlay.getAttribute('aria-pressed') === 'true';
       image.classList.toggle('flood-mask-active', showMask);
       image.setAttribute('aria-label', showMask
-        ? `Hand-labeled mask with ${wet} water cells and ${pixels.length - valid} excluded cells.`
+        ? `Drawn mask with ${wet} water cells and ${pixels.length - valid} excluded cells.`
         : 'Schematic intake camera view showing water, bank, access path and excluded edges.');
       byId('flood-legend').textContent = showMask
         ? 'Blue · Water. Slate · Background. Hatched · Excluded.'
@@ -350,7 +350,7 @@
       byId('flood-model-evidence').textContent = frame.abstained
         ? 'Abstention simulation · The app keeps the current frame and level reading available and withholds the water outline.'
         : canShowMask
-        ? 'Illustrative camera evidence · The hand-labeled outline and water fraction preview what the released model can support.'
+        ? 'Illustrative camera evidence · The drawn outline and water fraction preview what the released model can support.'
         : 'Frame quality hold · The stale frame is excluded from mask display.';
       const decision = byId('flood-decision');
       decision.className = 'pill ' + (canShowMask ? 'amber' : 'rose');
