@@ -253,7 +253,8 @@ class Flow:
         for name, reads in READS.items():
             graph.add_node(name, self._node(name), input_schema=reads,
                            destinations=tuple(WRITES))
-        graph.add_edge(START, "plan")
+        # One way in: a run that another engine finished goes straight to the person, and no step runs again.
+        graph.add_conditional_edges(START, lambda state: "person" if state.result else "plan", ["plan", "person"])
         self.cache = ToolCache()
         self._graph = graph.compile(checkpointer=self._saver)
 
@@ -268,7 +269,7 @@ class Flow:
 
     def park(self, state: dict, context: RunContext) -> None:
         """Keep a run that another engine finished, so that it waits for a person like any other run."""
-        self._run(Command(update=state, goto="person"), state["trace_id"], context)
+        self._run(state, state["trace_id"], context)
 
     def resume(self, trace_id: str, context: RunContext) -> dict:
         """Continue after the last finished step. A run that already waits for a person is returned as it is."""
