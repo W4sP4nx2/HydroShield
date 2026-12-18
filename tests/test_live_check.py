@@ -50,7 +50,9 @@ def test_live_check_covers_the_ai_path(tmp_path, monkeypatch, mode, capsys):
     skipped = {"Model and provider", "Camera model service answers", "SAT-01 stays on hold", "SAT-02 stays on hold",
                "Satellite image check"}
     assert [name for name, passed in results.items() if not passed and name not in skipped] == []
-    assert len(results) == 28 and KEY not in json.dumps(site.rows) + capsys.readouterr().out
+    # Without the local model files, the two satellite reviews stop before their "AI steps answered" rows.
+    satellite = browser.get("/api/state").json["satellite"]["status"] != "UNAVAILABLE"
+    assert len(results) == (28 if satellite else 26) and KEY not in json.dumps(site.rows) + capsys.readouterr().out
 
 
 def test_rejected_key_stops_the_paid_checks(tmp_path, monkeypatch):

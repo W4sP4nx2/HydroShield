@@ -5,6 +5,7 @@
 !src/**
 !configs/
 !configs/satellite_model.json
+!configs/earth_engine.json
 **/.DS_Store
 **/.env
 **/.env.*

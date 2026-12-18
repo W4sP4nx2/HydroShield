@@ -69,11 +69,13 @@ mcp = ["mcp>=2.3,<3"]
 postgres = ["psycopg[binary]>=3.2,<4"]
 redis = ["redis>=5.2,<8"]
 earth = ["earthengine-api>=1.7.57,<2"]
+# The research tools that call an OpenAI-compatible route (public indicators, OpenRouter smoke test). Not in the site.
+research = ["openai>=2,<3"]
 tensorflow = ["tensorflow[and-cuda]>=2.18,<3; sys_platform == 'linux'"]
 dev = ["packaging>=24", "pytest>=9,<10"]
 # What scripts/run_demo.sh installs, and what the full test suite needs.
 demo = ["hydroshield-ai[core,agents,adk,rag,satellite-infer,camera,geo,postgres,redis]"]
-full = ["hydroshield-ai[demo,train,analysis,mcp,dev]"]
+full = ["hydroshield-ai[demo,train,analysis,mcp,research,dev]"]
 
 [project.scripts]
 hydroshield-score-frame = "hydroshield.cli.score_frame:main"

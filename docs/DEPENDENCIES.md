@@ -25,6 +25,7 @@ uv sync --locked --extra full   # everything, with training and tests
 | `mcp` | Tools for other AI apps | 1 | 31 |
 | `postgres`, `redis` | Optional record stores | 1 each | 9, 8 |
 | `earth` | Earth Engine, off by default | 1 | 33 |
+| `research` | `openai`, used by the public indicators review and the OpenRouter smoke test. Not shipped on the site. Part of `full` | 1 | 2 |
 | `tensorflow` | Linux only, for one old experiment | 1 | None on a Mac |
 | `dev` | Tests | 2 | 12 |
 

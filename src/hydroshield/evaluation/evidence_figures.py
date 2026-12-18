@@ -82,8 +82,8 @@ def plot_colmslie(path: Path, sensor: SensorReplay, threshold: float) -> None:
     )
     if last_observed is not None:
         last_stamp, last_value = last_observed
-        # Separate the two labels by at least 18 points in the right margin.
-        minimum_gap = ticks[-1] * 18 / (fig.get_figheight() * 72 * signal.get_position().height)
+        # Separate the two labels by at least 20 points in the right margin, so they keep a gap whatever the font renderer.
+        minimum_gap = ticks[-1] * 20 / (fig.get_figheight() * 72 * signal.get_position().height)
         label_y = (max(last_value, threshold + minimum_gap) if last_value > threshold
                    else min(last_value, threshold - minimum_gap))
         signal.annotate(

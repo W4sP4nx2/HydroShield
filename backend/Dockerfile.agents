@@ -19,7 +19,7 @@ RUN python -m pip --isolated install --no-cache-dir --disable-pip-version-check 
 
 COPY src /app/src
 COPY backend /app/backend
-COPY configs/satellite_model.json /app/configs/satellite_model.json
+COPY configs/satellite_model.json configs/earth_engine.json /app/configs/
 
 USER hydroshield
 EXPOSE 8790
