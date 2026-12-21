@@ -37,7 +37,8 @@ cp "$PAGE" frontend/demo/intake-rehearsal.html frontend/demo/intake-rehearsal.js
 cp -R frontend/demo/i18n "$OUT/frontend/demo/"
 cp outputs/HydroShield-public-study-v5.json "$OUT/outputs/"
 cp configs/water_workflow_pilot.synthetic*.json configs/satellite_model.json configs/earth_engine.json "$OUT/configs/"
-python3 scripts/static_pages.py "$OUT/public"  # Vercel sends these files without starting Python.
+# Build only from verified public basemap inputs, never from a local station pack.
+PYTHONPATH=src:. python3 -m scripts.static_pages "$OUT/public" --atlas-inputs "${HYDROSHIELD_ATLAS_INPUTS:-tmp/regional-inputs}"
 COMMIT="$(git rev-parse --short HEAD)"; [ -z "$(git status --porcelain)" ] || COMMIT="$COMMIT-changed"
 printf '{"commit": "%s"}\n' "$COMMIT" > "$OUT/configs/build.json"
 

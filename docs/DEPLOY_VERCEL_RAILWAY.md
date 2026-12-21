@@ -46,3 +46,32 @@ To see how much of the plan is used, run `npx vercel billing usage`. Don't point
 ## No automatic previews
 
 The [vercel.json](../vercel.json) at the top of the repository turns off Vercel's automatic deployment for branch `d`. The public site changes only when its owner approves it and `vercel deploy` runs from a clean copy.
+
+## Public regional board
+
+Anyone can open [Blumenau](https://hydroshield-demo.vercel.app/?region=br&base=0&site=4#indicators), [Chiang Mai](https://hydroshield-demo.vercel.app/?region=th&city=chiang-mai&base=0&site=1#indicators) or [Bangkok](https://hydroshield-demo.vercel.app/?region=th&city=bangkok&base=0&site=1#indicators). Select a city, planning base and numbered place, then choose **Copy view**. The orange line shows straight-line distance. **Flood warning replay** opens historical city results. Changing the replay city leaves the map alone.
+
+Public points come from OpenStreetMap places. The 21 Blumenau numbers refer to neighborhoods and the city center. Municipal samples, live gauges, private case files, Google embed credentials and MCP controls remain local. Terrain is loaded one city at a time from the same site's hashed static assets. The map works without a server key. See [map credits and limits](RIVER_MONITOR.md) for OpenStreetMap, Mapzen and Natural Earth sources.
+
+Build in the project's Python 3.12 environment with the pinned Rust compiler. Set `HYDROSHIELD_ATLAS_INPUTS` to the reviewed public basemap cache, default `tmp/regional-inputs`. The build checks all 160 inputs against the snapshot digest in `scripts/public_atlas.py` before generating a public atlas. Raw inputs and generated assets stay out of Git. A new download may change the geography. Review any differences before changing the digest. A local station pack cannot substitute for this cache.
+
+```bash
+export PYTHONPATH=src:.
+source .venv/bin/activate
+python -m hydroshield.cli.prepare_demo
+python -m pytest -q tests/test_public_atlas.py tests/test_hosted_release.py tests/test_railway_public.py
+bash scripts/build_vercel.sh tmp/vercel-$(git rev-parse --short HEAD)
+```
+
+### Local Railway rehearsal
+
+`bash scripts/build_railway.sh` makes one local Docker image from the same allowlisted public package. It runs Rust geometry tests and checks every distance and bearing again on Linux. It does not contact Railway. Start the rehearsal with a fresh temporary secret and a free loopback port.
+
+```bash
+export HYDROSHIELD_JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+docker run --rm -p 127.0.0.1:18876:8080 -e HYDROSHIELD_JWT_SECRET \
+  -e HYDROSHIELD_PUBLIC_ORIGIN=http://127.0.0.1:18876 hydroshield-regional:local
+unset HYDROSHIELD_JWT_SECRET
+```
+
+The launcher accepts one exact HTTPS origin or an explicit loopback test port. It uses `PORT` (default 8080) and an environment-only signing secret. Demo sign-in and renewal are available to visitors. Other writes need a signed, active session and must pass the underlying role checks. Reads and writes have separate per-peer minute limits. Behind a reverse proxy the peer budget can be shared. Sessions are in memory and SQLite records last only for the container's lifetime. The rehearsal does not start the replicated cluster, live monitors, paid providers or edge service. No cloud database, public DNS or paid deployment is required.

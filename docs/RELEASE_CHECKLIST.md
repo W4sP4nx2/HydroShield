@@ -2,10 +2,10 @@
 
 ## Walk through the product
 
-1. Open the municipal review queue. Confirm it uses example cases and that the reviewer controls the decision.
+1. Open the regional board. Switch from Blumenau to Chiang Mai and Bangkok. Change the planning base and location, copy the view, and verify the link reopens that selection. The public inspector shows historical city results and the local inspector can show station readings. Confirm the queue below uses example cases.
 2. Select **Flood warning replay** or open [the replay](https://hydroshield-demo.vercel.app/?replay=1#indicators) after promotion. Select Blumenau, Chiang Mai and Bangkok. Compare the first Rust cue with the level-only rule, then expand coverage and sources. A gap stays unknown. A cue at the report time counts as late.
 3. Check Flood, Water Security and Satellite. Unreported drinking-water readings must stay unreported. The saved satellite scenes are research examples. Keep all holds in place.
-4. Inspect the plugin directory. Only the local site can connect, test or disconnect providers. The local regional board and live worker need the separate [replicated profile](ADR-024-LOCAL-REPLICAS.md).
+4. Inspect the plugin directory. Only the local site can connect, test or disconnect providers. Station readings, local cases and the live worker need the separate [replicated profile](ADR-024-LOCAL-REPLICAS.md).
 5. Open the system overview. Compare both service versions, commits and readiness reports before recommending promotion.
 
 ## Where the demo runs
@@ -32,7 +32,7 @@ See the [historical protocol](ADR-026-REGIONAL-FLOOD-REPLAY.md). The hosted repl
 
 ## Preview, approval and rollback
 
-- [ ] Compare the PR head with the clean local commit. Build a fresh directory with `bash scripts/build_vercel.sh tmp/vercel-$(git rev-parse --short HEAD)`. Require an exact commit in `configs/build.json` without a dirty suffix. Check both packaged functions and hash-addressed assets. Use only the existing Vercel demo project.
+- [ ] Compare the PR head with the clean local commit. Follow the [public map build instructions](DEPLOY_VERCEL_RAILWAY.md#public-regional-board). Build a fresh directory with `bash scripts/build_vercel.sh tmp/vercel-$(git rev-parse --short HEAD)`. Require an exact commit in `configs/build.json` without a dirty suffix. Check both packaged functions and hash-addressed assets. Use only the existing Vercel demo project.
 - [ ] Record the current production deployment for rollback. From inside the checked bundle run `vercel deploy --regions sin1`. Inspect both function regions. Use the signed-in project dashboard to view a protected preview. The Vercel CLI curl command can provision an automation credential, which needs revocation after testing. Verify `/health`, `/agents/health`, `/ready`, `/agents/ready`, `/api/health` and `/edge/health`. Check the dashboard and replay on desktop and mobile. Check deployed sign-in availability separately.
 - [ ] Obtain the owner's production approval for this exact revision. Keep the PR in draft until the owner decides to merge. Production must use production environment settings. Deploy from the same reviewed source and verify both service commits again.
 - [ ] On a regression, stop the rollout. Restore the previous known-good Vercel deployment with owner authorization, then repeat the health and walkthrough checks. Never redeploy a stale local directory.

@@ -3292,3 +3292,14 @@ details.panel.fold:not([open]) {
   #reg-bench-cities button { padding-inline:2px; font-size:11px; }
   #reg-bench-table { font-size:12px; }
 }
+
+/* Public planning points and historical city results. */
+#reg-map-status {
+  position:absolute; inset:0; z-index:4; display:flex; align-items:center;
+  justify-content:center; gap:10px; color:var(--muted); background:var(--panel-deep);
+}
+.reg-stage:has(#reg-map-status:not([hidden])) canvas { visibility:hidden; }
+.reg-public #reg-values { grid-template-columns:1fr 1fr; font-size:12px; }
+.reg-public #reg-values b { font-size:19px; padding:4px 0; }
+#regional-board.reg-public #reg-replay { margin:9px 0 15px; color:var(--accent); }
+.reg-public .reg-inspector { gap:3px; }

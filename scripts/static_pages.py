@@ -7,9 +7,9 @@ The local demo keeps the one-file page. Case data, sign-ins and records are neve
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
-import sys
 from hashlib import sha256
 from pathlib import Path
 
@@ -80,15 +80,21 @@ def split(page: str, files: Files, sources: dict[str, str]) -> str:
     return once(once(page, INLINE_CSP, SPLIT_CSP), "</head>", head + "</head>")
 
 
-def build(public: Path) -> None:
+def build(public: Path, atlas_inputs: Path | None = None) -> None:
     files = Files(public)
     catalogs = {path.stem: files.add(path.stem, "json", json.dumps(json.loads(path.read_text(encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))
                 for path in sorted((DEMO / "i18n").glob("*.json"))}
     note = f"  <meta name=\"hydroshield-catalogs\" content='{json.dumps(catalogs)}'>\n"
     note += '  <meta name="hs-hosted" content="public">\n'
     sources = {path.read_text(encoding="utf-8").strip(): path.stem for path in sorted(DEMO.glob("*.js"))}
+    dashboard_note = note
+    if atlas_inputs is not None:
+        from scripts.public_atlas import publish
+
+        manifest = publish(atlas_inputs, files)
+        dashboard_note += f'  <meta name="hs-atlas" content="{manifest}">\n'
     page = split((DEMO / PAGE).read_text(encoding="utf-8"), files, sources)
-    (public / "index.html").write_text(once(page, "</head>", note + "</head>"), encoding="utf-8")
+    (public / "index.html").write_text(once(page, "</head>", dashboard_note + "</head>"), encoding="utf-8")
     intake = (DEMO / "intake-rehearsal.html").read_text(encoding="utf-8")
     for name in re.findall(r"/intake-assets/([\w.-]+)", intake):
         path = DEMO / name
@@ -97,4 +103,8 @@ def build(public: Path) -> None:
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("public", type=Path)
+    parser.add_argument("--atlas-inputs", type=Path)
+    args = parser.parse_args()
+    build(args.public, args.atlas_inputs)
