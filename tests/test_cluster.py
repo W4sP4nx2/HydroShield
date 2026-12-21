@@ -40,8 +40,14 @@ def test_worker_does_not_receive_human_or_ingress_keys():
         assert not set(names).intersection(child_env(name, env, {}))
 
 
-def test_contract_matches_worker():
-    assert rust_source() == (replay.CRATE / "src/contract.rs").read_text()
+def test_contract_matches_worker(tmp_path):
+    from scripts.build_replay import write_contract
+
+    write_contract(tmp_path)
+    assert rust_source() == (tmp_path / "contract.rs").read_text()
+    built = replay.CRATE / "src/contract.rs"
+    if replay.WORKER.exists() or built.exists():
+        assert rust_source() == built.read_text()
     with pytest.raises(ValueError):
         replay.windows(b"\x02", True)
     for width in (0, 2**31, 1.0, "2", True):

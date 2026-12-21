@@ -1,6 +1,6 @@
 # ADR-024 · Local replicas and background jobs
 
-Accepted for an isolated local trial on 20 December 2026. The [design brief](plans/HydroShield-replica-routing.md) describes the longer-term Vercel and Railway architecture. This trial changes no hosted service or existing demo records.
+Accepted for an isolated local trial on 20 December 2026. See the [deployment guide](DEPLOY_VERCEL_RAILWAY.md) for the hosted architecture. This trial changes no hosted service or existing demo records.
 
 ## Walk through the trial
 
@@ -11,7 +11,7 @@ Accepted for an isolated local trial on 20 December 2026. The [design brief](pla
 5. In **Technical settings**, compare LangGraph and Google ADK on INTAKE-02 using the fixed rules. Each completed review waits for a human decision. A supervisor can inspect **Recent requests** and the event log. A repeated, identical decision returns the original receipt. A conflicting decision fails.
 6. Return to [the original single-process demo](http://localhost:8765/) at any time. The trial uses separate browser cookies.
 
-[View the plugin checks](plans/HydroShield-MCP-verification.png) · [See the system under load](plans/HydroShield-services-verification.png) · [See the mobile layout](plans/HydroShield-mobile-verification.png)
+The local walkthrough covered plugin connections, the system under load and the mobile layout. Screenshots and raw measurements stay outside the release.
 
 ## Run or verify from a checkout
 
@@ -71,11 +71,11 @@ The [calculation schema](../src/hydroshield/evaluation/replay_contract.py) gener
 
 ### Five-minute plugin timeout on 20 December 2026
 
-The live check connected all three providers and closed Chromium for 304 seconds. Before reopening, the status endpoint showed all three connections idle with their choices saved. Opening System overview sent one reconnect request per provider. All three returned HTTP 200. The [three public sample tests](plans/HydroShield-reconnect-verification.png) then passed. After disconnecting Open-Meteo Flood and reloading, that plugin stayed disconnected and the other two stayed connected. The test browser disconnected the remaining plugins and signed out.
+The live check connected all three providers and closed Chromium for 304 seconds. Before reopening, the status endpoint showed all three connections idle with their choices saved. Opening System overview sent one reconnect request per provider. All three returned HTTP 200. The three public sample tests then passed. After disconnecting Open-Meteo Flood and reloading, that plugin stayed disconnected and the other two stayed connected. The test browser disconnected the remaining plugins and signed out.
 
 ### Full local restart on 20 December 2026
 
-The live check connected and tested all three public plugins and completed a replay. It closed Chromium, stopped the launcher and confirmed both containers had exited and all eight listening ports had closed. After starting the same profile and a fresh Chromium process with only the unexpired persistent cookies, the analyst could retrieve the 65,477-window replay and [see all three saved samples](plans/HydroShield-restart-verification.png). Each **Test** returned HTTP 200 without another **Connect**. The check then disconnected the three plugins and signed out.
+The live check connected and tested all three public plugins and completed a replay. It closed Chromium, stopped the launcher and confirmed both containers had exited and all eight listening ports had closed. After starting the same profile and a fresh Chromium process with only the unexpired persistent cookies, the analyst could retrieve the 65,477-window replay and see all three saved samples. Each **Test** returned HTTP 200 without another **Connect**. The check then disconnected the three plugins and signed out.
 
 ### Integration tests and load checks
 
@@ -104,7 +104,7 @@ The driver recorded 14,948 requests at 49.8 requests per second. Replica A serve
 | Submit a job | 27.3 | 146.0 | 860.3 |
 | Acknowledge | 24.1 | 134.8 | 718.0 |
 
-The five-minute run covered the 50-client, two-replica case. The other configurations used the short comparisons above. Across the single-replica comparison and the five-minute run on the second trial database, 111 distinct intake receipts matched 111 delivered alert steps. The database showed zero pending alerts and two unique held review decisions. See the [recorded measurements](plans/HydroShield-local-load.json).
+The five-minute run covered the 50-client, two-replica case. The other configurations used the short comparisons above. Across the single-replica comparison and the five-minute run on the second trial database, 111 distinct intake receipts matched 111 delivered alert steps. The database showed zero pending alerts and two unique held review decisions.
 
 During the five-minute run, LangGraph and Google ADK both started a held review on replica A. After a restart of A, replica B completed both decisions and returned identical receipts on retry. The hold stayed in effect. A Rust worker was interrupted with one running job. Its replacement finished the job on attempt two.
 

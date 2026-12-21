@@ -12,12 +12,15 @@ sys.path.insert(0, str(ROOT / "src"))
 from hydroshield.evaluation import replay_worker as worker  # noqa: E402
 
 
-def main() -> None:
+def write_contract(folder: Path) -> None:
     from hydroshield.evaluation.replay_contract import rust_source
 
-    generated = worker.CRATE / "src/contract.rs"
+    generated = folder / "contract.rs"
     if not generated.exists() or generated.read_text() != rust_source():
         generated.write_text(rust_source())
+
+def main() -> None:
+    write_contract(worker.CRATE / "src")
     version = worker.pinned_version()
     required = os.getenv("RUST_VERSION") or version
     current = subprocess.check_output(["rustc", "--version"], text=True, cwd=worker.CRATE).split()[1]

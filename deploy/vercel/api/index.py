@@ -18,7 +18,9 @@ for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
     os.environ.pop(name, None)
 os.environ.pop("HYDROSHIELD_AGENTS_URL", None)
 # A preview must check its own agents. Never derive this destination from the request.
-deployment = os.environ.get("VERCEL_URL", "hydroshield-demo.vercel.app")
+deployment = "hydroshield-demo.vercel.app"
+if os.getenv("VERCEL_ENV") == "preview":
+    deployment = os.getenv("VERCEL_URL", "")
 if not re.fullmatch(r"hydroshield-demo(?:-[a-z0-9-]+)?\.vercel\.app", deployment):
     raise RuntimeError("Unexpected HydroShield deployment host")
 os.environ["HYDROSHIELD_AGENTS_READY_URL"] = f"https://{deployment}/agents/ready"

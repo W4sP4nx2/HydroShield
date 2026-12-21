@@ -21,6 +21,9 @@ COPY src /app/src
 COPY backend /app/backend
 COPY configs/satellite_model.json configs/earth_engine.json /app/configs/
 
+ARG HYDROSHIELD_COMMIT=unknown
+LABEL org.opencontainers.image.revision="${HYDROSHIELD_COMMIT}"
+ENV HYDROSHIELD_COMMIT=${HYDROSHIELD_COMMIT}
 USER hydroshield
 EXPOSE 8790
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

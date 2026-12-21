@@ -26,6 +26,9 @@ COPY backend /app/backend
 RUN mkdir -p /app/state/data /app/state/qdrant /app/state/audit /app/release \
     && chown -R hydroshield:hydroshield /app/state /app/release
 
+ARG HYDROSHIELD_COMMIT=unknown
+LABEL org.opencontainers.image.revision="${HYDROSHIELD_COMMIT}"
+ENV HYDROSHIELD_COMMIT=${HYDROSHIELD_COMMIT}
 USER hydroshield
 EXPOSE 8000
 

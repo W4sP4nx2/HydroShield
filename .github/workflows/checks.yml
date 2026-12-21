@@ -52,7 +52,7 @@ jobs:
       - name: Build the demo files
         run: PYTHONPATH=src:. .venv/bin/python -m hydroshield.cli.prepare_demo
       - name: Run the tests
-        run: .venv/bin/python -m pytest -q -p no:cacheprovider
+        run: .venv/bin/python -m pytest -o addopts="" -q --tb=short -p no:cacheprovider
 
   frontend:
     name: Dashboard and terminal
@@ -88,7 +88,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Build
-        run: docker build -f "${{ matrix.file }}" -t "hydroshield-${{ matrix.name }}:ci" .
+        run: |
+          revision=$(git rev-parse HEAD)
+          image="hydroshield-${{ matrix.name }}:ci"
+          docker build -f "${{ matrix.file }}" --build-arg HYDROSHIELD_COMMIT="$revision" -t "$image" .
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$revision"
       - name: Start it and check /health
         env:
           PORT: ${{ matrix.port }}
