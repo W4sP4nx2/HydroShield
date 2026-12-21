@@ -58,7 +58,7 @@ class ForwardedProto:
 from hydroshield.events import install  # noqa: E402
 
 install()
-app = create_app(STATE, hosted=True)
+app = create_app(STATE, public_demo=True)
 app.user_middleware = [item for item in app.user_middleware if item.cls is not TrustedHostMiddleware]
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
 app.add_middleware(ForwardedProto)

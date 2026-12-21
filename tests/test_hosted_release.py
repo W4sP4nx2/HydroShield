@@ -39,15 +39,16 @@ def test_preview_excludes_shared_visitor_state(monkeypatch):
 def test_hosted_app_has_no_connection_or_cluster_routes(tmp_path, monkeypatch):
     monkeypatch.delenv("HYDROSHIELD_CLUSTER", raising=False)
     db = tmp_path / "example.sqlite3"
-    with TestClient(create_app(db, hosted=True), base_url="https://localhost") as client:
+    with TestClient(create_app(db, public_demo=True), base_url="https://localhost") as client:
         assert client.get("/health").status_code == 200
         assert client.get("/demo/plugins").status_code == 404
+        assert client.get("/demo/replay/performance").status_code == 404
         assert client.post("/demo/plugins/discharge/connect").status_code == 404
         assert client.get("/demo/cluster/regional-water").status_code == 404
     assert not db.with_suffix(".plugins.sqlite3").exists()
     monkeypatch.setenv("HYDROSHIELD_CLUSTER", "1")
     with pytest.raises(RuntimeError, match="public demo"):
-        create_app(db, hosted=True)
+        create_app(db, public_demo=True)
 
 
 def test_hosted_bundle_keeps_replay_and_excludes_local_workers(tmp_path):

@@ -2,6 +2,9 @@
 
 import asyncio
 import json
+import sqlite3
+from contextlib import closing
+from hashlib import sha256
 
 import httpx
 import pytest
@@ -341,6 +344,14 @@ def test_remembered_plugins_survive_a_restart(tmp_path, monkeypatch):
         login(client)
         assert client.post(ROOT + "/samples/connect").json()["connected"]
         saved = type(client.cookies)(client.cookies)
+    # Inspect the live row. SQLite builds differ in how they erase deleted pages.
+    choice_db = state.with_suffix(".plugins.sqlite3")
+    token = saved.get("mcp_analyst_samples", path="/demo/plugins")
+    with closing(sqlite3.connect(choice_db)) as db:
+        assert db.execute("SELECT name FROM plugin_choices").fetchall() == [
+            (f"mcp-choice:demo-analyst:samples:{sha256(token.encode()).hexdigest()}",)
+        ]
+    assert token.encode() not in choice_db.read_bytes()
     with start() as client:  # A new process, as after a restart.
         client.cookies = saved
         login(client)
@@ -351,5 +362,6 @@ def test_remembered_plugins_survive_a_restart(tmp_path, monkeypatch):
         client.cookies = saved
         login(client)
         assert client.get(ROOT).json()["samples"] == {"connected": False}
-    stored = state.with_suffix(".plugins.sqlite3").read_bytes()
-    assert saved.get("mcp_analyst_samples", path="/demo/plugins").encode() not in stored and b"demo-analyst" in stored
+    with closing(sqlite3.connect(choice_db)) as db:
+        assert db.execute("SELECT COUNT(*) FROM plugin_choices").fetchone() == (0,)
+    assert token.encode() not in choice_db.read_bytes()

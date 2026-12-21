@@ -221,9 +221,9 @@ def create_app(
     *,
     duplicate_review_dir: Path | None = None,
     edge_api: bool = False,
-    hosted: bool = False,
+    public_demo: bool = False,
 ) -> FastAPI:
-    if hosted and cluster.enabled():
+    if public_demo and cluster.enabled():
         raise RuntimeError("The public demo cannot join a local cluster")
     if cluster.enabled():
         cluster.validate()
@@ -287,7 +287,7 @@ def create_app(
 
     register_health(app, dashboard_ready)
     sessions = app.state.sessions = Sessions(Signer(tenant(), signing_secret()), open_keys())
-    if hosted:
+    if public_demo:
         # The public catalog is read-only. No connection state or outbound MCP routes.
         plugins = None
     elif cluster.enabled():
@@ -306,7 +306,7 @@ def create_app(
 
     @app.get("/demo/replay/performance", include_in_schema=False)
     def replay_performance(request: Request, response: Response) -> dict:
-        if (hosted() or request.url.hostname not in ("localhost", "127.0.0.1")
+        if (public_demo or hosted() or request.url.hostname not in ("localhost", "127.0.0.1")
                 or not request.client or request.client.host not in ("127.0.0.1", "::1")):
             raise HTTPException(404, "Local dashboard only.")
         from hydroshield.evaluation.replay_report import status
