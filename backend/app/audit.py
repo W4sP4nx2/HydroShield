@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
+from hydroshield import cluster
 from .auth import Principal
 
 
@@ -55,6 +56,11 @@ class AuditLedger:
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
+        if cluster.enabled():
+            from backend.cluster.db import audit_db
+            with audit_db(self.path.name.endswith(".routing.sqlite3")) as ledger:
+                yield ledger
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(self.path)
         connection.row_factory = sqlite3.Row

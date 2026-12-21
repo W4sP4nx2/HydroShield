@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable
 from types import ModuleType
 
-from flask import Flask, Response, jsonify
+from flask import Flask, Response, jsonify, request
 from pydantic import SecretStr, ValidationError
 
 from . import portuguese, thai
@@ -130,6 +130,47 @@ def _ask(router: Providers, key: SecretStr, message: str, history: list[dict], p
             "sources": [passages[n - 1] for n in dict.fromkeys(cited)]}
 
 
+# Short operator messages can lack the terms BM25 expects. Never rewrite a
+# longer question, a case identifier, a safety request or a policy query.
+SIGNALS = {
+    "FLOOD-01": r"(?:river(?: level)? (?:is )?rising(?: fast)?|rising (?:river|river level|flood risk)|flood alert)",
+    "WATER-01": r"(?:suspected |possible |water )?contamination(?: signal| alert)?",
+    "Wastewater quality at the outfall": r"(?:water |outfall )?pollution(?: at (?:the )?outfall| alert)?",
+    "INTAKE-02": r"(?:camera feed missing|stale sensor|missing intake reading)",
+    "ALARM-01": r"(?:ot cyber alarm|ot alarms?|two plant alarms|scada communication fault)",
+    "SAT-01": r"(?:satellite flood (?:map|image)|satellite water map)",
+}
+TSUNAMI = re.compile(r"\btsunamis?\b|สึนามิ", re.I)
+
+
+def scenario_search(library: Knowledge, question: str) -> list[dict]:
+    text = " ".join(question.lower().split()).strip(" .!?")
+    if TSUNAMI.search(text):
+        return []
+    for target, pattern in SIGNALS.items():
+        if re.fullmatch(pattern, text):
+            section = "SAT-01 and SAT-02" if target == "SAT-01" else target
+            return [row for row in library.search(target)
+                    if row["heading"].split(" > ")[-1].split(":")[0] == section][:1]
+    return library.search(question)
+
+
+def _alarm_review(router, value, passage):
+    """Only the fixed demo evidence leaves the server. No model prose reaches the operator."""
+    schema = {"type": "object", "additionalProperties": False, "required": ["route"],
+              "properties": {"route": {"type": "string", "enum": ["OT_REVIEW", "INSUFFICIENT"]}}}
+    reply, usage = router.choose(
+        value, reuse=True, max_tokens=120, schema=schema,
+        system="Classify two independent demo alarms for staff review. Abstain if the OT owner is unclear.",
+        packet={"scenario": "ALARM-01", "evidence": passage["text"]})
+    if reply not in ({"route": "OT_REVIEW"}, {"route": "INSUFFICIENT"}):
+        raise ProviderError("The OT suggestion was discarded.")
+    note = ("Gemini suggests OT review." if reply["route"] == "OT_REVIEW"
+            else "Gemini found insufficient evidence to suggest a route.")
+    return {"notice": note + " No incident has been confirmed.",
+            "usage": {k: v for k, v in clean_usage(usage).items() if k in HydroUsage.model_fields}}
+
+
 def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None], spend: Callable[[], None],
              count: Callable[[str], None], knowledge: Knowledge | None = None) -> None:
     library = knowledge or Knowledge()
@@ -155,24 +196,38 @@ def register(app: Flask, router: Providers, key: Callable[[], SecretStr | None],
         query, apart = spoken.to_english if spoken else str, thai.plain(message)
         fixed = ("SAFETY_OR_CONTROL" if SAFETY.search(apart) or any(other.SAFETY.search(other.plain(message)) for other in OTHERS) or _about_health(query(apart))
                  else "INTRO" if INTRO.match(message) or any(other.INTRO.match(other.plain(message)) for other in OTHERS) else None)
-        passages = [] if fixed else library.search(query(message))
+        if not fixed and TSUNAMI.search(query(message)):
+            fixed = "NOT_IN_SOURCES"
+        passages = [] if fixed else scenario_search(library, query(message))
         earlier = [turn["text"] for turn in history if turn["role"] == "user"]
         follows = FOLLOW_UP.match(message) and set(words(message)) <= EMPTY or (spoken and spoken.FOLLOW_UP.match(spoken.plain(message)))
         if not fixed and not passages and earlier and follows:
             # A short follow-up such as "why?" needs the question before it.
             message_before = f"{earlier[-1]} {message}"
-            passages = library.search(query(message_before)) or _background(library, query(message_before))
+            if TSUNAMI.search(query(message_before)):
+                fixed = "NOT_IN_SOURCES"
+            else:
+                passages = (scenario_search(library, query(earlier[-1])) or library.search(query(message_before))
+                            or _background(library, query(message_before)))
         if not fixed and not passages:
             passages = _background(library, query(message))
         if not passages:
             scope = fixed or "NOT_IN_SOURCES"
             result.update(answer=TEXT[scope], scope=scope)
+            if fixed == "NOT_IN_SOURCES":
+                result["answer"] = ("HydroShield has no tsunami warning feed. A river gauge or a water mask "
+                                    "cannot confirm a tsunami. Check your official warning authority.")
         else:
             result.update(answer=passages[0]["text"], scope="ANSWERED", sources=passages[:1])
-            if value := key():
+            alarm = passages[0]["heading"].split(" > ")[-1].startswith("ALARM-01:")
+            value = key()
+            # Alarm triage requires a caller-supplied Gemini header, never a stored key.
+            if value and (not alarm or (request.headers.get("X-AI-Key") and router.find(value) is router.gemini)):
                 spend()
                 try:
-                    result.update(mode="AI_ASSISTED", **_ask(router, value, message, history, passages, spoken))
+                    draft = (_alarm_review(router, value, passages[0]) if alarm
+                             else _ask(router, value, message, history, passages, spoken))
+                    result.update(mode="AI_ASSISTED", **draft)
                 except ProviderError as error:
                     router.forget(value)  # A refused answer must not be reused.
                     result.update(mode="SOURCES_ONLY", notice=f"{error} Here is the closest scenario instead.")

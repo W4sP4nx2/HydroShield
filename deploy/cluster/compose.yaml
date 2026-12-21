@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    ports: ["127.0.0.1:${HS_DB_PORT:-18874}:5432"]
+    environment:
+      POSTGRES_USER: hydroshield
+      POSTGRES_DB: hydroshield
+      POSTGRES_PASSWORD: ${HS_DB_PASSWORD:?Set a local password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hydroshield"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    volumes: ["records:/var/lib/postgresql"]
+  redis:
+    image: redis:7.4-alpine
+    ports: ["127.0.0.1:${HS_CACHE_PORT:-18875}:6379"]
+    environment:
+      REDISCLI_AUTH: ${HS_CACHE_PASSWORD:?Set a local password}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDISCLI_AUTH\""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    volumes: ["sessions:/data"]
+volumes:
+  records:
+  sessions:

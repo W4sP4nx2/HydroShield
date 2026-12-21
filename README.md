@@ -6,6 +6,8 @@ HydroShield helps a municipal water team decide whether to investigate a change 
 
 [Product workflow](#how-a-review-works) · [Local demo](#start-with-the-local-demo) · [Terminal](#try-the-two-cases-in-a-terminal) · [Data pipeline](#data-pipeline) · [Decision indicators](#decision-indicators) · [Architecture decisions](#architecture-decision-records) · [Specification](spec.md) · [MVP architecture](docs/MVP_ARCHITECTURE.md) · [Roadmap](implementation.md) · [Sources](cites/README.md)
 
+[Release checklist and hosted architecture](docs/RELEASE_CHECKLIST.md)
+
 ## How a review works
 
 The [product requirements](docs/PRODUCT_REQUIREMENTS.md) put the duty operator in charge of acknowledging an intake case. The supervisor owns any referral. The first pilot question is whether a qualified case gets acknowledged sooner without adding false reviews per eligible station-day. [Current evidence and open decisions](docs/PROJECT_PHASE_REVIEW.md) separate that question from the public model experiments.
@@ -81,6 +83,8 @@ git config core.hooksPath .githooks
 ```
 
 Open `outputs/HydroShield-product-demo.html` for the saved examples. In **Indicators → Overview**, expand **How a case is checked**. The [five steps](src/hydroshield/cli/pipeline_tour.html) cover the intake rule, source matching, model evaluation, procedure lookup and human review.
+
+For the optional **two-replica trial**, open the [local services walkthrough](docs/ADR-024-LOCAL-REPLICAS.md). It runs alongside the demo on [port 8870](http://localhost:8870/#system) with isolated PostgreSQL, Redis and worker processes.
 
 For interactive acknowledgements and simulated handoffs, run the loopback server from the project root and open the [local dashboard](http://127.0.0.1:8765/). Keep it on loopback. For an offline walkthrough, leave live gauge refresh and remote advice off.
 
@@ -233,7 +237,7 @@ The example belongs to the pooled set. An always non-water rule already achieves
 
 ## Architecture decision records
 
-The 19 architecture decision records (ADRs) below include two proposals, research protocols and accepted design decisions. A study protocol sets the comparison rules. Approval to serve a model requires a separate review.
+The architecture decision records (ADRs) below include two proposals, research protocols and accepted design decisions. A study protocol sets the comparison rules. Approval to serve a model requires a separate review.
 
 **Which decision applies now?** ADR-005 replaces the earlier satellite deferral in ADR-003. The access and retrieval controls in ADR-003 still apply. ADR-011 replaces fixed-device assumptions in ADR-001, ADR-003 and ADR-004 while retaining signed handoff. ADR-018 governs the shared daily limit even though the frozen protocol retains its earlier working number. ADR-019 covers optical training only.
 
@@ -243,6 +247,7 @@ The 19 architecture decision records (ADRs) below include two proposals, researc
 | [ADR-005](docs/ADR-005-CORE-PUBLIC-SATELLITE-CONTEXT.md) and [ADR-017](docs/ADR-017-LOCAL-MULTISOURCE-REPLAY.md) · Environmental evidence | Preserve acquisition dates, quality and location. The local replay exercises retrieval using separate public samples and synthetic procedures. It cannot establish a common incident. |
 | [ADR-022](docs/ADR-022-AGENT-RECORDS-AND-SEARCH-STORE.md) · Agent records and search | Records stay in SQL and scenario search stays in Qdrant. No agent can edit a record. |
 | [ADR-023](docs/ADR-023-SIGN-IN-TOKENS-AND-SESSIONS.md) · Sign-in | A ten-minute signed token and a session on the server. One demo account for each role, without a password. |
+| [ADR-024](docs/ADR-024-LOCAL-REPLICAS.md) · Replicated trial | Two dashboard and agent pairs share signed sessions and receipts. Workers process registered samples. |
 | [ADR-012](docs/ADR-012-VISION-MODEL-AND-MULTISTAGE-PIPELINE.md) and [ADR-013](docs/ADR-013-ADVISORY-PROVIDERS-AND-TRAINING-GATES.md) · Vision and review | Resolve camera duplicates before supervised training. Python checks remain authoritative. Optional frameworks and providers cannot authorize a run or approve a case. |
 | [ADR-015](docs/ADR-015-USGS-RISE-STUDY.md), [ADR-016](docs/ADR-016-EXTERNAL-RISE-REPLAY.md) and [ADR-018](docs/ADR-018-SHARED-REVIEW-CAP.md) · Forecast workload | Freeze the rise definition at Empire Waterway, replay it at Hackberry Bay and test the shared daily cap separately from the per-horizon trials. |
 | [ADR-019](docs/ADR-019-SEGFORMER-OPTICAL-TRAINING.md) · Optical model | Separate flood events across training, validation and test. Require improvement over the best control on both water IoU and boundary F1 before further evaluation. Serving stays disabled. |

@@ -192,6 +192,7 @@ window.HydroShieldRoles = (() => {
 
   // Tell the alerts where each intake case stands. If this fails, or the role may not, the alert stays as it is.
   async function syncIntake({cases = [], acknowledgements = {}, handoffs = {}}) {
+    if (document.querySelector('meta[name="hs-cluster"]')) return;
     for (const {case_id: id} of cases) {
       const step = handoffs[id] ? 'REFERRED' : acknowledgements[id] ? 'ACKNOWLEDGED' : 'OPEN';
       if (sent.get(id) === step || !(step === 'REFERRED' ? can('refer') : can('acknowledge') || (step === 'OPEN' && can('refer')))) continue;

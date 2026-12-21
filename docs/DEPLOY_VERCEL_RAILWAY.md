@@ -14,8 +14,8 @@ The public demo is one product at [hydroshield-demo.vercel.app](https://hydroshi
 
 ## Vercel
 
-1. Run `bash scripts/build_vercel.sh`. It collects the files into `tmp/vercel-demo` and checks them for keys.
-2. Deploy from that folder with `npx vercel deploy --prod`.
+1. Follow the [release checklist](RELEASE_CHECKLIST.md). Build a fresh bundle with `bash scripts/build_vercel.sh tmp/vercel-$(git rev-parse --short HEAD)` and confirm the project link.
+2. Change into the fresh package directory. Run `npx vercel deploy --regions sin1`. Check that both functions report Singapore with `npx vercel inspect <deployment-url>`. Verify the revision, replay and both services. Use `npx vercel deploy --prod --regions sin1` there only after the owner approves that revision.
 
 [deploy/vercel/vercel.json](../deploy/vercel/vercel.json) forwards 12 listed `/edge` paths to Railway. Write routes, reviews and A2A are not forwarded. To use another Railway address, change it there and in `deploy/vercel/api/agents.py`.
 

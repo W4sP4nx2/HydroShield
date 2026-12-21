@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import resource
 import sys
@@ -125,6 +124,7 @@ def register(app: Flask, log: EventLog, ai: AiUse, counts: Counter[str], caches:
             return response
         log.add("request", "REFUSED" if bad else "DONE",
                 level="ERROR" if response.status_code >= 500 else "WARNING" if bad else "INFO",
+                trace_id=request.headers.get("X-Request-ID") if os.getenv("HYDROSHIELD_CLUSTER") == "1" else None,
                 route=f"{request.method} {rule}" if rule and request.method.isalpha() else None, status=response.status_code,
                 latency_ms=round((perf_counter() - g.get("started", perf_counter())) * 1000), role=current_role(), scope=scope())
         return response

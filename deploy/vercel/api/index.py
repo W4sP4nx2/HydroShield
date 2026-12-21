@@ -17,8 +17,13 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
     os.environ.pop(name, None)
 os.environ.pop("HYDROSHIELD_AGENTS_URL", None)
-# A fixed address, so a request can never choose where the readiness check goes.
-os.environ.setdefault("HYDROSHIELD_AGENTS_READY_URL", "https://hydroshield-demo.vercel.app/agents/ready")
+# A preview must check its own agents. Never derive this destination from the request.
+deployment = "hydroshield-demo.vercel.app"
+if os.getenv("VERCEL_ENV") == "preview":
+    deployment = os.getenv("VERCEL_URL", "")
+if not re.fullmatch(r"hydroshield-demo(?:-[a-z0-9-]+)?\.vercel\.app", deployment):
+    raise RuntimeError("Unexpected HydroShield deployment host")
+os.environ["HYDROSHIELD_AGENTS_READY_URL"] = f"https://{deployment}/agents/ready"
 
 from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
 
@@ -53,7 +58,7 @@ class ForwardedProto:
 from hydroshield.events import install  # noqa: E402
 
 install()
-app = create_app(STATE)
+app = create_app(STATE, public_demo=True)
 app.user_middleware = [item for item in app.user_middleware if item.cls is not TrustedHostMiddleware]
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=HOSTS)
 app.add_middleware(ForwardedProto)

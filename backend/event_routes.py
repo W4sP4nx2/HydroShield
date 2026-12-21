@@ -33,6 +33,7 @@ def register(app: FastAPI, tenant: str) -> EventLog:
             if ours and (status >= 400 or request.method == "POST") and (path not in QUIET or status >= 500):
                 log.add("request", "REFUSED" if status >= 400 else "DONE",
                         level="ERROR" if status >= 500 else "WARNING" if status >= 400 else "INFO",
+                        trace_id=getattr(request.state, "trace", None),
                         route=f"{request.method} {path}" if path else None, status=status,
                         latency_ms=round((perf_counter() - started) * 1000), role=app.state.sessions.signer.role(request.cookies.get(ACCESS)))
 

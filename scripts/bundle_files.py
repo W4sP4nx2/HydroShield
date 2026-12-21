@@ -38,6 +38,10 @@ def needed(entries: list[Path], root: Path) -> list[Path]:
     while waiting:
         path = waiting.pop()
         for name in imported(path, root):
+            # Cluster-only imports are behind an explicit runtime guard. A hosted
+            # dashboard refuses to start in that mode, so ship no local workers.
+            if name == "backend.cluster" or name.startswith("backend.cluster."):
+                continue
             new = set(module_files(name, root)) - seen
             seen |= new
             waiting.extend(new)

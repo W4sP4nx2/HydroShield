@@ -31,6 +31,7 @@ def test_agent_cards_revalidate_and_recover_independently(intake_url):
 
             sync.expect(public_status).to_have_text("Published")
             sync.expect(routing_status).to_have_text("Published")
+            page.locator("#agent-contract > .dev-details > summary").click()
             sync.expect(public_link).to_be_visible()
             sync.expect(public_link).to_have_attribute("href", public_card_path)
             sync.expect(routing_link).to_be_visible()
@@ -44,7 +45,7 @@ def test_agent_cards_revalidate_and_recover_independently(intake_url):
             page.route(public_card_url, lambda route: route.fulfill(status=503))
             navigation = page.get_by_role("navigation", name="Workspace", exact=True)
             settings = navigation.get_by_role("group", name="Technical settings sections")
-            settings.get_by_role("button", name="Runtime", exact=True).click()
+            settings.get_by_role("button", name="API key and runtime", exact=True).click()
             with page.expect_response(lambda response: response.url == public_card_url) as check:
                 settings.get_by_role("button", name="Agentic actions", exact=True).click()
             assert check.value.status == 503

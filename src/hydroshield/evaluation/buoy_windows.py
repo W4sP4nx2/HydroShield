@@ -12,6 +12,7 @@ from pathlib import Path
 from statistics import quantiles
 
 from hydroshield.cli.replay_intake import COLMSLIE_SHA256, COLMSLIE_STEP
+from hydroshield.evaluation import replay_worker
 from hydroshield.evaluation.turbidity_replay import Slot, collapse_slot
 
 
@@ -33,18 +34,24 @@ def _read_records(data_root: Path) -> dict[datetime, list[Slot]]:
     raw = source.read_bytes()
     if sha256(raw).hexdigest() != COLMSLIE_SHA256:
         raise ValueError("Colmslie input differs from the pinned Queensland snapshot")
-    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
-    units = next(reader, {})
-    if units.get("Timestamp") != "Units" or units.get("Turbidity") != "FNU":
+    reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
+    header = next(reader, [])
+    time_col, value_col, quality_col = (header.index(name) for name in ("Timestamp", "Turbidity", "Turbidity [quality]"))
+    units = next(reader, [])
+    if len(units) <= max(time_col, value_col) or units[time_col] != "Units" or units[value_col] != "FNU":
         raise ValueError("Expected the Colmslie turbidity units row in FNU")
     records = defaultdict(list)
     for row in reader:
-        stamp = datetime.fromisoformat(row["Timestamp"])
+        if not row:
+            continue
+        if len(row) <= max(time_col, value_col, quality_col):
+            raise ValueError("Incomplete Colmslie row")
+        stamp = datetime.fromisoformat(row[time_col])
         if stamp.tzinfo is not None:
             raise ValueError("Expected the printed Colmslie clock without an offset")
-        value = float(row["Turbidity"]) if row["Turbidity"].strip() else None
+        value = float(row[value_col]) if row[value_col].strip() else None
         usable = (
-            row["Turbidity [quality]"].strip() == "1020"
+            row[quality_col].strip() == "1020"
             and value is not None and isfinite(value) and value >= 0
         )
         records[stamp].append(("usable" if usable else "unknown", value))
@@ -84,6 +91,20 @@ def _partition(records: dict[datetime, list[Slot]], start: datetime, stop: datet
     }
 
 
+def _histories(readings, start, stop):
+    if replay_worker.enabled(len(readings) >= 4096):
+        # Each split gets its own grid. No history can reach back into a prior split.
+        flags = bytearray((stop - start) // COLMSLIE_STEP)
+        for stamp in readings:
+            flags[(stamp - start) // COLMSLIE_STEP] = 2
+        codes = replay_worker.windows(bytes(flags), HISTORY_SLOTS)
+        return [start + (i + HISTORY_SLOTS - 1) * COLMSLIE_STEP for i, status in enumerate(codes) if status == 2]
+    return [
+        stamp for stamp in sorted(readings)
+        if all(stamp - lag * COLMSLIE_STEP in readings for lag in range(1, HISTORY_SLOTS))
+    ]
+
+
 def buoy_windows(data_root: Path) -> tuple[dict, dict]:
     """Require continuous past inputs and one observed future endpoint per horizon."""
     records = _read_records(data_root)
@@ -97,12 +118,11 @@ def buoy_windows(data_root: Path) -> tuple[dict, dict]:
     cutoff = quantiles(calibration.values(), n=100, method="inclusive")[94]
     for role, (readings, summary) in partitions.items():
         stop = SPLITS[role][1]
-        full = [
-            stamp for stamp in sorted(readings)
-            if all(stamp - lag * COLMSLIE_STEP in readings for lag in range(1, HISTORY_SLOTS))
-        ]
+        full = _histories(readings, *SPLITS[role])
         summary["full_history"] = len(full)
         summary["horizons"] = {}
+        # Compute each origin's history once. The two targets stay independent.
+        features = {}
         for horizon in HORIZONS:
             lead = timedelta(minutes=horizon)
             examples = []
@@ -115,14 +135,17 @@ def buoy_windows(data_root: Path) -> tuple[dict, dict]:
                 if future is None:
                     missing += 1
                     continue
-                current = log1p(readings[stamp])
-                examples.append({
-                    "id": stamp.isoformat(), "date": stamp.date().isoformat(),
-                    "values": [
-                        current,
+                if stamp not in features:
+                    current = log1p(readings[stamp])
+                    features[stamp] = (
+                        stamp.isoformat(), stamp.date().isoformat(), current,
                         current - log1p(readings[stamp - 3 * COLMSLIE_STEP]),
                         current - log1p(readings[stamp - 12 * COLMSLIE_STEP]),
-                    ],
+                    )
+                origin, day, level, short, long = features[stamp]
+                examples.append({
+                    "id": origin, "date": day,
+                    "values": [level, short, long],
                     "target": future > cutoff,
                     "current_fnu": readings[stamp], "future_fnu": future,
                 })

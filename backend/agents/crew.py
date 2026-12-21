@@ -122,7 +122,14 @@ class Crew:
     def _vision_status(self) -> dict:
         """Read the FastAPI model service: its public status route, or a real A2A 1.0 call."""
         if self.vision_status_url:
-            reply = self.vision.get(self.vision_status_url)
+            from hydroshield import cluster
+            if cluster.enabled() and self.vision_status_url in {
+                "http://127.0.0.1:8871/edge/v1/vision/readiness", "http://127.0.0.1:8872/edge/v1/vision/readiness"
+            }:
+                # A readiness probe must never depend on the gateway that is probing it.
+                reply = self.vision.get(self.vision_status_url, headers={"X-HS-Proxy": os.environ["HYDROSHIELD_PROXY_KEY"]})
+            else:
+                reply = self.vision.get(self.vision_status_url)
             reply.raise_for_status()
             return reply.json()
         headers = {"A2A-Version": "1.0", "Content-Type": "application/a2a+json"}

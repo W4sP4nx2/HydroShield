@@ -176,11 +176,14 @@ def test_env_files_are_ignored_everywhere():
 
 def test_the_example_file_names_every_setting_the_app_reads():
     """Names the app sets for itself, or that a host sets, are left out."""
-    own = {"PATH_INFO", "QUERY_STRING", "VERCEL", "RAILWAY_ENVIRONMENT", "HYDROSHIELD_COMMIT"}
+    own = {"PATH_INFO", "QUERY_STRING", "VERCEL", "VERCEL_URL", "VERCEL_ENV", "RAILWAY_ENVIRONMENT", "HYDROSHIELD_COMMIT"}
     read = re.compile(r'(?:getenv|environ(?:\.get|\.setdefault|\.pop)?)[\[(]\s*"([A-Z][A-Z0-9_]+)"')
     found = {name for folder in ("backend", "src", "scripts", "deploy") for path in (ROOT / folder).rglob("*.py")
              if ".venv" not in path.parts for name in read.findall(path.read_text(encoding="utf-8"))}
     listed = set(re.findall(r"^(?:# )?([A-Z][A-Z0-9_]+)=$", (ROOT / ".env.example").read_text(), re.M))
+    # The optional replicated profile has its own deployment template.
+    profile = (ROOT / "deploy/cluster/settings.example").read_text()
+    listed.update(re.findall(r"^(HYDROSHIELD_[A-Z0-9_]+)=$", profile, re.M))
     assert found - own <= listed and {name.upper() for name in Settings.model_fields} <= listed
 
 

@@ -117,3 +117,50 @@ def test_models_are_strict():
 def test_commit_is_only_ever_a_commit(monkeypatch, value, shown):
     monkeypatch.setenv("HYDROSHIELD_COMMIT", value)
     assert commit() == shown
+
+
+def test_dashboard_rejects_mixed_deployment(package, monkeypatch):
+    data = agents(package).get("/ready").json
+    data["commit"] = "1234567"
+    monkeypatch.setenv("HYDROSHIELD_COMMIT", "abcdef0")
+    client = dashboard(lambda _: httpx.Response(200, json=data), monkeypatch)
+    response = client.get("/ready")
+    assert response.status_code == 503
+    assert "revisions differ" in by_name(response.json())["agents"]["detail"]
+
+
+@pytest.mark.parametrize("auth", ["browser", "automation"])
+def test_preview_readiness_auth_stays_on_same_origin(package, monkeypatch, auth):
+    host = "hydroshield-demo-test-project.vercel.app"
+    url = f"https://{host}/agents/ready"
+    proof = "test-only"
+    incoming = {"authorization": "private", "cookie": f"_vercel_jwt={proof}; hydroshield_access=private"}
+    if auth == "automation":
+        incoming["x-vercel-protection-bypass"] = proof
+    report = agents(package).get("/ready").json
+    seen = []
+
+    def receive(request):
+        seen.append(request)
+        return httpx.Response(200, json=report)
+
+    monkeypatch.setenv("VERCEL_URL", host)
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("HYDROSHIELD_AGENTS_READY_URL", url)
+    app = FastAPI()
+    register(app, lambda: "Page available.", httpx.MockTransport(receive))
+    client = TestClient(app, base_url=f"https://{host}")
+    answer = client.get("/ready", headers=incoming)
+    assert answer.status_code == 200 and proof not in answer.text
+    assert seen[0].headers.get("cookie") == (f"_vercel_jwt={proof}" if auth == "browser" else None)
+    assert seen[0].headers.get("x-vercel-protection-bypass") == (proof if auth == "automation" else None)
+    assert "authorization" not in seen[0].headers
+    client.get("https://other.example/ready", headers=incoming)
+    monkeypatch.setenv("HYDROSHIELD_AGENTS_READY_URL", "https://other.example/ready")
+    client.get("/ready", headers=incoming)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("HYDROSHIELD_AGENTS_READY_URL", url)
+    client.get("/ready", headers=incoming)
+    assert len(seen) == 4
+    for request in seen[1:]:
+        assert not {"cookie", "authorization", "x-vercel-protection-bypass"} & set(request.headers)

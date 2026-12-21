@@ -8,6 +8,10 @@ const cohort = byId('rehearsal-pilot');
 const utcTime = (timestamp) => timestamp.slice(11, 16) + ' UTC';
 let busy = false;
 let recovery = null;
+let loading = false;
+// An unloaded permission table and the signed-out "everyone" role have different labels.
+let roleId = null;
+let renderedRole;
 const APPROVER = 'demo-duty-supervisor';
 
 class RequestError extends Error {
@@ -74,6 +78,7 @@ function evidence(record) {
 const {can, who} = window.HydroShieldRoles;
 
 function waitingFor(permission) {
+  if (roleId === null) return element('p', 'Checking permissions…', 'context-inline');
   return element('p', 'Waiting for: ' + who(permission) + '. Sign in with that demo account at the top of the page to continue.', 'context-inline');
 }
 
@@ -237,6 +242,8 @@ function requireRefresh(titleId, reason, recorded = '') {
 async function refresh() {
   const data = await request('/demo/intake/state');
   void window.HydroShieldRoles.syncIntake(data);
+  const active = document.activeElement;
+  const focusedCase = active?.classList.contains('intake-case-title') ? active.id : null;
   caseList.replaceChildren(...data.cases.map((record) =>
     casePanel(record, data.acknowledgements[record.case_id], data.handoffs[record.case_id])
   ));
@@ -254,6 +261,8 @@ async function refresh() {
   cohort.hidden = false;
   reload.hidden = true;
   recovery = null;
+  renderedRole = roleId;
+  if (focusedCase) focusTitle(focusedCase);
 }
 
 function focusTitle(id) {
@@ -281,16 +290,24 @@ reload.addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', () => focusTitle(location.hash.slice(1)));
-let opened = false;
 async function show() {
+  // Sign-in lookup and token renewal can finish in either order relative to
+  // the first case request. Render once with the role current at response time.
+  if (loading || busy || recovery || renderedRole === roleId) return;
+  loading = true;
+  const first = renderedRole === undefined;
   try {
     await refresh();
     status.textContent = '';
-    if (!opened) focusTitle(location.hash.slice(1));
-    opened = true;
+    if (first) focusTitle(location.hash.slice(1));
   } catch {
     requireRefresh('rehearsal-title', 'Case evidence is unavailable.');
+  } finally {
+    loading = false;
   }
 }
+window.HydroShieldRoles.watch(({id}) => {
+  roleId = id;
+  void show();
+});
 void show();
-window.HydroShieldRoles.watch(() => { if (!busy && !recovery) void show(); });

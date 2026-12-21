@@ -46,6 +46,9 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
         headers = {name: request.headers[name] for name in (
             "host", "origin", "content-type", "a2a-version", "x-ai-key", "x-openrouter-key")
                    if name in request.headers}
+        if os.getenv("HYDROSHIELD_CLUSTER") == "1":
+            headers["x-hs-proxy"] = os.environ["HYDROSHIELD_PROXY_KEY"]
+            headers["x-request-id"] = request.state.trace
         if sent := [f"{name}={request.cookies[name]}" for name in FORWARDED_COOKIES if name in request.cookies]:
             headers["cookie"] = "; ".join(sent)
         try:

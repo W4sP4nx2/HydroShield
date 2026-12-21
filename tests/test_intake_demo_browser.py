@@ -231,6 +231,7 @@ def test_compact_workspace_keeps_sections_and_readiness_in_sync(intake_url, widt
             )
             settings.get_by_role("button", name="Agentic actions").click()
             sync.expect(page.locator("#agent-contract-state")).to_have_text("Published")
+            page.locator("#agent-contract > .dev-details > summary").click()
             sync.expect(page.get_by_role("link", name="Open agent card JSON")).to_be_visible()
             assert page.locator("#agent-contract-skills li").count() >= 1
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -239,6 +240,7 @@ def test_compact_workspace_keeps_sections_and_readiness_in_sync(intake_url, widt
             sync.expect(page.get_by_role("heading", name="Technical settings")).to_be_visible()
             navigation.get_by_role("button", name="Indicators", exact=True).click()
             indicators.get_by_role("button", name="Flood review").click()
+            page.get_by_text("Try a stale or unsure camera", exact=True).click()
             gauge = page.locator("#flood-gauge-evidence")
             camera = page.locator("#flood-camera-evidence")
             gauge_context = "Synthetic river gauge · 2.62 m at 2026-12-05 02:20 UTC · 2.40 m review limit"
@@ -727,7 +729,7 @@ def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, hei
             sync.expect(page.get_by_text("1 / 2", exact=True)).to_be_visible()
             sync.expect(page.get_by_text("12 min", exact=True)).to_be_visible()
             sync.expect(page.get_by_text("HOLD", exact=True)).to_be_visible()
-            sync.expect(page.get_by_role("status")).to_contain_text(
+            sync.expect(page.locator("#rehearsal-status")).to_contain_text(
                 "Acknowledgement recorded"
             )
             sync.expect(qualified.get_by_role("heading", name="INTAKE-01")).to_be_focused()
@@ -784,6 +786,41 @@ def test_browser_intake_acknowledgement_refreshes_the_cohort(request, width, hei
             browser.close()
 
 
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_late_role_table_preserves_intake_heading_and_permission_labels(intake_url, signed_in):
+    """Hold the initial role response until the linked case has taken focus."""
+    sync = pytest.importorskip("playwright.sync_api")
+    with sync.sync_playwright() as playwright:
+        chromium = os.environ.get("HYDROSHIELD_CHROMIUM_PATH", playwright.chromium.executable_path)
+        if not Path(chromium).is_file():
+            pytest.skip("Chromium is required for the local browser test")
+        browser = playwright.chromium.launch(executable_path=chromium, headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+            if signed_in:
+                reply = page.request.post(
+                    intake_url + "/demo/session",
+                    headers={"Origin": intake_url},
+                    data={"account": "demo-operator"},
+                )
+                assert reply.status == 200
+            pending = []
+            page.route("**/demo/roles", lambda route: pending.append(route), times=1)
+            page.goto(intake_url + "/intake-rehearsal#intake-case-INTAKE-02")
+            linked = page.get_by_role("article", name="INTAKE-02")
+            title = linked.get_by_role("heading", name="INTAKE-02")
+            sync.expect(title).to_be_focused()
+            assert len(pending) == 1
+            pending[0].continue_()
+            sync.expect(linked.get_by_text("Waiting for: Supervisor.", exact=False)).to_be_visible()
+            if signed_in:
+                sync.expect(page.get_by_label("Duty operator demo alias")).to_be_visible()
+            sync.expect(title).to_be_focused()
+            sync.expect(title).to_be_in_viewport()
+        finally:
+            browser.close()
+
+
 @pytest.mark.parametrize("failure", ["refresh-unavailable", "post-response-lost"])
 def test_rehearsal_recovers_a_saved_acknowledgement_without_resubmitting(intake_url, failure):
     sync = pytest.importorskip("playwright.sync_api")
@@ -831,7 +868,7 @@ def test_rehearsal_recovers_a_saved_acknowledgement_without_resubmitting(intake_
             sync.expect(cohort).to_be_hidden()
             expected = ("Acknowledgement recorded for INTAKE-01." if failure == "refresh-unavailable"
                         else "The decision could not be confirmed.")
-            sync.expect(page.get_by_role("status")).to_contain_text(expected)
+            sync.expect(page.locator("#rehearsal-status")).to_contain_text(expected)
             assert statuses == [200]
             saved = page.request.get(f"{intake_url}/demo/intake/state").json()
             assert saved["acknowledgements"]["INTAKE-01"]["reviewer"] == "Recovery test reviewer"
@@ -1322,6 +1359,7 @@ def test_browser_routing_handoff_requires_separate_human_approval(
             page.wait_for_load_state("networkidle")
             page.locator("#pilot-more > summary").click()
             case_panel = page.get_by_role("article", name="Case drill-down")
+            choose_role(page, "Supervisor")
             case_panel.get_by_label("Case filter").select_option("missed")
             handoff = case_panel.get_by_role("region", name="Routing review handoff")
             for case_id in ("PILOT-7", "PILOT-8"):

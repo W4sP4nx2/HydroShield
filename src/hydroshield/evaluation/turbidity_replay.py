@@ -3,6 +3,10 @@
 from collections import Counter, deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
+from math import isfinite
+import re
+
+from . import replay_worker
 
 Slot = tuple[str, float | None]
 
@@ -120,6 +124,8 @@ def replay_sensor(
     threshold: float,
     inclusive: bool,
 ) -> SensorReplay:
+    if step <= timedelta(0) or end <= start or (end - start) % step or not isfinite(threshold):
+        raise ValueError("replay requires a finite threshold and a positive whole-slot schedule")
     stamps = [start + index * step for index in range((end - start) // step)]
     if not 1 <= required_readings <= len(stamps):
         raise ValueError(
@@ -130,6 +136,18 @@ def replay_sensor(
             "readings must fall on the registered grid within the replay schedule"
         )
     slots = [collapse_slot(readings.get(stamp, [])) for stamp in stamps]
+    if replay_worker.enabled(len(slots) >= 16_384):
+        flags = bytes(0 if value is None else 2 if value > threshold or (inclusive and value == threshold)
+                      else 1 for _, value in slots)
+        codes = replay_worker.windows(flags, required_readings)
+        names = ("incomplete", "complete_no_exceedance", "qualifying", "complete_partial_exceedance")
+        counts = Counter({names[code]: count for code, count in Counter(codes).items()})
+        runs = [
+            Episode(stamps[m.start()], stamps[m.start() + required_readings - 1],
+                    stamps[m.end() + required_readings - 2], m.end() - m.start())
+            for m in re.finditer(b"\x02+", codes)
+        ]
+        return SensorReplay(stamps, slots, required_readings, counts, runs)
     windows: Counter[str] = Counter()
     episodes: list[Episode] = []
     window: deque[bool | None] = deque(maxlen=required_readings)

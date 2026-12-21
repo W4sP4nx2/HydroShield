@@ -66,7 +66,7 @@ analysis = [
 ]
 geo = ["rasterio>=1.4,<2", "requests>=2.32,<3"]
 mcp = ["mcp>=2.3,<3"]
-postgres = ["psycopg[binary]>=3.2,<4"]
+postgres = ["psycopg[binary]>=3.2,<4", "cryptography>=46,<52"]
 redis = ["redis>=5.2,<8"]
 earth = ["earthengine-api>=1.7.57,<2"]
 # The research tools that call an OpenAI-compatible route (public indicators, OpenRouter smoke test). Not in the site.

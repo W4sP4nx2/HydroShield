@@ -1,0 +1,10 @@
+# Names for the optional replicated profile only. The local launcher reuses its private profile.
+# Never put service credentials in this file or the static dashboard.
+HYDROSHIELD_CLUSTER=
+HYDROSHIELD_ROUTING_KEY=
+HYDROSHIELD_PROXY_KEY=
+HYDROSHIELD_MCP_KEY=
+HYDROSHIELD_OBJECTS=
+# Disabled unless both values are provided by a private, authenticated ingress.
+HYDROSHIELD_STAGING_ORIGIN=
+HYDROSHIELD_STAGING_KEY=

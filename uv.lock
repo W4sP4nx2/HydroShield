@@ -906,6 +906,7 @@ core = [
     { name = "uvicorn", extra = ["standard"] },
 ]
 demo = [
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "flask" },
     { name = "google-adk" },
@@ -933,6 +934,7 @@ earth = [
     { name = "earthengine-api" },
 ]
 full = [
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "flask" },
     { name = "google-adk" },
@@ -976,6 +978,7 @@ mcp = [
     { name = "mcp" },
 ]
 postgres = [
+    { name = "cryptography" },
     { name = "psycopg", extra = ["binary"] },
 ]
 rag = [
@@ -1011,6 +1014,7 @@ train = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", marker = "extra == 'postgres'", specifier = ">=46,<52" },
     { name = "earthengine-api", marker = "extra == 'earth'", specifier = ">=1.7.57,<2" },
     { name = "fastapi", marker = "extra == 'core'", specifier = ">=0.121,<1" },
     { name = "flask", marker = "extra == 'agents'", specifier = ">=3.1,<4" },
