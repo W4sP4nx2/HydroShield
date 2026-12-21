@@ -93,14 +93,34 @@ class EventLog:
             event = Event(**base, level=level, block=block, outcome=outcome, **{k: v for k, v in fields.items() if v is not None})
         except (ValidationError, TypeError):
             event = Event(**base, level="ERROR", block="log", outcome="EVENT_REFUSED")  # Its content is not repeated.
-        with self._lock:
-            self._ring.append((scope, event))
+        from . import cluster
+        if cluster.enabled():
+            key = cluster.prefix() + "events:" + self._service
+            try:
+                with cluster.cache().pipeline() as db:
+                    db.rpush(key, json.dumps([scope, event.model_dump(mode="json")]))
+                    db.ltrim(key, -self._ring.maxlen, -1)
+                    db.expire(key, 86400)
+                    db.execute()
+            except OSError:
+                pass  # Keep the redacted process log available.
+            except Exception as exc:
+                LOG.warning("Shared event log unavailable (%s)", type(exc).__name__)
+        else:
+            with self._lock:
+                self._ring.append((scope, event))
         LOG.log(getattr(logging, event.level), "", extra={"hydroshield_event": event.model_dump(mode="json", exclude_none=True)})
 
     def feed(self, query: EventQuery, scope: str | None = None) -> EventFeed:
         """Newest first. An event of another visitor is left out."""
-        with self._lock:
-            found = [event for owner, event in self._ring if owner in (None, scope)]
+        from . import cluster
+        if cluster.enabled():
+            rows = cluster.cache().lrange(cluster.prefix() + "events:" + self._service, 0, -1)
+            found = [Event.model_validate_json(json.dumps(event)) for owner, event in map(json.loads, rows)
+                     if owner in (None, scope)]
+        else:
+            with self._lock:
+                found = [event for owner, event in self._ring if owner in (None, scope)]
         wanted = query.model_dump(exclude_none=True)
         shown = [event for event in reversed(found) if all(getattr(event, name) == value for name, value in wanted.items())]
         return EventFeed(events=shown, kept=len(found))

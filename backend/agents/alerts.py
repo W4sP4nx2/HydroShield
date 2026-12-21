@@ -154,6 +154,10 @@ def register(app: Flask, crew: Crew, scenes: SatelliteModel, alerts: Alerts, sco
     @app.post("/api/intake")
     def intake_step() -> Response:
         """Let the alerts follow the intake page. A hold never ends here, because no evidence arrives here."""
+        from hydroshield import cluster
+        if cluster.enabled():
+            # The transactional outbox owns these transitions. Never write from a browser relay.
+            return show_alerts()
         try:
             step = read(IntakeStep, read_body({"case_id", "step"}))
         except ValidationError:

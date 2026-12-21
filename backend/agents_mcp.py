@@ -30,13 +30,15 @@ from backend.agents.contracts import (
 from backend.agents.run_contracts import Passage, RunDetail
 from backend.agents.scopes import scope_of
 from backend.agents_proxy import agents_url
+from backend.public_data import Discharge, PublicData, Results, SourceUnavailable
 from backend.research_arxiv import Arxiv, ArxivUnavailable, ResearchResults
 
 SCENARIOS = Path(__file__).resolve().parents[1] / "docs/SCENARIOS.md"
 INSTRUCTIONS = (
     "HydroShield reviews synthetic water cases. These tools read cases, run a review and find research. No tool can "
     "approve, reject or clear a hold: a person does that on the dashboard. Never call water safe or unsafe. Results "
-    "of search_research are outside papers, not evidence about a case.")
+    "of search_research are outside papers, and get_river_discharge and count_turbidity_results are outside readings: "
+    "neither is evidence about a case.")
 
 
 class CaseList(Contract):
@@ -96,7 +98,7 @@ class Service:
         return data
 
 
-def _tools(service: Service, arxiv: Arxiv) -> dict[str, tuple[Callable, str, bool]]:
+def _tools(service: Service, arxiv: Arxiv, public: PublicData) -> dict[str, tuple[Callable, str, bool]]:
     def list_cases() -> CaseList:
         """List the synthetic intake cases with their facts and state, and the satellite scenes."""
         state = service.call("GET", "/api/state")
@@ -155,17 +157,34 @@ def _tools(service: Service, arxiv: Arxiv) -> dict[str, tuple[Callable, str, boo
         except ArxivUnavailable as error:
             raise ValueError(str(error)) from None
 
+    def get_river_discharge() -> Discharge:
+        """Today's river discharge forecast at one fixed site, from Open-Meteo (CC BY 4.0). Outside context, never case evidence."""
+        try:
+            return public.discharge()
+        except SourceUnavailable as error:
+            raise ValueError(str(error)) from None
+
+    def count_turbidity_results() -> Results:
+        """How many turbidity results the US Water Quality Portal holds for one fixed query. Outside context, never case evidence."""
+        try:
+            return public.turbidity()
+        except SourceUnavailable as error:
+            raise ValueError(str(error)) from None
+
     return {name: (work, title, changes) for name, work, title, changes in (
         ("list_cases", list_cases, "List cases", False), ("get_case", get_case, "Read a case", False),
         ("run_review", run_review, "Run a review", True), ("get_run", get_run, "Read a run", False),
         ("search_scenarios", search_scenarios, "Search the scenarios", False), ("list_cards", list_cards, "List open cards", False),
         ("get_receipt", get_receipt, "Read a receipt", False), ("propose_handoff", propose_handoff, "Propose a handoff", False),
-        ("search_research", search_research, "Search arXiv", False))}
+        ("search_research", search_research, "Search arXiv", False),
+        ("get_river_discharge", get_river_discharge, "Read a flood forecast", False),
+        ("count_turbidity_results", count_turbidity_results, "Count turbidity results", False))}
+OUTSIDE = {"search_research", "get_river_discharge", "count_turbidity_results"}
 
 
 def _tool(name: str, work: Callable, title: str, changes: bool) -> Tool:
     tool = Tool.from_function(work, name=name, title=title, annotations=ToolAnnotations(
-        readOnlyHint=not changes, destructiveHint=False, idempotentHint=not changes, openWorldHint=name == "search_research"))
+        readOnlyHint=not changes, destructiveHint=False, idempotentHint=not changes, openWorldHint=name in OUTSIDE))
     # The SDK ignores an unknown argument. Refuse it, as every HydroShield message does.
     tool.fn_metadata.arg_model.model_config["extra"] = "forbid"
     tool.fn_metadata.arg_model.model_rebuild(force=True)
@@ -173,8 +192,9 @@ def _tool(name: str, work: Callable, title: str, changes: bool) -> Tool:
     return tool
 
 
-def create_server(*, transport: httpx.BaseTransport | None = None, arxiv: Arxiv | None = None) -> MCPServer:
-    tools = _tools(Service(transport), arxiv or Arxiv())
+def create_server(*, transport: httpx.BaseTransport | None = None, arxiv: Arxiv | None = None,
+                  public: PublicData | None = None) -> MCPServer:
+    tools = _tools(Service(transport), arxiv or Arxiv(), public or PublicData())
     server = MCPServer("HydroShield", instructions=INSTRUCTIONS, log_level="WARNING",
                        tools=[_tool(name, *spec) for name, spec in tools.items()])
 

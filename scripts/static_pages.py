@@ -85,6 +85,7 @@ def build(public: Path) -> None:
     catalogs = {path.stem: files.add(path.stem, "json", json.dumps(json.loads(path.read_text(encoding="utf-8")), ensure_ascii=False, separators=(",", ":")))
                 for path in sorted((DEMO / "i18n").glob("*.json"))}
     note = f"  <meta name=\"hydroshield-catalogs\" content='{json.dumps(catalogs)}'>\n"
+    note += '  <meta name="hs-hosted" content="public">\n'
     sources = {path.read_text(encoding="utf-8").strip(): path.stem for path in sorted(DEMO.glob("*.js"))}
     page = split((DEMO / PAGE).read_text(encoding="utf-8"), files, sources)
     (public / "index.html").write_text(once(page, "</head>", note + "</head>"), encoding="utf-8")

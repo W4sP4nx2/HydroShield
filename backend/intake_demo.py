@@ -16,12 +16,14 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from hydroshield import cluster
 from hydroshield.events import install
 from hydroshield.roles import Permission, tenant
-from hydroshield.sessions import Sessions, Signer, open_keys, signing_secret
+from hydroshield.sessions import Sessions, Signer, hosted, open_keys, signing_secret
 
 from .account_routes import account_router
 from .agents_proxy import agents_router, agents_url
+from .plugin_routes import ChoiceFile, PluginHub, plugin_router
 from .duplicate_review_demo import duplicate_review_router
 from .intake_rehearsal import (
     DEMO_ACTORS,
@@ -84,7 +86,7 @@ class DemoLedger:
                 )
                 """
             )
-            if db.execute(
+            if not cluster.enabled() and db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='intake_acknowledgements'"
             ).fetchone():
                 db.execute(
@@ -107,6 +109,11 @@ class DemoLedger:
 
     @contextmanager
     def connection(self):
+        if cluster.enabled():
+            from .cluster.db import Ledger, transaction
+            with transaction() as connection:
+                yield Ledger(connection)
+            return
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
         try:
@@ -137,10 +144,10 @@ class DemoLedger:
         }
 
     def write_acknowledgement(
-        self, run_id: str, ack: Acknowledgement
+        self, run_id: str, ack: Acknowledgement, action=None
     ) -> Acknowledgement:
         with self.connection() as db:
-            db.execute(
+            inserted = db.execute(
                 """INSERT INTO intake_acknowledgement_receipts VALUES (?, ?, ?, ?, ?, ?)
                    ON CONFLICT (run_id, case_id, evidence_sha256) DO NOTHING""",
                 (
@@ -152,6 +159,9 @@ class DemoLedger:
                     ack.recorded_at_utc,
                 ),
             )
+            if action and inserted.rowcount:
+                from .cluster.outbox import publish
+                publish(db, action, ack, "ACKNOWLEDGED")
             row = db.execute(
                 """SELECT case_id, reviewer, evidence_sha256,
                           simulated_acknowledged_at_utc, recorded_at_utc
@@ -186,14 +196,17 @@ class DemoLedger:
             db.execute("BEGIN")
             return self._read_acknowledgements(db, run_id), self._read_handoffs(db, run_id)
 
-    def write_handoff(self, run_id: str, approval: HandoffApproval) -> HandoffApproval:
+    def write_handoff(self, run_id: str, approval: HandoffApproval, action=None) -> HandoffApproval:
         key = (run_id, approval.case_id, approval.evidence_sha256)
         with self.connection() as db:
-            db.execute(
+            inserted = db.execute(
                 """INSERT INTO intake_handoff_receipts VALUES (?, ?, ?, ?)
                    ON CONFLICT (run_id, case_id, evidence_sha256) DO NOTHING""",
                 (*key, json.dumps(approval.model_dump())),
             )
+            if action and inserted.rowcount:
+                from .cluster.outbox import publish
+                publish(db, action, approval, "REFERRED")
             row = db.execute(
                 """SELECT receipt_json FROM intake_handoff_receipts
                    WHERE run_id = ? AND case_id = ? AND evidence_sha256 = ?""",
@@ -208,7 +221,12 @@ def create_app(
     *,
     duplicate_review_dir: Path | None = None,
     edge_api: bool = False,
+    hosted: bool = False,
 ) -> FastAPI:
+    if hosted and cluster.enabled():
+        raise RuntimeError("The public demo cannot join a local cluster")
+    if cluster.enabled():
+        cluster.validate()
     ledger = DemoLedger(state_path)
     cases = evaluated_cases()
     public_gauge = PublicGauge()
@@ -224,7 +242,7 @@ def create_app(
         openapi_url=None,
         lifespan=edge_application.router.lifespan_context if edge_application else None,
     )
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=cluster.allowed_hosts())
     app.include_router(duplicate_review_router(duplicate_review_dir))
     if agent_service := agents_url():
         app.include_router(agents_router(agent_service))
@@ -248,22 +266,53 @@ def create_app(
 
     def demo_page(
         request: Request, path: Path, headers: dict[str, str]
-    ) -> FileResponse:
-        result = FileResponse(path, headers=headers)
+    ) -> Response:
+        if getattr(request.state, "staging_member", False):
+            from fastapi.responses import HTMLResponse
+            body = path.read_text().replace("<head>", '<head><meta name="hs-cluster" content="staging">', 1)
+            result = HTMLResponse(body, headers={**headers, "Cache-Control": "private, no-store"})
+        else:
+            result = FileResponse(path, headers=headers)
         start_run(request, result)
         return result
 
     def dashboard_ready() -> str:
         with ledger.connection() as db:
             db.execute("SELECT 1 FROM intake_handoff_receipts LIMIT 1").fetchall()
+        if cluster.enabled():
+            cluster.cache().ping()
         if not (demo_root / "HydroShield-product-demo.html").is_file():
             raise FileNotFoundError
         return f"Page and local records available, {len(cases)} intake cases loaded."
 
     register_health(app, dashboard_ready)
     sessions = app.state.sessions = Sessions(Signer(tenant(), signing_secret()), open_keys())
-    app.include_router(role_router(sessions))
+    if hosted:
+        # The public catalog is read-only. No connection state or outbound MCP routes.
+        plugins = None
+    elif cluster.enabled():
+        from .cluster.api import register
+        from .cluster.plugins import SharedHub
+        from .cluster.outbox import event
+        register(app)
+        plugins, choices = SharedHub(), None
+    else:
+        # Remembered plugins survive a restart: a small file beside the local records.
+        plugins, choices = PluginHub(), ChoiceFile(state_path.with_suffix(".plugins.sqlite3"))
+    if plugins is not None:
+        app.include_router(plugin_router(plugins, choices))
+    app.include_router(role_router(sessions, on_session_end=plugins.release if plugins else None))
     register_events(app, tenant())
+
+    @app.get("/demo/replay/performance", include_in_schema=False)
+    def replay_performance(request: Request, response: Response) -> dict:
+        if (hosted() or request.url.hostname not in ("localhost", "127.0.0.1")
+                or not request.client or request.client.host not in ("127.0.0.1", "::1")):
+            raise HTTPException(404, "Local dashboard only.")
+        from hydroshield.evaluation.replay_report import status
+
+        response.headers["Cache-Control"] = "no-store"
+        return status()
 
     @app.get("/", include_in_schema=False)
     @app.get("/HydroShield-product-demo.html", include_in_schema=False)
@@ -370,7 +419,7 @@ def create_app(
         case_id: str, payload: AcknowledgeRequest, request: Request
     ) -> dict:
         run = confirmed_run(request)
-        require(request, Permission.ACKNOWLEDGE)
+        role = require(request, Permission.ACKNOWLEDGE)
         case = cases.get(case_id)
         if case is None:
             raise HTTPException(404, "Unknown rehearsal case.")
@@ -382,7 +431,7 @@ def create_app(
                 409, "The case is held or the evidence revision has changed."
             )
         ack = ledger.write_acknowledgement(
-            run, acknowledgement_for(case, payload.reviewer)
+            run, acknowledgement_for(case, payload.reviewer), event(request, role) if cluster.enabled() else None
         )
         if (
             ack.reviewer != payload.reviewer
@@ -396,7 +445,7 @@ def create_app(
     @app.post("/demo/intake/cases/{case_id}/handoff")
     def handoff(case_id: str, payload: ApproveHandoffRequest, request: Request) -> dict:
         run = confirmed_run(request)
-        require(request, Permission.REFER)
+        role = require(request, Permission.REFER)
         case = cases.get(case_id)
         if case is None:
             raise HTTPException(404, "Unknown rehearsal case.")
@@ -411,7 +460,10 @@ def create_app(
             raise HTTPException(403, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
-        return ledger.write_handoff(run, approval).model_dump()
+        saved = ledger.write_handoff(run, approval, event(request, role) if cluster.enabled() else None)
+        if saved.approved_by != approval.approved_by:
+            raise HTTPException(409, "This case already has a different referral.")
+        return saved.model_dump()
 
     return app
 

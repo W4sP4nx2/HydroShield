@@ -308,7 +308,7 @@ class Walk:
                     return len(tools), run["result"], plan, bad.is_error
 
         count, result, proposal, refused = asyncio.run(talk())
-        need(count == 9 and result["hold"] and proposal["status"] == "NEEDS_A_PERSON" and refused, "An MCP tool went past its limits")
+        need(count == 11 and result["hold"] and proposal["status"] == "NEEDS_A_PERSON" and refused, "An MCP tool went past its limits")
         return f"{count} tools. INTAKE-02 stays on hold, the handoff to the {proposal['proposed_role']} needs a person"
 
     def labels(self) -> str:

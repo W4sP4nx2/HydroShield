@@ -178,6 +178,11 @@ def allowed_origins(text: str) -> set[str]:
 
 def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Client | None = None,
                state_dir: Path | None = None, satellite: SatelliteModel | None = None) -> Flask:
+    from hydroshield import cluster
+    if cluster.enabled():
+        cluster.validate(agent=True)
+        if os.getenv("HYDROSHIELD_AGENT_KEY_MODE") != "header":
+            raise RuntimeError("Replicated agents require visitor scope and header keys")
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = 8192
     folder = Path(__file__).with_name("static")
@@ -203,10 +208,17 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         log.add("settings", "KEY_NOT_RECOGNISED", level="WARNING", reason=own_key.unknown)
     if open_to_others(env_file()):
         log.add("settings", "ENV_FILE_OPEN", level="WARNING")
-    scenes = satellite or SatelliteModel()
+    if cluster.enabled():
+        from backend.cluster.scenes import SavedScenes
+        scenes = SavedScenes()
+    else:
+        scenes = satellite or SatelliteModel()
     # Exact addresses only. Empty, the default, keeps the service same-origin.
     cors_origins = allowed_origins(os.getenv("HYDROSHIELD_CORS_ORIGINS", ""))
     limits = Limits(owned_by, store.link) if isinstance(store, VisitorStore) else Limits(owned_by)
+    if cluster.enabled():
+        from redis import RedisError
+        limits = Limits(owned_by, lambda: (cluster.cache(), (RedisError, OSError)))
     library = Knowledge(tenant=owned_by)
     crew = Crew(router, vision=vision, satellite=scenes, observe=metrics.observe)
     flow = app.config["HYDROSHIELD_RUNS"] = Flow(crew, store, library, log=log)
@@ -230,6 +242,10 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             raise RequestError(403, "A signed-in request must name the page it comes from.")  # A browser always does.
         if request.method == "OPTIONS":
             return Response(status=204)
+        if cluster.enabled() and request.path not in ("/health", "/ready"):
+            import hmac
+            if not hmac.compare_digest(request.headers.get("X-HS-Proxy", ""), os.environ["HYDROSHIELD_PROXY_KEY"]):
+                raise RequestError(403, "Use the HydroShield gateway.")
         if request.path in POLLED:
             g.session = sessions.peek(request.cookies.get(COOKIE))
         elif request.path not in ("/health", "/ready", "/api/hooks/huggingface"):
@@ -315,7 +331,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
             raise RequestError(503, "Google ADK is not installed here. Use LangGraph.")
         if key():
             spend()
-        context = RunContext(scope(), key(), question, current_role())
+        request_id = request.headers.get("X-Request-ID") if cluster.enabled() else None
+        context = RunContext(scope(), key(), question, current_role(), request_id=request_id or None)
         if engine == "adk":
             from .adk_engine import review as adk_review  # Only here, so that a LangGraph run never waits for it.
 

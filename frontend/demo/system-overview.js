@@ -102,7 +102,52 @@ window.HydroShieldSystem = (() => {
       : 'Some events could not be read. Check the filter and try again.';
   }
 
+  const workloads = {capture: 'Arrival replay', windows: 'Rolling windows', buoy: 'Buoy forecasts'};
+  const ms = (n) => n.toLocaleString('en', {maximumFractionDigits: 2}) + ' ms';
+  let replayRequest = 0;
+
+  async function replay() {
+    if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+    const current = ++replayRequest;
+    const panel = byId('replay-panel');
+    const note = byId('replay-message');
+    try {
+      const {ok, data} = await get('/demo/replay/performance');
+      if (current !== replayRequest) return;
+      if (!ok) throw new Error('No report');
+      panel.hidden = false;
+      const engine = data.mode === 'python' ? 'Python only'
+        : data.mode === 'auto' && !data.report?.passed ? 'Python fallback'
+        : !data.available ? 'Rust unavailable' : 'Rust ' + data.version + ' · ' + (data.mode === 'auto' ? 'Auto' : 'Required');
+      byId('replay-engine').textContent = engine;
+      const report = data.report;
+      byId('replay-evaluation').hidden = !report;
+      if (!report) {
+        note.textContent = 'No matching evaluation. Build the worker and run the replay checks locally.';
+        return;
+      }
+      const verdict = report.passed ? 'All replay checks passed' : 'Review the failed checks';
+      note.replaceChildren(make('b', {className: report.passed ? 'replay-good' : 'replay-warn', textContent: verdict}),
+        ' · ', make('span', {textContent: 'Median of ' + report.repeats + ' runs'}), ' · ',
+        make('time', {dateTime: report.finished, textContent: report.finished.slice(0, 16).replace('T', ' ') + ' UTC'}));
+      byId('replay-rows').replaceChildren(...report.rows.map(row => {
+        const title = make('strong', {}, make('span', {textContent: workloads[row.name]}),
+          make('small', {textContent: number(row.size) + (row.name === 'buoy' ? ' rows' : ' slots')}));
+        const value = (label, textContent) => make('span', {}, make('small', {textContent: label}), textContent);
+        return make('li', {className: 'replay-row'}, title, value('Python', ms(row.python)), value('Rust', ms(row.rust)),
+          make('b', {className: row.passed ? 'replay-good' : 'replay-warn', textContent: row.speedup.toFixed(2) + '×'}),
+          make('span', {className: row.parity ? '' : 'replay-warn', textContent: row.parity ? 'Exact match' : 'Mismatch'}));
+      }));
+      byId('replay-latency').replaceChildren(...report.rows.map(row => make('div', {},
+        make('span', {textContent: workloads[row.name]}), ' · ≥ ' + row.target + '× · p95 ',
+        'Python ' + ms(row.python_p95) + ' / Rust ' + ms(row.rust_p95))));
+    } catch {
+      if (current === replayRequest) panel.hidden = true;
+    }
+  }
+
   async function load() {
+    void replay();
     try {
       const [ready, info] = await Promise.all([get('/ready'), get('/agents/api/overview', window.HydroShieldAgentReview.keyHeader())]);
       showStatus(ready.data, info.ok ? info.data : null);

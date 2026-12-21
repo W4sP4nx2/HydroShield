@@ -9,20 +9,27 @@ case "$OUT" in tmp/?*) ;; *) echo "ERROR: the output folder must be inside tmp/"
 case "$OUT" in *..*) echo "ERROR: invalid output folder" >&2; exit 1 ;; esac
 PAGE=frontend/demo/HydroShield-product-demo.html
 grep -q 'id="byok-panel"' "$PAGE" || { echo "ERROR: rebuild the dashboard page first: bash scripts/run_demo.sh" >&2; exit 1; }
-python3 - "$PAGE" <<'PY' || { echo "ERROR: the dashboard page is older than its scripts. Rebuild it: bash scripts/run_demo.sh" >&2; exit 1; }
-import pathlib, sys
+# Only use a fresh directory. A previous linked deployment is never overwritten.
+python3 - "$PAGE" "$OUT" <<'PY'
+from pathlib import Path
+import re
+import sys
 
-page = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-sys.exit(not all(path.read_text(encoding="utf-8").strip() in page for path in map(pathlib.Path, (
-    "frontend/demo/app.js", "frontend/demo/language.js", "frontend/demo/action-cards.js", "frontend/demo/roles.js", "frontend/demo/account.js", "frontend/demo/agent-review.js", "frontend/demo/duty-view.js", "frontend/demo/case-frame.js", "frontend/demo/overview-cards.js", "frontend/demo/ai-test-receipt.js", "frontend/demo/team-view.js", "frontend/demo/team-roster.js"))))
+page = Path(sys.argv[1]).read_text(encoding="utf-8")
+out = Path(sys.argv[2])
+if out.exists() or out.is_symlink() or not out.resolve().is_relative_to(Path.cwd() / "tmp"):
+    sys.exit("Use a new directory inside tmp/ for each release")
+demo = Path("frontend/demo")
+scripts = re.findall(r'<script defer src="([a-z-]+\.js)"></script>', (demo / "index.html").read_text())
+for name in ("styles.css", *scripts):
+    if name != "agent-contract.js" and (demo / name).read_text().strip() not in page:
+        sys.exit(f"Stale dashboard asset {name}. Rebuild the page before deploying.")
+if '<script defer src="regional-results.js"></script>' not in (demo / "index.html").read_text():
+    sys.exit("Missing regional replay entry")
 PY
 
-LINK=""
-[ ! -f "$OUT/.vercel/project.json" ] || LINK="$(cat "$OUT/.vercel/project.json")"
-rm -rf "$OUT"
 mkdir -p "$OUT/frontend/demo" "$OUT/outputs" "$OUT/configs"
 cp -R deploy/vercel/. "$OUT/"
-if [ -n "$LINK" ]; then mkdir -p "$OUT/.vercel"; printf '%s' "$LINK" > "$OUT/.vercel/project.json"; fi
 # Only the Python files that the two functions import. Training code and tests stay out.
 { python3 scripts/bundle_files.py deploy/vercel/api/*.py; find backend/agents/static backend/agents/hydro_index.json -type f; } \
   | while IFS= read -r file; do mkdir -p "$OUT/$(dirname "$file")"; cp "$file" "$OUT/$file"; done

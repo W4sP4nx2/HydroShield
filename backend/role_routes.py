@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 
 from hydroshield.roles import Permission, RoleId, RoleMatrix, RoleRefused, need
 from hydroshield.sessions import (
@@ -30,12 +33,16 @@ def own_page(request: Request) -> None:
         raise HTTPException(403, "Sign in from the HydroShield page.")
 
 
-def role_router(sessions: Sessions) -> APIRouter:
+def role_router(sessions: Sessions, *, on_session_end: Callable[[str | None], Awaitable[None]] | None = None) -> APIRouter:
     router = APIRouter(prefix="/demo", include_in_schema=False)
 
     def answer(request: Request, grant: Grant | None, *, clear: bool = False, status: int = 200, error: str | None = None) -> Response:
         table = sessions.signer.table(grant.access if grant else None if clear else request.cookies.get(ACCESS))
         reply = JSONResponse({"detail": error} if error else table.model_dump(mode="json"), status, headers={"Cache-Control": "no-store"})
+        if on_session_end and (clear or (grant and grant.refresh)):
+            previous = sessions.signer.read(request.cookies.get(ACCESS))
+            if previous and (not grant or previous.sid != grant.claims.sid):
+                reply.background = BackgroundTask(on_session_end, previous.sid)
         safe = {"httponly": True, "samesite": "strict", "secure": request.url.scheme == "https"}
         if grant:
             reply.set_cookie(ACCESS, grant.access, max_age=ACCESS_SECONDS, **safe)
@@ -96,6 +103,9 @@ def role_router(sessions: Sessions) -> APIRouter:
         if not table.ends_others:
             raise HTTPException(401 if table.current is RoleId.EVERYONE else 403, "Only a supervisor can sign everyone out, and not on the public demo.")
         sessions.sign_out_all()
-        return answer(request, None, clear=True)
+        reply = answer(request, None, clear=True)
+        if on_session_end:
+            reply.background = BackgroundTask(on_session_end, None)
+        return reply
 
     return router

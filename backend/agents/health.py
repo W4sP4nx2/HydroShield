@@ -36,6 +36,8 @@ def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge,
         status = scenes.status()
         if status["status"] == "UNAVAILABLE" or not status["scenes"]:
             raise RuntimeError("not loaded")
+        if os.getenv("HYDROSHIELD_CLUSTER") == "1":
+            return f"Worker results verified for {len(status['scenes'])} scenes."
         return f"Research model loaded, SHA-256 {status['sha256'][:12]}, {len(status['scenes'])} scenes."
 
     def model_service() -> str:
@@ -60,7 +62,8 @@ def register(app: Flask, crew: Crew, scenes: SatelliteModel, library: Knowledge,
             check("agents", lambda: "The agent service answered.", "The agent service did not answer."),
             check("contracts", contracts, "The typed messages could not be loaded."),
             check("hydro_search", hydro, "The Hydro search index is not loaded."),
-            check("flood_model", flood, "The flood model or its scenes are not loaded."),
+            check("flood_model", flood, "The flood model or its scenes are not loaded.",
+                  required=os.getenv("HYDROSHIELD_CLUSTER") != "1"),
             check("record_store", records, "The record store did not answer."),
             check("model_service", model_service, "The camera model service did not answer. Cases still run.",
                   required=False),

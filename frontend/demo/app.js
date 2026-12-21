@@ -232,7 +232,12 @@ function navigate(id, moveFocus = true) {
   for (const control of document.querySelectorAll('.nav-primary')) {
     const active = control.dataset.group === group;
     control.classList.toggle('active', active);
-    control.setAttribute('aria-expanded', String(active));
+    if (control.getAttribute('aria-controls') === control.dataset.nav) {
+      if (active) control.setAttribute('aria-current', 'page');
+      else control.removeAttribute('aria-current');
+    } else {
+      control.setAttribute('aria-expanded', String(active));
+    }
   }
   for (const pages of document.querySelectorAll('.nav-pages')) {
     pages.hidden = pages.dataset.groupPanel !== group;

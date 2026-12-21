@@ -55,7 +55,7 @@ def test_no_tool_can_decide_or_clear_a_hold(service, tmp_path):
     (listed,) = use(service, tmp_path, lambda client: client.list_tools())
     names = {item.name for item in listed.tools}
     assert names == {"list_cases", "get_case", "run_review", "get_run", "search_scenarios", "list_cards", "get_receipt",
-                     "propose_handoff", "search_research"}
+                     "propose_handoff", "search_research", "get_river_discharge", "count_turbidity_results"}
     for item in listed.tools:
         assert item.input_schema["additionalProperties"] is False and item.output_schema["additionalProperties"] is False
         assert not {"decision", "hold", "reviewer", "key"} & item.input_schema["properties"].keys()

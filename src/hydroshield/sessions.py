@@ -202,6 +202,10 @@ class RedisKeys:
 
 def open_keys() -> MemoryKeys | RedisKeys:
     """Redis on a public site that has one. Otherwise this process."""
+    from . import cluster
+    if cluster.enabled():
+        from redis import RedisError
+        return RedisKeys(cluster.cache(), (RedisError, OSError))
     url = redis_address() if hosted() else None
     if not url or problem(url):
         return MemoryKeys()
@@ -236,6 +240,15 @@ class Sessions:
 
     def keep(self, name: str, value: str | None, seconds: int) -> None:
         self._safe(lambda: self._keys.change(f"{self._space}:{name}", lambda _: (value, seconds, None)))
+
+    def active(self, claims: Claims) -> bool:
+        def check():
+            raw = self._keys.get(f"{self._space}:session:{claims.sid}")
+            if not raw:
+                return False
+            session = Session.model_validate_json(raw)
+            return session.account == claims.sub and session.round == self._round()
+        return self._safe(check)
 
     def sign_in(self, account: str) -> Grant:
         if account not in ACCOUNTS:

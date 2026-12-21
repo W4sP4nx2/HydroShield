@@ -29,10 +29,29 @@
   <script defer src="records.js"></script>
   <script defer src="run-history.js"></script>
   <script defer src="system-overview.js"></script>
+  <script defer src="cluster.js"></script>
+  <script defer src="city-support.js"></script>
   <script defer src="hydro-chat.js"></script>
   <script defer src="case-frame.js"></script>
+  <script defer src="river.js"></script>
+  <script defer src="plugin-registry.js"></script>
+  <script defer src="plugin-catalog.js"></script>
+  <script defer src="plugin-connections.js"></script>
+  <script defer src="plugins.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="indicator-views.js"></script>
   <script defer src="overview-cards.js"></script>
+  <script defer src="municipal-results.js"></script>
+  <script defer src="optical-history.js"></script>
+  <script defer src="city-ops.js"></script>
+  <script defer src="regional-layers.js"></script>
+  <script defer src="regional-map.js"></script>
+  <script defer src="regional-cases.js"></script>
+  <script defer src="regional-station.js"></script>
+  <script defer src="regional-validation.js"></script>
+  <script defer src="regional-results.js"></script>
+  <script defer src="regional-live.js"></script>
+  <script defer src="regional-board.js"></script>
 </head>
 <body>
   <a class="skip" href="#workspace">Skip to workspace</a>
@@ -82,10 +101,171 @@
           <button data-nav="duplicate-review">Duplicate review</button>
           <button data-nav="playground">API playground</button>
         </div>
+        <button class="nav-primary" data-nav="plugins" data-group="plugins" aria-controls="plugins"><span class="nav-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="12" width="6" height="6" rx="1.5"/><rect x="12" y="12" width="6" height="6" rx="1.5"/><path d="M15 1v8m-4-4h8"/></svg></span>Plugins</button>
       </nav>
     </aside>
     <main id="workspace" tabindex="-1">
       <section class="view" id="indicators" data-group="indicators">
+        <template id="regional-template">
+          <div class="reg-tools">
+            <label>Region<select id="reg-country"><option value="br">Brazil</option><option value="th">Thailand</option><option disabled>Others · Locked</option></select></label>
+            <label id="reg-city-label" hidden>City<select id="reg-city"><option value="th">Chiang Mai</option><option value="bkk">Bangkok</option></select></label>
+            <label>Planning base<select id="reg-base"></select></label>
+            <button id="reg-copy" type="button" title="Copy a local link to this base and location">Copy view</button>
+          </div>
+          <section id="regional-board" aria-label="Regional operator board">
+            <div class="reg-stage">
+              <canvas id="reg-terrain" aria-label="Terrain map. Choose a location by number, drag or use arrow keys to pan, plus and minus to zoom. Click the selected marker or press Enter to open its case file." tabindex="0"></canvas>
+              <canvas id="reg-world" aria-label="HydroShield globe. Drag to rotate. Select Blumenau, Chiang Mai or Bangkok to open its terrain map." hidden></canvas>
+              <iframe id="reg-embed" hidden title="Google Maps satellite reference" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <button type="button" id="reg-gauge" hidden aria-haspopup="dialog"></button>
+              <div class="reg-modes">
+                <button type="button" id="reg-map-btn" aria-pressed="true">Terrain</button>
+                <button type="button" id="reg-globe-btn" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true" style="vertical-align:-2px"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4.5" ry="9"/><path d="M1 10h18M3 5h14M3 15h14"/></svg> Globe</button>
+                <details id="reg-layers">
+                  <summary>Layers ▾</summary>
+                  <div class="reg-layer-options">
+                    <label><input type="checkbox" id="reg-waterlines" checked> Waterlines</label>
+                    <small id="reg-layer-note"></small>
+                    <label><input type="checkbox" id="reg-grid" checked> Geographic grid</label>
+                    <button type="button" id="reg-coast" hidden>View Gulf coastline →</button>
+                    <small>Map outlines only · No live flood boundary</small>
+                  </div>
+                </details>
+                <button type="button" id="reg-google-btn" aria-pressed="false" hidden>Satellite</button>
+              </div>
+              <div class="reg-rose" aria-hidden="true"><span>N</span>
+                <svg viewBox="-32 -32 64 64" fill="none" stroke="currentColor"><circle r="20"/><circle r="23" stroke-dasharray="1 3"/>
+                  <path d="M-15-15L15 15M15-15L-15 15"/><path fill="#153130" d="M0-31L5-5 28 0 5 5 0 28-5 5-28 0-5-5Z"/>
+                  <path fill="currentColor" d="M0-31V0L-5-5ZM28 0H0L5-5ZM0 28V0L5 5ZM-28 0H0L-5 5Z"/><circle r="3" fill="#0c2631"/>
+                </svg>
+              </div>
+              <div class="reg-world-list" hidden>
+                <span>Available regions</span>
+                <button id="reg-br" type="button">Brazil <small>Blumenau</small></button>
+                <button id="reg-th" type="button">Thailand <small>Chiang Mai</small></button>
+                <button id="reg-bkk" type="button" title="Krung Thep Maha Nakhon">Thailand <small>Bangkok</small></button>
+                <span id="reg-locked" role="status">Other regions locked</span>
+              </div>
+              <div class="reg-zoom">
+                <button type="button" id="reg-plus" aria-label="Zoom in on region">+</button>
+                <button type="button" id="reg-minus" aria-label="Zoom out of region">−</button>
+                <button type="button" id="reg-home" aria-label="Center on planning base" title="Center on planning base">⌖</button>
+                <button type="button" id="reg-fit" aria-label="Fit all locations" title="Fit all locations">⛶</button>
+              </div>
+              <div id="reg-legend"><span>⚑ Base</span><span id="reg-count"></span><span id="reg-filed" hidden>◆ Filed</span><span id="reg-scale"></span></div>
+              <div class="reg-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen</a> · Natural Earth</div>
+            </div>
+            <aside class="reg-inspector">
+              <label for="reg-site" id="reg-location">Location</label>
+              <select id="reg-site"></select>
+              <div class="reg-tabs">
+                <button type="button" id="reg-info" aria-pressed="true">Overview</button>
+                <button type="button" id="reg-file" aria-pressed="false">Case file</button>
+              </div>
+              <div id="reg-data">
+                <p id="reg-source"></p>
+                <strong id="reg-address"></strong>
+                <div id="reg-values"></div>
+                <p id="reg-coverage"></p>
+                <p id="reg-distance"></p>
+                <div class="reg-links">
+                  <a id="reg-pin" target="_blank" rel="noreferrer">Google Maps ↗</a>
+                  <a id="reg-route" target="_blank" rel="noreferrer">Directions ↗</a>
+                </div>
+              </div>
+              <div id="reg-case" hidden>
+                <p id="reg-file-id"></p>
+                <select id="reg-scenario" aria-label="Training case">
+                  <option value="FLOOD-01">Flood · Rising river</option>
+                  <option value="WATER-01">Water · Chlorine</option>
+                  <option value="INTAKE-02">Intake · Sensor gap</option>
+                  <option value="SAT-01">Satellite · US scene 01</option>
+                  <option value="SAT-02">Satellite · US scene 02</option>
+                </select>
+                <p id="reg-findings"></p>
+                <div class="reg-run">
+                  <select id="reg-engine" aria-label="Offline review engine"><option value="langgraph">LangGraph</option><option value="adk">Google ADK</option></select>
+                  <button type="button" id="reg-review">Run review</button>
+                </div>
+                <p id="reg-receipt" role="status"></p>
+                <button type="button" id="reg-decision" hidden>Review decision →</button>
+                <button type="button" id="reg-new" hidden>Start a new file</button>
+                <div class="reg-resources">
+                  <button type="button" id="reg-ask">Ask Hydro</button>
+                  <button type="button" id="reg-model">Explore model →</button>
+                </div>
+              </div>
+            </aside>
+            <div class="reg-observations">
+              <button type="button" id="reg-live" aria-haspopup="dialog" disabled>
+                <span id="reg-river">Reading public gauges…</span>
+                <span id="reg-stage-value"></span><span id="reg-rain-value"></span>
+                <b id="reg-cue" role="status"></b><span id="reg-open-label">Case file ↗</span>
+              </button>
+              <div class="reg-water-tools">
+                <button type="button" id="reg-replay" aria-haspopup="dialog" title="Compare historical flood warnings">Replay</button>
+                <button type="button" id="reg-locate" title="Locate river gauge" aria-label="Locate river gauge on terrain" disabled>⌖</button>
+              </div>
+            </div>
+            <dialog class="team-dialog" id="reg-benchmark" aria-labelledby="reg-benchmark-title">
+              <header>
+                <div><span class="eyebrow">Historical records · River only</span><h2 id="reg-benchmark-title">Flood warning replay</h2></div>
+                <button id="reg-exit-replay" type="button" aria-label="Close flood replay">×</button>
+              </header>
+              <div id="reg-bench-cities" role="group" aria-label="Compare regions">
+                <button type="button" data-key="br">Blumenau</button>
+                <button type="button" data-key="th">Chiang Mai</button>
+                <button type="button" data-key="bkk">Bangkok</button>
+              </div>
+              <div id="reg-bench-stats" aria-live="polite"></div>
+              <table id="reg-bench-table">
+                <caption>Time before the local report</caption>
+                <thead><tr><th scope="col">Flood report</th><th scope="col">Rust</th><th scope="col">Level only</th></tr></thead>
+                <tbody id="reg-bench-rows"></tbody>
+              </table>
+              <p id="reg-bench-note"></p>
+              <p id="reg-bench-coverage"></p>
+              <details id="reg-bench-details">
+                <summary>False alarms, coverage and sources</summary>
+                <p id="reg-bench-control"></p>
+                <p id="reg-bench-rises"></p>
+                <p id="reg-bench-untimed"></p>
+                <p id="reg-bench-inputs"></p>
+                <p>We count the first cue in the 12 hours before each report. A cue at the reported time is late. The median includes advance cues only. Level only uses the same station reference without the rising-water rule.</p>
+              </details>
+              <small>Historical observation times can precede publication. Reports can follow flood onset. Hourly rain history was unavailable.</small>
+            </dialog>
+            <dialog class="team-dialog" id="reg-evidence" aria-labelledby="reg-gauge-title">
+              <header><span id="reg-number"></span><button id="reg-dismiss" type="button" aria-label="Close river case">×</button></header>
+              <h2 id="reg-gauge-title"></h2>
+              <p id="reg-bridge"></p>
+              <div class="reg-instruments">
+                <div><span id="reg-level-station"></span><strong id="reg-level-read"></strong><small id="reg-level-time"></small></div>
+                <div><span id="reg-rain-station"></span><strong id="reg-rain-read"></strong><small id="reg-rain-time"></small></div>
+              </div>
+              <p id="reg-trend"></p>
+              <canvas id="reg-history" width="880" height="114" hidden aria-label="Observed river levels over the last twelve hours. Breaks indicate gaps."></canvas>
+              <div class="reg-explanation">
+                <strong id="reg-trigger"></strong>
+                <p id="reg-criteria"></p>
+              </div>
+              <p id="reg-provider"></p>
+              <p id="reg-case-note" role="status"></p>
+              <footer>
+                <button type="button" id="reg-show-station">Locate on terrain</button>
+                <button type="button" id="reg-case-replay">Flood replay</button>
+                <button type="button" id="reg-confirm" hidden>Mark reviewed</button>
+              </footer>
+            </dialog>
+            <div class="reg-queue">
+              <span>Demo queue</span>
+              <button type="button" id="reg-wave">Simulated wave <b id="reg-signal">Checking</b></button>
+              <button type="button" id="reg-cases">Cases on hold <b id="reg-holds">–</b></button>
+              <button type="button" id="reg-actions">Decisions <b id="reg-waiting">–</b></button>
+            </div>
+          </section>
+        </template>
         <div class="page-intro municipal-intro">
           <h1>Municipal review queue</h1>
         </div>
@@ -103,6 +283,101 @@
           <p id="intake-overview-status" class="muted" role="status">Checking replay evidence…</p>
           <div id="summary-intake" class="intake-overview"></div>
         </article>
+        <div id="city-ops" hidden data-keep>
+          <article class="panel" aria-labelledby="city-warning-title">
+            <div class="panel-heading">
+              <div><p class="eyebrow">Demo · Flood wave</p><h2 id="city-warning-title">Early warning</h2></div>
+              <span id="city-state" class="pill neutral" role="status">Checking</span>
+            </div>
+            <p class="city-reading" id="city-trigger">Checking the review queue…</p>
+            <p class="muted" id="city-owner"></p>
+            <div class="city-actions">
+              <button id="city-ack" class="button primary" type="button" hidden>Acknowledge</button>
+              <button id="city-sign" class="button primary" type="button" hidden>Sign in</button>
+              <button id="city-wave" class="button subtle" type="button">View wave</button>
+              <button id="city-history" class="button subtle" type="button" aria-controls="city-log" aria-expanded="false">Review log</button>
+            </div>
+            <p role="status" class="muted" id="city-message" hidden></p>
+            <div class="city-detail" id="city-log" hidden>
+              <p id="city-current"></p><p id="city-receipt"></p><p id="city-total"></p>
+              <p class="muted">Every 3 seconds advances the gauge by 5 simulated minutes. After 60 real seconds, an unanswered review is flagged for a supervisor here. No public alerts are sent.</p>
+            </div>
+          </article>
+          <article class="panel" aria-labelledby="city-pump-title">
+            <div class="panel-heading">
+              <div><p class="eyebrow">Demo · Pump station</p><h2 id="city-pump-title">Energy management</h2></div>
+              <span id="city-change" class="pill neutral" role="status">Checking</span>
+            </div>
+            <p class="city-reading" id="city-ratio">Checking meter pairs…</p>
+            <p class="muted" id="city-energy"></p>
+            <div class="city-actions">
+              <select aria-label="Demo pump shift" id="city-shift">
+                <option value="peak">Peak shift</option>
+                <option value="reference">Reference shift</option>
+                <option value="load">Higher demand</option>
+                <option value="gap">Missing hour</option>
+                <option value="idle">No delivery</option>
+              </select>
+              <button id="city-compare" class="button subtle" type="button" aria-controls="city-plan" aria-expanded="false">Compare shifts</button>
+            </div>
+            <div class="city-detail" id="city-plan" hidden>
+              <p id="city-advice"></p>
+              <div class="table-wrap"><table aria-label="Paired hourly pump readings">
+                <thead><tr><th>Hour</th><th>kWh</th><th>m³</th><th>Head (m)</th><th>Ref. kWh</th></tr></thead>
+                <tbody id="city-meters"></tbody>
+              </table></div>
+              <div id="city-scenario" hidden>
+                <label>Hourly target
+                  <select id="city-target">
+                    <option value="45">45 kW</option>
+                    <option value="50" selected>50 kW</option>
+                    <option value="60">60 kW</option>
+                    <option value="70">70 kW</option>
+                  </select>
+                </label>
+                <p id="city-budget" role="status"></p>
+              </div>
+              <p class="muted" id="city-baseline"></p>
+            </div>
+          </article>
+          <div id="city-path" class="support-tools">
+            <button type="button" class="button subtle" id="open-blumenau">Blumenau · Intake report</button>
+            <button type="button" class="button subtle" data-nav="flood">Flood review</button>
+            <button type="button" class="button subtle" data-nav="evidence">Satellite</button>
+            <button type="button" class="button subtle" id="training-shortcut">Training history</button>
+          </div>
+          <details class="panel fold" id="city-bench">
+            <summary>Historical checks <span class="muted">Early warning · Energy · Satellite</span></summary>
+            <div class="city-evals">
+              <section>
+                <div class="city-actions"><h2>Irwin Creek · 2025</h2>
+                  <select id="city-threshold" aria-label="Crossing threshold">
+                    <option value="demo">2.40 m · demo band</option>
+                    <option value="sensitivity">2.051 m · 2024 p99</option>
+                  </select>
+                </div>
+                <p class="muted" id="city-coverage"></p>
+                <div class="city-detail" aria-live="polite">
+                  <table aria-label="15-minute crossing forecasts">
+                    <thead><tr><th>Method</th><th>Detected</th><th>Lead</th><th>False windows</th><th>Precision</th></tr></thead>
+                    <tbody id="city-methods"></tbody>
+                  </table>
+                  <p id="city-result"></p>
+                  <p class="muted">Detected counts upward crossings. Lead is the median first warning. Precision counts correct forecast windows. A single event can produce several windows.</p>
+                  <p class="muted"><a href="https://waterdata.usgs.gov/monitoring-location/USGS-02146300/" target="_blank" rel="noreferrer">USGS 02146300</a> · Charlotte, NC · Gauge heights only. Flood impacts and official alert thresholds are unknown.</p>
+                </div>
+              </section>
+              <section>
+                <h2>Electricity per m³</h2>
+                <p id="city-energy-bench"></p>
+                <p class="muted"><a href="https://www.mdpi.com/2073-4441/16/3/479" target="_blank" rel="noreferrer">Seoul · Table 5</a> covers raw pumping. <a href="https://www.ipart.nsw.gov.au/sites/default/files/documents/performance_report_-_nsw_water_utilities_performance_2010-11_-_april_2012.pdf#page=92" target="_blank" rel="noreferrer">Sydney · A.13</a> covers annual supply assets. Different loads and pumping heights prevent a savings estimate.</p>
+                <h2>Satellite · Paraguay validation</h2>
+                <p id="optical-summary"></p>
+                <button type="button" class="button subtle" id="open-training">Training history</button>
+              </section>
+            </div>
+          </details>
+        </div>
         <details class="panel fold" id="team-adds">
           <summary>What the agent team adds to an LLM</summary>
           <p class="muted">The team runs in LangGraph. Without an AI key, fixed rules choose the step and no LLM is used.</p>
@@ -174,15 +449,40 @@
       </section>
       <section class="view" id="water" data-group="indicators" hidden>
         <div class="page-intro"><h1>Water security</h1></div>
-        <article class="panel stacked" aria-labelledby="water-table-title">
-          <h2 id="water-table-title">Other water points, example readings</h2>
+        <details id="case-blumenau" class="panel fold" hidden data-keep>
+          <summary>Blumenau · 1,800 NTU at the raw-water intake <span class="pill neutral">Public report</span></summary>
+          <div class="case-facts">
+            <div><h3>18 February 2025 · Itajaí-Açu</h3>
+              <p>SAMAE reported 1,800 NTU during heavy rain. The usual average was below 100 NTU. Turbidity measures how cloudy water is.</p>
+              <p>ETA 2 served 24 neighbourhoods. More frequent cleaning stops reduced the flow of treated water.</p>
+              <a href="https://samae.com.br/noticia/2456/chuvas-que-atingiram-blumenau-impactam-o-sstema-de-abastecimento-de-agua" rel="noreferrer" target="_blank">Read the SAMAE bulletin ↗</a>
+            </div>
+            <div><h3>What the operator still needs</h3>
+              <p>Exact sample time, repeat measurement, applicable procedure and version, acknowledgement and review duration are unreported.</p>
+              <p class="muted">No drinking-water verdict or case action. The synthetic intake exercise uses its own rules and clock.</p>
+              <button type="button" id="policy-comparison" class="button subtle">Compare demo policy</button>
+            </div>
+          </div>
+        </details>
+        <article class="panel compact-evidence" id="drinking-monitor" aria-labelledby="drinking-title">
+          <div class="river-head"><h2 id="drinking-title">Drinking water</h2><span class="pill neutral">Synthetic example</span></div>
+          <dl class="analytes">
+            <div><dt>pH</dt><dd>Unreported</dd></div>
+            <div><dt>Alum dose · mg/L</dt><dd>Unreported</dd></div>
+            <div><dt>Fluoride · mg/L</dt><dd>Unreported</dd></div>
+            <div><dt>Free chlorine · mg/L</dt><dd id="water-residual">Unreported</dd></div>
+          </dl>
+          <small>Finished-water example. Alum dose is a treatment input. Missing readings require verification.</small>
+        </article>
+        <details class="panel stacked fold" aria-labelledby="water-table-title">
+          <summary id="water-table-title">Other water points and checks</summary>
           <div id="water-table"></div>
           <details class="fold"><summary>What must be checked</summary>
             <ul id="water-checks"></ul>
             <p class="muted">Keep the sample point, observed time, report time, unit, method or calibration, quality flag and source revision with every record.</p>
             <p class="muted">Missing evidence stays visible. Site procedures and approved permit conditions govern interpretation.</p></details>
           <p><a class="button subtle" href="/intake-rehearsal">Open intake rehearsal</a></p>
-        </article>
+        </details>
       </section>
 
       <section class="view" id="cyber" data-group="indicators" hidden>
@@ -331,6 +631,54 @@
       </section>
       <section class="view" id="flood" data-group="indicators" hidden>
         <div class="page-intro"><h1>Flood review</h1></div>
+        <article class="panel river-panel" id="river-panel" aria-labelledby="river-title" hidden>
+          <div class="river-head">
+            <h2 id="river-title">River level &amp; forecast</h2>
+            <div class="river-tools">
+              <select id="river-source" aria-label="River data source">
+                <option value="public">Savages Crossing · QLD</option>
+                <option value="demo">Demo · Flood wave</option>
+                <option value="gap">Demo · Sensor gap</option>
+              </select>
+              <button type="button" class="button subtle" id="river-pause" aria-pressed="false">Pause</button>
+            </div>
+          </div>
+          <div class="river-meta"><span id="river-state" role="status"></span><span id="river-time"></span></div>
+          <details id="river-climate" class="climate">
+            <summary>El Niño / La Niña <span id="river-season">Checking Pacific index…</span></summary>
+            <div id="river-seasons"></div>
+            <p>NOAA’s three-month relative ocean temperature index is seasonal context. A single reading cannot establish an ENSO episode or a local flood. <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/" target="_blank" rel="noopener noreferrer">NOAA RONI</a></p>
+          </details>
+          <div id="river-data" hidden>
+            <div class="river-readings">
+              <div><span>Gauge height</span><strong id="river-height"></strong></div>
+              <div><span id="river-rate-label">Trend</span><strong id="river-rate"></strong></div>
+              <div><span id="river-lead"></span><strong id="river-projection"></strong></div>
+            </div>
+            <svg id="river-plot" role="img" aria-label="River level history and short-term projection in metres"></svg>
+            <div class="river-key">
+              <span id="river-actual">Observed</span>
+              <span id="river-future">Forecast</span>
+              <span id="river-band" hidden>2.40 m demo band</span>
+              <span id="river-note"></span>
+            </div>
+            <details id="river-details"><summary>Forecast details</summary>
+              <p id="river-steps"></p>
+              <p id="river-score"></p>
+              <p id="river-method"></p>
+              <div id="river-benchmark" hidden>
+                <p id="river-sample"></p>
+                <table aria-label="Historical mean absolute error in millimetres">
+                  <thead><tr><th scope="col">MAE · mm</th><th scope="col">+1 h</th><th scope="col">+2 h</th><th scope="col">+3 h</th></tr></thead>
+                  <tbody id="river-results"></tbody>
+                </table>
+              </div>
+              <p id="river-credit">Brisbane River at Savages Crossing, station 143001C · <a href="https://water-monitoring.information.qld.gov.au/" target="_blank" rel="noopener noreferrer">State of Queensland, WMIP</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Levels are in metres above gauge zero. HydroShield calculates the projections.</p>
+            </details>
+          </div>
+          <p id="river-message" class="muted" hidden></p>
+          <p class="river-boundary">Research estimate only. No flood warnings or case decisions.</p>
+        </article>
         <article class="panel stacked" aria-labelledby="flood-see-title">
           <div class="panel-heading"><h2 id="flood-see-title">Camera view, drawn example</h2><span class="pill" id="flood-input-status"></span></div>
           <figure class="flood-figure">
@@ -379,8 +727,44 @@
       </section>
       <section class="view" id="evidence" data-group="indicators" hidden>
         <div class="page-intro"><h1>Satellite evidence</h1></div>
+        <details id="optical-history" class="panel fold" hidden data-keep>
+          <summary>Training history · SegFormer and water indices <span class="pill neutral">Research</span></summary>
+          <div class="city-evals">
+            <section>
+              <h2>One validation flood · Paraguay</h2>
+              <p class="muted">65 Sentinel-2 images · 16,525,154 labelled pixels</p>
+              <table aria-label="Validation water masks">
+                <thead><tr><th>Method</th><th>Overlap</th><th>Recall</th><th>Precision</th></tr></thead>
+                <tbody id="optical-methods"></tbody>
+              </table>
+              <p class="muted">Overlap is intersection over union. Recall measures how much labelled water was found. Precision measures how often a water prediction was correct.</p>
+            </section>
+            <section>
+              <h2>What changed</h2>
+              <p>Training used 65 images from India and 20 from Pakistan. One more epoch lowered overlap with either a frozen or a fully trainable encoder.</p>
+              <p id="optical-finding"></p>
+              <p class="muted">These are local runs. The free Colab run has separate weights and no validation score. The US scenes use the original model.</p>
+              <details class="support-source">
+                <summary>Earlier study · Different split</summary>
+                <p>With 189 training images and two added indices, the earlier full model scored 79.95% overlap on the US flood. Tuned MNDWI scored 79.15%. The model missed more water than default MNDWI.</p>
+                <p class="muted">The original 67-image US test stayed closed for this comparison. The figures above describe a different flood. No automatic alerts or treatment decisions.</p>
+              </details>
+            </section>
+          </div>
+        </details>
+        <article class="panel compact-evidence" id="scene-viewer" aria-labelledby="scene-title" hidden>
+          <div class="river-head">
+            <h2 id="scene-title">Sentinel-2 imagery</h2>
+            <div class="river-tools">
+              <select id="scene-choice" aria-label="Satellite scene"><option value="SAT-01">US scene 01</option><option value="SAT-02">US scene 02</option></select>
+              <button class="button subtle" id="scene-retry" hidden>Retry</button>
+            </div>
+          </div>
+          <div id="scene-pair"></div>
+          <small id="scene-note" role="status"></small>
+        </article>
         <article class="panel stacked" aria-labelledby="satellite-title">
-          <h2 id="satellite-title">Public research layers</h2>
+          <h2 id="satellite-title">Brazil · Public research layers</h2>
           <div id="satellite-layers"></div>
           <details class="fold"><summary>What these layers can and cannot show</summary>
             <p><strong id="satellite-decision"></strong></p>
@@ -403,6 +787,52 @@
           </figcaption>
         </figure>
         </details>
+      </section>
+      <section class="view" id="plugins" data-group="plugins" hidden>
+        <div class="page-intro">
+          <div><h1>Plugins</h1><p class="lede">Connect climate data sources to HydroShield and preview local APIs.</p></div>
+          <button type="button" id="plugin-setup" class="button primary">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5m6-5v5M5 8h14M7 8v4a5 5 0 0 0 10 0V8m-5 9v4"/></svg>
+            Use in another app
+          </button>
+        </div>
+        <div class="plugin-filters">
+          <div role="group" aria-label="Filter plugins" id="plugin-topics">
+            <button type="button" data-topic="all" aria-pressed="true">All</button>
+            <button type="button" data-topic="flood" aria-pressed="false">Floods</button>
+            <button type="button" data-topic="water" aria-pressed="false">Water quality</button>
+            <button type="button" data-topic="satellite" aria-pressed="false">Satellite</button>
+          </div>
+          <label class="plugin-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="plugin-query" type="search" maxlength="100" placeholder="Search plugins" aria-label="Search plugins">
+          </label>
+        </div>
+        <p id="plugin-count" class="sr-only" role="status"></p>
+        <section id="plugin-local" aria-labelledby="plugin-api-title">
+          <div class="plugin-heading"><h2 id="plugin-api-title">HydroShield APIs</h2><span class="muted">Read-only previews</span></div>
+          <div class="plugin-grid" id="plugin-apis"></div>
+        </section>
+        <section id="plugin-directory" aria-labelledby="plugin-directory-title">
+          <div class="plugin-heading">
+            <div><h2 id="plugin-directory-title">MCP directory</h2><p id="plugin-hint" class="muted"></p></div>
+            <select id="plugin-sort" aria-label="Sort MCP plugins">
+              <option value="popular">Popular</option>
+              <option value="recent">New and noteworthy</option>
+            </select>
+          </div>
+          <div class="plugin-grid" id="plugin-list"></div>
+          <p class="muted plugin-note"><a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">MCP Registry ↗</a> · <span id="plugin-order"></span> · <time id="plugin-date"></time></p>
+        </section>
+        <div id="plugin-empty" hidden><p>No matching plugins</p><button class="button subtle" type="button" id="plugin-clear">Clear filters</button></div>
+        <dialog id="plugin-dialog" aria-labelledby="plugin-title" class="team-dialog">
+          <div class="panel-heading">
+            <h2 id="plugin-title"></h2>
+            <button type="button" id="plugin-close" class="button subtle" aria-label="Close" autofocus>×</button>
+          </div>
+          <div id="plugin-detail"></div>
+          <p id="plugin-feedback" role="status" class="muted"></p>
+        </dialog>
       </section>
       <section class="view" id="settings" data-group="technical" hidden>
         <div class="page-intro"><div><h1>Technical settings</h1><p class="lede">Your AI key, and what each role may do.</p></div></div>
@@ -471,6 +901,41 @@
           <button type="button" class="button subtle" id="system-refresh">Refresh</button></div>
         <p class="system-status" id="system-status" role="status">Checking</p>
         <ul class="system-down" id="system-down" hidden></ul>
+        <article class="panel" id="cluster-panel" aria-labelledby="cluster-title" hidden>
+          <div class="panel-heading"><h2 id="cluster-title">Local services</h2><strong id="cluster-ready">Checking</strong></div>
+          <p id="cluster-traffic"></p><p class="muted" id="cluster-queue"></p>
+          <div class="cluster-actions">
+            <button class="button subtle" type="button" data-job="rust" disabled>Run replay</button>
+            <button class="button subtle" type="button" data-job="ml" disabled>Analyze SAT-01</button>
+            <button class="button subtle" type="button" data-job="upload" disabled>Upload 8 MiB sample</button>
+            <span class="muted" id="cluster-help">Sign in to run a sample.</span>
+            <span id="cluster-result" role="status"></span>
+          </div>
+          <details id="cluster-events" hidden><summary>Recent requests</summary><ul id="cluster-log"></ul></details>
+        </article>
+        <article class="panel replay-panel" id="replay-panel" aria-labelledby="replay-title" hidden>
+          <div class="panel-heading">
+            <h2 id="replay-title">Replay performance</h2>
+            <span class="muted" id="replay-engine"></span>
+          </div>
+          <p id="replay-message" class="muted" role="status"></p>
+          <div id="replay-evaluation" hidden>
+            <div class="replay-row replay-labels" aria-hidden="true">
+              <span>Workload</span><span>Python</span><span>Rust</span><span>Speedup</span><span>Output check</span>
+            </div>
+            <ul id="replay-rows"></ul>
+            <details class="replay-checks">
+              <summary>Evaluation checklist</summary>
+              <ul>
+                <li>Compare complete review receipts, window summaries and public forecast examples.</li>
+                <li>Check gaps, conflicts, late arrivals and split boundaries with the regression tests.</li>
+                <li>Verify the median speedup targets below. Times include worker startup.</li>
+              </ul>
+              <div id="replay-latency" class="muted"></div>
+              <p class="muted">Synthetic and public data only. These results measure processing time and do not validate a utility deployment.</p>
+            </details>
+          </div>
+        </article>
         <div class="metrics system-metrics" id="system-tiles"></div>
         <p class="muted" id="system-note"></p>
         <article class="panel stacked" aria-labelledby="events-title">

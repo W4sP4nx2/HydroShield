@@ -241,6 +241,7 @@ class RunContext:
     role: RoleId = RoleId.EVERYONE
     deadline: float = field(default_factory=lambda: monotonic() + AI_SECONDS)
     engine: str = "langgraph"  # Which framework starts the steps. The steps are the same.
+    request_id: str | None = None
 
 
 class Flow:
@@ -263,7 +264,7 @@ class Flow:
     def start(self, case_id: str, context: RunContext) -> dict:
         self.crew.check_case(case_id)
         self._saver.prune()
-        trace_id = uuid4().hex
+        trace_id = context.request_id or uuid4().hex
         state = RunState(trace_id=trace_id, scope=context.scope, case_id=case_id, asked=bool(context.question), started_at=_now())
         return self._invoke(state.model_dump(), trace_id, context)  # Every field is sent, so its starting value is known.
 
@@ -287,6 +288,23 @@ class Flow:
         return result
 
     def decide(self, trace_id: str, choice: dict, scope: str) -> dict:
+        from hydroshield import cluster
+        if cluster.enabled():
+            from backend.cluster.db import transaction
+            with transaction() as db:
+                db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (trace_id,))
+                row = db.execute("""SELECT body FROM agent_records WHERE kind='receipt'
+                                    AND item_key=%s AND scope=%s""", (trace_id, scope)).fetchone()
+                if row:
+                    receipt = Receipt.model_validate_json(row["body"]).model_dump(mode="json")
+                    if (receipt["decision"], receipt["reviewer"], receipt["reviewer_role"]) == (
+                            choice["decision"], choice["reviewer"], choice["role"]):
+                        return receipt
+                    raise AlreadyDecided
+                return self._decide(trace_id, choice, scope)
+        return self._decide(trace_id, choice, scope)
+
+    def _decide(self, trace_id: str, choice: dict, scope: str) -> dict:
         saved = self._saved(trace_id, scope)
         if saved.next != ("person",):
             raise AlreadyDecided

@@ -36,7 +36,7 @@ class SavedRuns:
 
     def opening(self, case_id: str, context: RunContext) -> dict:
         self.flow.crew.check_case(case_id)
-        return RunState(trace_id=uuid4().hex, scope=context.scope, case_id=case_id, asked=bool(context.question), started_at=_now()).model_dump()
+        return RunState(trace_id=context.request_id or uuid4().hex, scope=context.scope, case_id=case_id, asked=bool(context.question), started_at=_now()).model_dump()
 
     def take(self, trace_id: str, scope: str) -> Any:
         if self.done.get(trace_id) == scope:

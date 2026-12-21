@@ -82,6 +82,10 @@ Open **Indicators**, then **Pilot results**. These numbers are synthetic and are
 
 ## 8. Connect another AI app
 
+To try the built-in MCP client first, open [Plugins](http://localhost:8765/#plugins) while signed in. Select **Connect** on **Earthdata**, then **Test**. Look for a count of GPM IMERG rainfall collections. Repeat with **Open-Meteo Flood** for a one-day river forecast at Blumenau and **Water Quality Portal** for a count of US turbidity results. Those two need our own MCP server: run `bash scripts/run_mcp.sh --http` in a second terminal. Reload to see the results again. Choose **Disconnect** on each card to clear them. These [public examples](MCP_AGENTS.md#connect-a-plugin) leave case evidence and holds unchanged.
+
+Choose **Use in another app** to copy the configuration for an external client.
+
 On your computer, an app such as Claude Desktop can read cases and run a review through [MCP](MCP_AGENTS.md). It can't approve anything. The decision still waits for you on the dashboard.
 
 ## 9. Check the agents
@@ -89,6 +93,8 @@ On your computer, an app such as Claude Desktop can read cases and run a review 
 1. As an operator, analyst or supervisor, under **Run history**, mark a run as good or bad. Pick a reason for a bad one. The page groups the bad runs by reason, so you can see what to fix first.
 2. Run `PYTHONPATH=src:. .venv/bin/python scripts/run_agent_evals.py` to test 24 cases without AI. Add `--live` to use your own key and an AI judge.
 3. Open **System overview**. On the public site, a tile also shows how full the shared record store is. The first line says whether all parts are running. The tiles count runs, AI calls, failures by reason, open holds and waiting cards. As a supervisor, or in energy and control, you also see recent events. Select a run's number to open it in **Run history**.
+
+4. On [localhost](http://localhost:8765/#system), find **Replay performance**. Check the engine version and the time of the last evaluation. Compare the Python and Rust medians, then expand **Evaluation checklist** for the targets and p95 times. All three rows should show **Exact match** before you use the speedups. If you see **Python fallback**, follow the [local replay checks](REPLAY_PERFORMANCE.md) and select **Refresh**. Refresh reads the report without running the benchmark.
 
 ## 10. Check that tenants stay apart
 
@@ -239,6 +245,7 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 | Languages | Menu beside the bell | `/i18n/en.json`, `pt-BR.json`, `th.json` | `frontend/demo/language.js`, `backend/agents/portuguese.py`, `thai.py` |
 | Shared records of the public site | System overview, hosted only | `/ready` | `backend/agents/shared.py` |
 | Counts and event log | System overview | `/agents/api/overview`, `/agents/api/events`, `/demo/events` | `backend/agents/overview.py`, `src/hydroshield/events.py` |
+| Local replay timings and output checks | System overview → Replay performance | `/demo/replay/performance` | `src/hydroshield/evaluation/replay_report.py` |
 | Camera model | Flood review | `/edge/v1/vision/...` | `backend/app/` |
 | Health and readiness | API playground | `/health`, `/ready` | `src/hydroshield/health.py` |
 

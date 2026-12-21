@@ -3,6 +3,7 @@
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
+from operator import attrgetter
 from zoneinfo import ZoneInfo
 
 from .intake_arrival import report_intake_arrival
@@ -14,21 +15,18 @@ from .turbidity_replay import SensorReplay, Slot, replay_sensor
 def event_clock(
     event: VerifiedEvent, replay: SensorReplay
 ) -> tuple[str, datetime | None]:
-    matches = [
-        episode
-        for episode in replay.episodes
-        if event.search_start <= episode.qualified_at <= event.search_end
-    ]
-    if any(
-        episode.qualified_at < event.search_start <= episode.last_qualified_at
-        for episode in replay.episodes
-    ):
+    # replay_sensor emits ordered, non-overlapping episodes. Only the immediate
+    # predecessor can carry into the search, and two matches prove ambiguity.
+    episodes = replay.episodes
+    pos = bisect_left(episodes, event.search_start, key=attrgetter("qualified_at"))
+    if pos and episodes[pos - 1].last_qualified_at >= event.search_start:
         return "EPISODE_CARRIED_IN", None
-    if len(matches) > 1:
+    if pos + 1 < len(episodes) and episodes[pos + 1].qualified_at <= event.search_end:
         return "MULTIPLE_CANDIDATES", None
+    match = episodes[pos] if pos < len(episodes) and episodes[pos].qualified_at <= event.search_end else None
     first = bisect_left(replay.stamps, event.search_start)
     end = bisect_right(
-        replay.stamps, matches[0].qualified_at if matches else event.search_end
+        replay.stamps, match.qualified_at if match else event.search_end
     )
     lookback = first - replay.required_readings + 1
     if (
@@ -37,9 +35,9 @@ def event_clock(
         or any(status != "usable" for status, _ in replay.slots[lookback:end])
     ):
         return "INSUFFICIENT_READINGS", None
-    if not matches:
+    if match is None:
         return "NO_QUALIFICATION_ON_COMPLETE_WINDOW", None
-    return "QUALIFIED", matches[0].qualified_at
+    return "QUALIFIED", match.qualified_at
 
 
 def linked_case_rows(study: IntakeReplayInput, sensor: SensorReplay) -> list[dict]:

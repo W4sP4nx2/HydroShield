@@ -22,6 +22,7 @@ HydroShield is a research prototype. The intake cases are synthetic, the demo po
 | Show each role only the actions it may take, and check this on the server | [Walkthrough](docs/WALKTHROUGH.md#1-choose-your-role) |
 | Answer policy questions only from the listed scenarios, with sources | [Scenarios](docs/SCENARIOS.md) |
 | Work without an AI key, using the fixed rules | [Deployment](docs/ML_DEPLOYMENT.md) |
+| Preserve the exact replay result across Python and Rust, including delayed and conflicting arrivals | [Replay contracts and evaluation checklist](docs/REPLAY_PERFORMANCE.md) |
 
 ## What it must never do
 
@@ -34,6 +35,14 @@ HydroShield is a research prototype. The intake cases are synthetic, the demo po
 ## How success is measured
 
 The first pilot asks whether a qualified case gets acknowledged sooner without adding false reviews for each eligible station-day. See [current evidence and open decisions](docs/PROJECT_PHASE_REVIEW.md).
+
+### Local replay performance
+
+The local replay worker accelerates the synthetic intake rehearsal and the preparation of historical sensor windows and public buoy examples. The default engine uses Rust for sufficiently large batches only after a matching local evaluation passes. A missing, changed or unmeasured worker uses the Python reference. A failed worker request stops the calculation. No partial result may be published.
+
+All measured repetitions must preserve output identity. The minimum median speedups on the defined local workloads are 5× for arrival replay, 1.05× for rolling windows and 1× for public buoy preparation. The [evaluation protocol](docs/REPLAY_PERFORMANCE.md) defines each workload, the interpretation of elapsed time and the fallback procedure. [System overview](http://localhost:8765/#system) shows the current build and last matching evaluation.
+
+Only anonymous slot positions, window widths and state flags cross the local worker pipe. Source authority, signed sessions, validation, eligibility dates, evidence checks, acknowledgements, hold rules and human decisions stay in the existing Python services. A timing result cannot authorize a release, training run or field deployment.
 
 ## Where to go next
 

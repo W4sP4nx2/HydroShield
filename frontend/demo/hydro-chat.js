@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  const support = window.HydroShieldSupport;
   let roleQuestions = {everyone: ['Why is INTAKE-02 on hold?', 'What is the turbidity policy?', 'Who can approve a referral?']};
   const MAX_TURNS = 6;
   const MAX_TURN = 600;
@@ -51,6 +52,11 @@
   }
 
   function showKeyState({active, own}) {
+    if (support) {
+      byId('hydro-key-form').hidden = byId('hydro-key-note').hidden = true;
+      byId('hydro-forget').hidden = !own;
+      return;
+    }
     byId('hydro-mode').textContent = active ? 'AI with your key' : 'No AI key';
     byId('hydro-key-form').hidden = active;
     byId('hydro-key-note').hidden = active;
@@ -65,12 +71,15 @@
     byId('hydro-starters')?.remove();
     bubble('user', message).dataset.keep = ''; // Never translate what a person typed.
     const item = bubble('hydro', 'Searching the scenarios…');
+    if (support) byId('support-engine').disabled = true;
     try {
-      const reply = await window.HydroShieldAgentReview.call('hydro/chat', 'POST',
-        {message, history: turns.slice(-MAX_TURNS), language: window.HydroShieldLang.current()});
+      const payload = {message, history: turns.slice(-MAX_TURNS), language: window.HydroShieldLang.current()};
+      const local = support && await support.ask(payload, item);
+      const reply = local ? local.reply : await window.HydroShieldAgentReview.call('hydro/chat', 'POST', payload);
       item.firstChild.textContent = reply.notice ? `${reply.notice}\n\n${reply.answer}` : reply.answer;
       showSources(item, reply.sources);
       item.append(Object.assign(document.createElement('small'), {textContent: madeBy(reply)}));
+      if (local) await local.render();
       if (reply.suggestions.length) showQuestions(reply.suggestions);
       turns.push({role: 'user', text: message}, {role: 'hydro', text: reply.answer.slice(0, MAX_TURN)});
     } catch (error) {
@@ -78,15 +87,20 @@
     } finally {
       waiting = false;
       send.disabled = false;
-      item.scrollIntoView({block: 'nearest'});
+      if (support) {
+        byId('support-engine').disabled = false;
+        byId('hydro-log').scrollTop = byId('hydro-log').scrollHeight;
+      }
+      else item.scrollIntoView({block: 'nearest'});
     }
   }
 
   function welcome() {
-    bubble('hydro', 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used. For water governance I can also quote labelled UN background.');
-    showQuestions(roleQuestions[role] ?? roleQuestions.everyone);
+    bubble('hydro', support ? 'Ask about a demo signal or policy. Choose LangGraph or Google ADK to preview a case with the support team.' : 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used. For water governance I can also quote labelled UN background.');
+    showQuestions(support ? ['River rising fast', 'Suspected contamination', 'Pollution at outfall', 'What is the alert escalation policy?'] :
+      roleQuestions[role] ?? roleQuestions.everyone);
     void window.HydroShieldAgentReview.load();
-    void loadRoles();
+    if (!support) void loadRoles();
   }
 
   async function loadRoles() {
@@ -115,6 +129,10 @@
   byId('hydro-close').addEventListener('click', () => toggle(false));
   byId('hydro-panel').addEventListener('keydown', (event) => {
     if (event.key === 'Escape') toggle(false);
+  });
+  support?.bind((message) => {
+    toggle(true);
+    if (!waiting) void ask(message);
   });
   window.HydroShieldAgentReview.watchKey(showKeyState);
   byId('hydro-key-form').addEventListener('submit', async (event) => {

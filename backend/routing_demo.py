@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+import os
 import secrets
+
+from hydroshield import cluster
 from tempfile import NamedTemporaryFile
 from uuid import UUID
 
@@ -49,6 +52,8 @@ class A2AResponse(JSONResponse):
 
 
 def demo_signing_key(path: Path) -> bytes:
+    if cluster.enabled():
+        return os.environ["HYDROSHIELD_ROUTING_KEY"].encode()
     if not path.exists():
         with NamedTemporaryFile(dir=path.parent, delete=False) as saved:
             saved.write(secrets.token_bytes(32))

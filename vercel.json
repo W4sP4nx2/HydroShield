@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {"deploymentEnabled": {"d": false}}
+  "git": {"deploymentEnabled": {"d": false, "codex/regional-replay-release": false}}
 }

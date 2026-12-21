@@ -8,6 +8,7 @@ from threading import Lock
 from time import time
 from typing import Any, NamedTuple
 
+from hydroshield import cluster
 from .http_input import RequestError
 
 
@@ -45,12 +46,13 @@ class Limits:
         client, errors = self._redis()
         if client is not None:
             try:
-                with client.pipeline(transaction=False) as batch:
+                with client.pipeline(transaction=True) as batch:
                     batch.incr(name)
                     batch.expire(name, seconds + 1)
                     return batch.execute()[0]
             except errors:
-                pass  # This copy counts on its own until Redis answers again.
+                if cluster.enabled():
+                    raise RequestError(503, "Shared request limits are unavailable.") from None
         with self._lock:
             self._counts = {key: item for key, item in self._counts.items() if item[1] > now}
             count = self._counts.get(name, (0, 0.0))[0] + 1

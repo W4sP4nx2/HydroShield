@@ -11,6 +11,9 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 def redis_address() -> str | None:
     """REDIS_URL, or the same name with the prefix that the Vercel integration was given."""
+    if os.getenv("VERCEL_ENV") == "preview":
+        # Preview and production may inherit the same integration. Never share visitor state.
+        return None
     return os.getenv("REDIS_URL") or next((value for name, value in sorted(os.environ.items()) if name.endswith("_REDIS_URL") and value), None)
 
 

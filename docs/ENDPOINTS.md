@@ -753,9 +753,13 @@ Base address: `https://hydroshield-production.up.railway.app`. It runs the FastA
 
 The Railway search index is empty. The Hydro chat uses its own index on Vercel, with the [water scenarios](SCENARIOS.md).
 
+## Local replay evaluation
+
+[`GET /demo/replay/performance`](http://localhost:8765/demo/replay/performance) returns the engine mode, worker availability, compiler version and aggregate timings for the latest matching [evaluation](REPLAY_PERFORMANCE.md). If no report matches the current build and source, `report` is null. A failed evaluation stays visible with `passed` set to false. The endpoint reads local files without starting a worker or returning case records. Responses use `Cache-Control: no-store`. Hosted or non-loopback requests receive 404.
+
 ## MCP server, on your computer only
 
-`bash scripts/run_mcp.sh` serves an AI app over stdio. Add `--http` for `http://127.0.0.1:8791/mcp`. It has nine tools and none can approve, reject or clear a hold. It is not on the public site. See [setup and tools](MCP_AGENTS.md).
+`bash scripts/run_mcp.sh` serves an AI app over stdio. Add `--http` for `http://127.0.0.1:8791/mcp`. It has eleven tools and none can approve, reject or clear a hold. It is not on the public site. See [setup and tools](MCP_AGENTS.md).
 
 ## How the Railway paths line up
 

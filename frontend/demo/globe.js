@@ -166,7 +166,7 @@
     return { key, x, y, labelX, labelY, labelWidth, labelHeight };
   }
 
-  function initGlobe(canvas, { onSelect = () => {}, selected = "itajai" } = {}) {
+  function initGlobe(canvas, { onSelect = () => {}, selected = "itajai", sites = SITES, onLocked, world } = {}) {
     const context = canvas.getContext("2d");
     const surface = document.createElement("canvas");
     let texture = null;
@@ -177,11 +177,14 @@
     let frame = 0;
     let renderRevision = 0;
     let renderedRevision = -1;
-    if (!Object.hasOwn(SITES, selected)) selected = "itajai";
+    if (!Object.hasOwn(sites, selected)) selected = Object.keys(sites)[0];
+    let countries = [];
+    let overlays = {grid:true,water:true};
 
     function draw() {
       frame = 0;
-      const bounds = canvas.getBoundingClientRect();
+      // Use layout pixels so an entrance transition cannot move the hit targets.
+      const bounds = {width:canvas.clientWidth,height:canvas.clientHeight};
       if (bounds.width < 2 || bounds.height < 2) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const pixelWidth = Math.round(bounds.width * dpr);
@@ -212,14 +215,37 @@
       context.imageSmoothingQuality = "high";
       context.drawImage(surface, centerX - radius, centerY - radius, radius * 2, radius * 2);
 
-      traceGrid(context, camera, centerX, centerY, radius);
+      if (overlays.grid) traceGrid(context, camera, centerX, centerY, radius);
       context.beginPath();
       context.strokeStyle = "rgba(148,219,246,.45)";
       context.lineWidth = 0.8;
       context.arc(centerX, centerY, radius - 0.5, 0, 2 * Math.PI);
       context.stroke();
 
-      markers = Object.entries(SITES)
+      // The local atlas supplies two Natural Earth polygons. Clip the far
+      // hemisphere and use precisely the same paths for pointer selection.
+      countries = [];
+      for (const [key, site] of Object.entries(sites)) {
+        if (!site.boundary) continue;
+        const path = new Path2D();
+        const points = site.boundary.map(([lon, lat]) => project(camera, lat, lon));
+        if (points.some(p => p.depth <= 0)) continue;
+        for (const p of points) path.lineTo(centerX + radius * p.x, centerY - radius * p.y);
+        path.closePath();
+        context.fillStyle = "rgba(19,213,115,.59)";
+        context.fill(path);
+        context.strokeStyle = "#74ffad";
+        context.lineWidth = 1.35;
+        context.stroke(path);
+        countries.push({key, path});
+      }
+      if (world && overlays.water) {
+        window.HydroShieldAtlasLayers.world(context, (lat,lon)=>{
+          const p = project(camera,lat,lon);
+          return p.depth > 0 ? [centerX+radius*p.x,centerY-radius*p.y] : null;
+        }, world, sites);
+      }
+      markers = Object.entries(sites)
         .sort(([keyA], [keyB]) => Number(keyA === selected) - Number(keyB === selected))
         .map(([key, site]) => drawSite(context, key, site, centerX, centerY, radius, camera, bounds.width, selected))
         .filter(Boolean);
@@ -231,22 +257,22 @@
     }
 
     function select(key) {
-      if (Object.hasOwn(SITES, key)) {
+      if (Object.hasOwn(sites, key)) {
         selected = key;
         invalidate();
       }
     }
 
     function focus(key) {
-      if (!Object.hasOwn(SITES, key)) return;
-      const site = SITES[key];
+      if (!Object.hasOwn(sites, key)) return;
+      const site = sites[key];
       selected = key;
-      view = { latitude: site.lat + 6, longitude: site.lon + 8, zoom: Math.max(view.zoom, 1.15) };
+      view = site.focus ? {...site.focus} : {latitude:site.lat+6, longitude:site.lon+8, zoom:Math.max(view.zoom,1.15)};
       invalidate(true);
     }
 
     function changeZoom(scale) {
-      view.zoom = clamp(view.zoom * scale, 0.70, 1.65);
+      view.zoom = clamp(view.zoom * scale, 0.70, world ? 8 : 1.65);
       invalidate();
     }
 
@@ -282,13 +308,18 @@
       dragging = null;
       if (clicked) {
         const bounds = canvas.getBoundingClientRect();
-        const x = event.clientX - bounds.left;
-        const y = event.clientY - bounds.top;
+        const x = (event.clientX-bounds.left)*canvas.clientWidth/bounds.width;
+        const y = (event.clientY-bounds.top)*canvas.clientHeight/bounds.height;
+        // When two pins are closer than a touch target, choose the nearer pin.
+        const distance = marker => Math.hypot(x-marker.x,y-marker.y);
         const site = markers.find((marker) => (
           x >= marker.labelX && x <= marker.labelX + marker.labelWidth
           && y >= marker.labelY && y <= marker.labelY + marker.labelHeight
-        )) ?? markers.toReversed().find((marker) => Math.hypot(x - marker.x, y - marker.y) <= 13);
-        if (site) choose(site.key);
+        )) ?? markers.filter(marker => distance(marker)<=13).sort((a,b)=>distance(a)-distance(b))[0];
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const hit = site ?? countries.find(({path}) => context.isPointInPath(path, x * dpr, y * dpr));
+        if (hit) choose(hit.key);
+        else if (onLocked) onLocked();
       }
       invalidate();
     }
@@ -340,6 +371,7 @@
     invalidate(true);
     return {
       focus,
+      overlays(options) { overlays=options; invalidate(); },
       setSelected: select,
       reset,
       zoomIn: () => changeZoom(1.18),

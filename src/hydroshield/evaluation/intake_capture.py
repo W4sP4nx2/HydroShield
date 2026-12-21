@@ -11,6 +11,7 @@ from pydantic import Field, TypeAdapter, model_validator
 
 from hydroshield.research_runs import receipt_digest
 
+from . import replay_worker
 from .intake_comparison import hydroshield_timing_gaps, shared_inputs
 from .intake_replay import evaluate_intake
 from .intake_replay_inputs import IntakeReplayInput, Reading, Record, Timestamp
@@ -106,9 +107,17 @@ class ReplayCapture:
         self._sealed = False
         self._zone = ZoneInfo(study.local_timezone)
         self._days = frozenset(study.eligible_local_days)
+        self._latest = None
+        self._plan = None
+        if replay_worker.enabled(len(study.readings) >= 128 or (schedule.end - schedule.start) // schedule.step > 4096):
+            self._plan = replay_worker.arrival_plan(self._study, self._pending, self._required, self._zone, self._days)
 
     def _surface_reviews(self, tick: datetime) -> None:
         schedule, rule = self._study.schedule, self._study.rule
+        if self._plan is not None:
+            for qualified in self._plan.pop(tick, ()):
+                self._offer(tick, qualified)
+            return
         if tick < schedule.end and tick.astimezone(self._zone).date() not in self._days:
             return
         elapsed_slots = (tick - schedule.start) // schedule.step + 1
@@ -131,19 +140,25 @@ class ReplayCapture:
             self._offered_windows.update(windows)
             if already_offered:
                 continue
-            identity = receipt_digest({
-                "run_id": self._run_id, "point_id": self._study.point_id,
-                "rule_revision": rule.revision, "first_window": episode.qualified_at.isoformat(),
-            })
-            self._offers.append(Offer(
-                review_id=f"review-{identity[:24]}",
-                surfaced_at=tick,
-                source_qualified_at=episode.qualified_at,
-                supporting_readings=tuple(
-                    self._arrived[episode.first_exceedance + index * schedule.step][0]
-                    for index in range(self._required)
-                ),
-            ))
+            self._offer(tick, episode.qualified_at)
+
+    def _offer(self, tick: datetime, qualified: datetime) -> None:
+        rule, step = self._study.rule, self._study.schedule.step
+        support = []
+        for offset in reversed(range(self._required)):
+            rows = self._arrived.get(qualified - offset * step, [])
+            _, value = collapse_slot([(row.quality, row.value) for row in rows])
+            if value is None or value < rule.threshold or (value == rule.threshold and rule.comparison == ">"):
+                raise ValueError("Proposed replay window lacks qualifying evidence at this tick")
+            support.append(rows[0])
+        identity = receipt_digest({
+            "run_id": self._run_id, "point_id": self._study.point_id,
+            "rule_revision": rule.revision, "first_window": qualified.isoformat(),
+        })
+        self._offers.append(Offer(
+            review_id=f"review-{identity[:24]}", surfaced_at=tick,
+            source_qualified_at=qualified, supporting_readings=tuple(support),
+        ))
 
     def advance(self, at: datetime) -> None:
         at = TIMESTAMP.validate_python(at)
@@ -153,6 +168,8 @@ class ReplayCapture:
             tick, rows = self._pending.popleft()
             for row in rows:
                 self._arrived[row.observed_at].append(row)
+                if self._latest is None or row.observed_at > self._latest:
+                    self._latest = row.observed_at
             self._surface_reviews(tick)
         self._now = at
 
@@ -162,8 +179,8 @@ class ReplayCapture:
             self.advance(self._now)
             self._view_ticks.append(self._now)
         latest = None
-        if self._arrived:
-            stamp = max(self._arrived)
+        if self._latest is not None:
+            stamp = self._latest
             status, value = collapse_slot([(row.quality, row.value) for row in self._arrived[stamp]])
             latest = {"observed_at": stamp.isoformat(), "quality": status, "value": value}
         reviews = []

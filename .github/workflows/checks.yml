@@ -35,11 +35,39 @@ jobs:
           cache-dependency-glob: uv.lock
       - name: Install from the lock file
         run: uv sync --locked --extra full
+      - name: Build and test the pinned Rust workers
+        env:
+          PYTHONPATH: src:.
+        run: |
+          version=$(.venv/bin/python -c 'import tomllib; print(tomllib.load(open("src/river-rs/rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
+          rustup toolchain install "$version" --profile minimal --component rustfmt,clippy
+          export RUSTUP_TOOLCHAIN="$version"
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+          .venv/bin/python -m scripts.build_replay
+          .venv/bin/python -m scripts.build_river
+          .venv/bin/python -m scripts.build_regional_warning
+          rustc --edition=2024 --test scripts/regional_replay.rs -o "$RUNNER_TEMP/regional-tests"
+          "$RUNNER_TEMP/regional-tests"
       # The dashboard page and outputs/ are built from tracked fixtures, not stored in git.
       - name: Build the demo files
         run: PYTHONPATH=src:. .venv/bin/python -m hydroshield.cli.prepare_demo
       - name: Run the tests
         run: .venv/bin/python -m pytest -q -p no:cacheprovider
+
+  frontend:
+    name: Dashboard and terminal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run dashboard and terminal checks
+        run: |
+          npm --prefix frontend test
+          npm --prefix frontend/terminal ci --ignore-scripts --no-audit --no-fund
+          npm --prefix frontend/terminal run check
+          npm --prefix frontend/terminal test
 
   docker:
     name: Docker image (${{ matrix.name }})
@@ -67,6 +95,8 @@ jobs:
           IMAGE: hydroshield-${{ matrix.name }}:ci
         run: |
           docker run -d --name service -p "127.0.0.1:${PORT}:${PORT}" "$IMAGE"
+          trap 'docker stop service >/dev/null || true' EXIT
+          docker exec service python -m pip check
           for attempt in $(seq 30); do
             if curl -fsS "http://127.0.0.1:${PORT}/health"; then echo; exit 0; fi
             sleep 2
