@@ -1,17 +1,19 @@
 """Exercise the public release boundary without any live service or private data."""
 
+from functools import partial
 from hashlib import sha256
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import re
+from threading import Thread
 from urllib.parse import urlsplit
 
 import pytest
 
 from scripts import public_atlas, static_pages
 from scripts.regional_pack import pack
-from test_intake_demo_browser import intake_url as intake_url
 
 
 def test_only_pinned_geography_can_enter_build(tmp_path, monkeypatch):
@@ -72,7 +74,22 @@ def test_packaged_map_has_no_station_or_review_records(public):
         assert terrain["vectors"]["main"] and "sites" not in terrain
 
 
-def test_public_board_navigation_and_isolation(public, intake_url):
+@pytest.fixture
+def public_url(public):
+    # Stream the actual static bytes over loopback, like the public asset server.
+    # Passing multi-megabyte terrain through the Playwright control pipe can stall reloads.
+    handler = partial(SimpleHTTPRequestHandler, directory=str(public))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+
+
+def test_public_board_navigation_and_isolation(public_url):
     sync = pytest.importorskip("playwright.sync_api")
     errors, paths = [], []
     blocked = set()
@@ -81,16 +98,14 @@ def test_public_board_navigation_and_isolation(public, intake_url):
         request = route.request
         path = urlsplit(request.url).path
         paths.append(path)
-        if not request.url.startswith(intake_url + "/"):
+        if not request.url.startswith(public_url + "/"):
             errors.append("unexpected external request")
             return route.abort()
         if any(token in path for token in blocked):
             return route.fulfill(status=503, body="unavailable")
         if path == "/" or path.startswith("/assets/"):
-            return route.fulfill(path=public / (path[1:] or "index.html"))
-        if path.startswith("/agents/") or path.startswith("/edge/"):
-            return route.fulfill(status=503, json={})
-        return route.continue_()
+            return route.continue_()
+        return route.fulfill(status=503, json={})
 
     with sync.sync_playwright() as runner:
         exe = os.getenv("HYDROSHIELD_CHROMIUM_PATH", runner.chromium.executable_path)
@@ -101,13 +116,13 @@ def test_public_board_navigation_and_isolation(public, intake_url):
             page = browser.new_page(viewport={"width": 1390, "height": 940})
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.route("**/*", serve)
-            page.set_default_timeout(9000)
+            page.set_default_timeout(30000)
             expect = sync.expect
 
             def at(key):
                 return page.locator("#reg-" + key)
 
-            page.goto(intake_url + "/#indicators")
+            page.goto(public_url + "/#indicators")
             expect(at("terrain")).to_have_attribute("data-selected", "4", timeout=12000)
             expect(at("base").locator("option:checked")).to_have_text("Blumenau")
             expect(at("site").locator("option")).to_have_count(21)
@@ -124,8 +139,8 @@ def test_public_board_navigation_and_isolation(public, intake_url):
             expect(at("route")).to_be_visible()
             assert "city=bangkok&base=1&site=2" in page.url
             page.set_viewport_size({"width": 375, "height": 850})
-            page.reload()
-            expect(at("terrain")).to_have_attribute("data-selected", "2")
+            page.reload(wait_until="domcontentloaded")
+            expect(at("terrain")).to_have_attribute("data-selected", "2", timeout=20000)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             at("replay").click()
             expect(at("benchmark")).to_be_visible()
@@ -136,14 +151,14 @@ def test_public_board_navigation_and_isolation(public, intake_url):
             at("br").click()
             expect(at("terrain")).to_have_attribute("data-selected", "4")
             blocked.add("terrain-th.")
-            page.goto(intake_url + "/?region=th&city=chiang-mai&base=2&site=3#indicators")
+            page.goto(public_url + "/?region=th&city=chiang-mai&base=2&site=3#indicators")
             expect(at("map-status")).to_contain_text("unavailable")
             expect(at("terrain")).to_be_hidden()
             blocked.clear()
             at("map-status").get_by_role("button").click()
             expect(at("terrain")).to_have_attribute("data-selected", "3")
             blocked.add("public-atlas.")
-            page.goto(intake_url + "/?replay=1#indicators")
+            page.goto(public_url + "/?replay=1#indicators")
             expect(at("benchmark")).to_be_visible()
             assert not any(p.startswith(("/demo/plugins", "/demo/cluster")) for p in paths)
             assert not errors
