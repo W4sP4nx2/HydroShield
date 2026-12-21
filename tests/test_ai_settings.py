@@ -181,9 +181,12 @@ def test_the_example_file_names_every_setting_the_app_reads():
     found = {name for folder in ("backend", "src", "scripts", "deploy") for path in (ROOT / folder).rglob("*.py")
              if ".venv" not in path.parts for name in read.findall(path.read_text(encoding="utf-8"))}
     listed = set(re.findall(r"^(?:# )?([A-Z][A-Z0-9_]+)=$", (ROOT / ".env.example").read_text(), re.M))
-    # The optional replicated profile has its own deployment template.
-    profile = (ROOT / "deploy/cluster/settings.example").read_text()
-    listed.update(re.findall(r"^(HYDROSHIELD_[A-Z0-9_]+)=$", profile, re.M))
+    # The public container and the private cluster use distinct deployment templates.
+    for folder in ("cluster", "railway"):
+        profile = (ROOT / "deploy" / folder / "settings.example").read_text()
+        entries = [line for line in profile.splitlines() if line and not line.startswith("#")]
+        assert entries and all(re.fullmatch(r"[A-Z][A-Z0-9_]+=", line) for line in entries)
+        listed.update(line[:-1] for line in entries)
     assert found - own <= listed and {name.upper() for name in Settings.model_fields} <= listed
 
 

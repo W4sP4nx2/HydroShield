@@ -99,8 +99,8 @@ window.HydroShieldRegionalResults = (el,selected)=>{
   }
 };
 
-// The public overview shares only the historical dialog with the local board.
-if (document.querySelector('meta[name="hs-hosted"][content="public"]')) {
+// Keep the historical comparison available if the public atlas cannot load.
+window.HydroShieldReplayOnly = () => {
   const source = document.getElementById('regional-template').content;
   const intro = document.querySelector('#indicators .municipal-intro');
   const open = source.getElementById('reg-replay').cloneNode(true);
@@ -109,4 +109,4 @@ if (document.querySelector('meta[name="hs-hosted"][content="public"]')) {
   intro.append(open);
   document.body.append(source.getElementById('reg-benchmark').cloneNode(true));
   window.HydroShieldRegionalResults(id => document.getElementById('reg-' + id), () => 'br');
-}
+};

@@ -1,4 +1,4 @@
-"""Make offline, local-only regional planning maps. Run from the project root."""
+"""Make offline regional planning maps. Run from the project root."""
 
 from __future__ import annotations
 import argparse
@@ -194,17 +194,21 @@ def chart(exe, bases, sites):
         base["home"] = min(range(len(sites)), key=lambda j: base["legs"][j][0])
 
 
-def pack(folder, key, exe, source):
+def pack(folder, key, exe, source, *, public_places=None):
+    # Only the local Blumenau profile can use the municipal campaign.
+    if public_places is not None and source is not None:
+        raise ValueError("Cannot mix public places and station records")
+    towns = public_places if public_places is not None else TOWNS[key]
     file = folder / ("osm.json" if key == "br" else f"{key}.json")
     doc = json.loads(file.read_text())
     nodes = {e["id"]: e for e in doc["elements"] if e["type"] == "node"}
     bases = [dict(id=str(i), **place(nodes[n])) for i, n in enumerate(BASES[key])]
     sites = (
         stations(source)
-        if key == "br"
+        if key == "br" and public_places is None
         else [
             dict(id=str(i + 1), address=nodes[n]["tags"]["name"], **place(nodes[n]))
-            for i, n in enumerate(TOWNS[key])
+            for i, n in enumerate(towns)
         ]
     )
     chart(exe, bases, sites)
@@ -218,7 +222,7 @@ def pack(folder, key, exe, source):
         for n in nodes.values()
         if n["tags"].get("place") in ("town", "city", "suburb")
         and n["tags"].get("name")
-        and n["id"] not in BASES[key] + TOWNS[key]
+        and n["id"] not in BASES[key] + towns
     ]
     layers = vectors(doc, origin)
     if key == "bkk":

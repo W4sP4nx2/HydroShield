@@ -40,6 +40,11 @@
     }
   }
 
+  window.addEventListener('hydroshield-globe', () => {
+    Promise.all(plan.evidence.map(part))
+      .then(() => window.dispatchEvent(new Event('hydroshield-part')))
+      .catch(() => {}); // Vector boundaries and waterlines still work offline.
+  });
   for (const [id, addresses] of Object.entries(plan)) {
     const view = document.getElementById(id);
     const look = () => { if (!view.hidden) void open(view, addresses); };

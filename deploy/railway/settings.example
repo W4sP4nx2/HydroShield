@@ -1,0 +1,6 @@
+# Public container only. Set one exact HTTPS origin, or loopback with a port for testing.
+HYDROSHIELD_PUBLIC_ORIGIN=
+# Use a dedicated, randomly generated session secret. Never reuse the local cluster's keys.
+HYDROSHIELD_JWT_SECRET=
+# Railway sets PORT. The image listens on 8080 by default.
+PORT=

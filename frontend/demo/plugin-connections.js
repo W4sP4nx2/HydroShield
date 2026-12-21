@@ -2,8 +2,9 @@
 
 window.HydroShieldConnections = (() => {
   const roles = window.HydroShieldRoles;
-  const local = ['127.0.0.1', 'localhost'].includes(location.hostname)
-    || Boolean(document.querySelector('meta[name="hs-cluster"][content="staging"]'));
+  const local = !document.querySelector('meta[name="hs-hosted"]') &&
+    (['127.0.0.1', 'localhost'].includes(location.hostname)
+    || Boolean(document.querySelector('meta[name="hs-cluster"][content="staging"]')));
   const messages = {
     busy: 'Request in progress. Try again.',
     unavailable: 'Provider unavailable. Try again.',

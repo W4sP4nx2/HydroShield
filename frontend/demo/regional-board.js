@@ -1,7 +1,9 @@
 'use strict';
 
 (() => {
-  if (!document.querySelector('meta[name="hs-cluster"][content="local"]')) return;
+  const hosted=Boolean(document.querySelector('meta[name="hs-hosted"][content="public"]'));
+  if (!hosted&&!document.querySelector('meta[name="hs-cluster"][content="local"]')) return;
+  const demo=hosted?window.HydroShieldPublicAtlas:null;
   const byId=id=>document.getElementById(id);
   const el=id=>byId('reg-'+id);
   const overview=byId('indicators');
@@ -21,7 +23,7 @@
     el('wave').title='Simulation only · '+status;
     el('wave').classList.toggle('reg-attention',Boolean(snapshot?.review&&!snapshot.review.ack_at));
   }
-  document.addEventListener('hs-city-warning',event=>warning(event.detail));
+  if (!hosted) document.addEventListener('hs-city-warning',event=>warning(event.detail));
 
   async function read(key) {
     const response=await fetch('/demo/cluster/region/'+key,{cache:'no-store',redirect:'error',credentials:'omit'});
@@ -40,7 +42,7 @@
     const heading=intro.querySelector('h1');
     heading.textContent='Regional board';
     const title=document.createElement('div');
-    const label=Object.assign(document.createElement('p'),{className:'eyebrow',textContent:'Regional operator'});
+    const label=Object.assign(document.createElement('p'),{className:'eyebrow',textContent:hosted?'Regional operator · Public demo':'Regional operator'});
     title.append(label,heading);
     intro.prepend(title);
     intro.append(fragment.querySelector('.reg-tools'));
@@ -59,7 +61,7 @@
     const cards=overview.querySelector('.overview-cards');
     const limits=overview.querySelector('.limits-line');
     const city=byId('city-ops');
-    city.after(limits,cards);
+    if (!hosted) city.after(limits,cards);
     let data,base,site,mode;
     const country=el('country');
     const thaiCity=el('city');
@@ -87,25 +89,26 @@
       select(s,'stay',Boolean(s.filed)||s===site||!el('case').hidden);
     },el('scale'));
     const setLayers=window.HydroShieldAtlasLayers.controls(el,terrain,atlas);
-    const maps=Boolean(document.querySelector('meta[name="hs-maps"][content="embed"]'));
+    const maps=!hosted&&Boolean(document.querySelector('meta[name="hs-maps"][content="embed"]'));
     el('google-btn').hidden=!maps;
 
     const {save,viewURL,restore}=window.HydroShieldAtlasLayers.links(el,query,()=>mode);
+    let restoreView=hosted?restore:null;
     const bookmark=s=>data.region.toUpperCase()+'-'+base.id+'-'+s.id.padStart(2,'0');
     function refreshPins() {
       for (const s of data.sites) s.filed=files.filed(bookmark(s));
       el('filed').hidden=!data.sites.some(s=>s.filed);
       terrain.redraw();
     }
-    const files=window.HydroShieldRegionalCases(el,save,refreshPins);
-    const stations=window.HydroShieldRegionalWater(el,terrain,overview,ll=>{display('map');terrain.locate(ll);save();});
+    const files=hosted?demo.controls(el,save,()=>data?.region):window.HydroShieldRegionalCases(el,save,refreshPins);
+    const stations=hosted?null:window.HydroShieldRegionalWater(el,terrain,overview,ll=>{display('map');terrain.locate(ll);save();});
 
     function display(name) {
       mode=name;
       setLayers(mode,data.region);
       el('world').hidden=mode!=='globe';
       el('terrain').hidden=mode!=='map';
-      stations(data.region,mode);
+      stations?.(data.region,mode);
       board.querySelector('.reg-world-list').hidden=mode!=='globe';
       board.querySelector('.reg-rose').hidden=mode!=='map';
       board.querySelector('.reg-zoom').hidden=mode==='google';
@@ -118,18 +121,20 @@
       for (const key of ['map','globe','google']) el(key+'-btn').setAttribute('aria-pressed',String(mode===key));
       if (mode==='globe') {
         el('locked').textContent='Other regions locked';
+        if (hosted) window.dispatchEvent(new Event('hydroshield-globe'));
         atlas.focus(data.region);
       }
     }
 
     function readings() {
-      const br=data.region==='br';
-      el('source').textContent=br?'Surface water · 5 Oct 2026':
+      const br=!hosted&&data.region==='br';
+      el('source').textContent=hosted?'Planning point · '+data.bases[0].name:br?'Surface water · 5 Oct 2026':
         data.region==='bkk'?'Bangkok · Krung Thep Maha Nakhon':'Planning point · Chiang Mai';
-      el('address').textContent=site.address;
+      el('address').textContent=hosted&&site.name!==site.address?site.name+' · '+site.address:site.address;
       el('coverage').textContent=br?'One historical sample at this point.':'No municipal readings at this planning point.';
-      el('values').replaceChildren();
-      for (const [id,name] of [['pH','pH'],['OD_mg_l','O₂ mg/L'],['DBO5_mg_l','BOD₅ mg/L'],['IQA___LABB','IQA']]) {
+      if (hosted) demo.summary(el,data);
+      else el('values').replaceChildren();
+      if (!hosted) for (const [id,name] of [['pH','pH'],['OD_mg_l','O₂ mg/L'],['DBO5_mg_l','BOD₅ mg/L'],['IQA___LABB','IQA']]) {
         const cell=document.createElement('span');
         const value=site.measures?.[id];
         cell.append(Object.assign(document.createElement('b'),{textContent:Number.isFinite(value)?value:'—'}),name);
@@ -150,7 +155,12 @@
       site=point;
       el('site').value=site.id;
       display('map');
-      terrain.set(data,base,site,move);
+      if (hosted) {
+        const after=restoreView;
+        demo.draw(el,terrain,data,base,site,move,()=>{after?.();save();});
+        restoreView=null;
+      }
+      else terrain.set(data,base,site,move);
       readings();
       files.show(bookmark(site),open);
     }
@@ -164,11 +174,11 @@
       refreshPins();
       el('base').replaceChildren(...data.bases.map(b=>new Option(b.name,b.id)));
       el('base').value=base.id;
-      el('site').replaceChildren(...data.sites.map(s=>new Option((key==='br'?s.name:s.id+' · '+s.name)+' — '+s.address,s.id)));
-      el('count').textContent=data.sites.length+(key==='br'?' samples':' locations');
+      el('site').replaceChildren(...data.sites.map(s=>new Option((key==='br'&&!hosted?s.name:s.id+' · '+s.name)+(s.name===s.address?'':' — '+s.address),s.id)));
+      el('count').textContent=data.sites.length+(key==='br'&&!hosted?' samples':' locations');
       for (const k of keys) el(k).setAttribute('aria-pressed',String(k===key));
       const directed=data.sites.find(s=>s.id===siteId);
-      const valid=Array.from(el('scenario').options).some(o=>o.value===exercise);
+      const valid=!hosted&&Array.from(el('scenario').options).some(o=>o.value===exercise);
       el('scenario').value=valid?exercise:'FLOOD-01';
       select(directed||data.sites[base.home],directed&&directed!==data.sites[base.home]?'site':'base',valid);
     }
@@ -193,35 +203,42 @@
         await navigator.clipboard.writeText(viewURL().href);
         el('copy').textContent='Copied';
         setTimeout(()=>{el('copy').textContent='Copy view';},1600);
-      } catch { window.prompt('Copy this localhost view',viewURL().href); }
+      } catch { window.prompt('Copy this view',viewURL().href); }
     };
-    for (const k of ['holds','waiting']) {
-      const card=byId('card-'+k);
-      const refresh=()=>{el(k).textContent=card.textContent||'–';};
-      new MutationObserver(refresh).observe(card,{childList:true,characterData:true,subtree:true});refresh();
+    if (!hosted) wireQueue();
+    function wireQueue() {
+      for (const k of ['holds','waiting']) {
+        const card=byId('card-'+k);
+        const refresh=()=>{el(k).textContent=card.textContent||'–';};
+        new MutationObserver(refresh).observe(card,{childList:true,characterData:true,subtree:true});refresh();
+      }
+      el('wave').onclick=()=>{
+        const target=byId('city-warning-title');
+        target.tabIndex=-1;target.focus();target.scrollIntoView({block:'center'});
+      };
+      el('cases').onclick=()=>{
+        if (el('case').hidden) el('file').click();
+        el('scenario').focus();
+        el('scenario').scrollIntoView({block:'center'});
+      };
+      el('actions').onclick=()=>setTimeout(()=>byId('bell').click(),0);
+      window.addEventListener('storage',event=>{
+        if (event.key?.startsWith('hs.board.v1.')) refreshPins();
+      });
+      warning(lastWarning);
     }
-    el('wave').onclick=()=>{
-      const target=byId('city-warning-title');
-      target.tabIndex=-1;target.focus();target.scrollIntoView({block:'center'});
-    };
-    el('cases').onclick=()=>{
-      if (el('case').hidden) el('file').click();
-      el('scenario').focus();
-      el('scenario').scrollIntoView({block:'center'});
-    };
-    el('actions').onclick=()=>setTimeout(()=>byId('bell').click(),0);
-    window.addEventListener('storage',event=>{
-      if (event.key?.startsWith('hs.board.v1.')) refreshPins();
-    });
-    warning(lastWarning);
     if (initial===fromLink) changeRegion(initial,query.get('base'),query.get('site'),query.get('exercise'));
     else changeRegion(initial);
-    restore();
+    if (!hosted) restore();
   }
   async function waterLayer() {
     const response=await fetch('/demo/cluster/region/globe',{cache:'no-store',redirect:'error',credentials:'omit'});
     if (!response.ok) throw new Error();
     return response.json();
+  }
+  if (hosted) {
+    demo.start(overview,intro,install);
+    return;
   }
   Promise.allSettled([...keys.map(read),waterLayer()]).then(results=>{
     const world=results.pop();
