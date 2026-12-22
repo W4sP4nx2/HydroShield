@@ -55,6 +55,7 @@ class Groq(OpenRouter):
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         super().__init__(transport)
         self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.fast = os.getenv("GROQ_FAST_MODEL") or self.model
 
     def _explain(self, reply: httpx.Response) -> tuple[str, str]:
         return explain(reply)

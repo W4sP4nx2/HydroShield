@@ -136,7 +136,10 @@ def test_the_plugins_reach_both_tools_over_mcp(tmp_path, monkeypatch):
 
 
 def test_readings_never_reach_cases_holds_or_decisions():
+    """Only the chat's tool router reads them. No step of a review, no rule and no decision may import it."""
     root = os.path.dirname(public_data.__file__)
-    users = [name for folder in ("agents", "app") for name in os.listdir(os.path.join(root, folder))
-             if name.endswith(".py") and "public_data" in open(os.path.join(root, folder, name), encoding="utf-8").read()]
-    assert users == []
+    code = {(folder, name): open(os.path.join(root, folder, name), encoding="utf-8").read()
+            for folder in ("agents", "app") for name in os.listdir(os.path.join(root, folder)) if name.endswith(".py")}
+    assert [key for key, text in code.items() if "public_data" in text] == [("agents", "sources.py")]
+    users = {name for (_, name), text in code.items() if re.search(r"^\s*(from \.sources import|from \. import .*\bsources\b|from backend\.agents\.sources)", text, re.M)}
+    assert users == {"app.py", "answer_team.py", "hydro_chat.py"}  # app.py only builds the router and hands it to the chat.

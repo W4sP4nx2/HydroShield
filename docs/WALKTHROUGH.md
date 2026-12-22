@@ -70,6 +70,15 @@ Select the **Hydro** bubble at the bottom right. Ask "Why is INTAKE-02 on hold?"
 
 Ask "What is water governance?" to see a background answer. It comes from our short summaries of two UN reports, [2003](sources/WWDR_2003.md) and [2006](sources/WWDR_2006.md), or of [UNU-INWEH's six areas](sources/UNU_INWEH_WATER_MANAGEMENT.md). Each one is labelled as background and not a site regulation. A question that names a case, a reading or a site never gets background, and background never changes a case or a hold.
 
+With a key, a small team answers. A planner reads the question and the last turns, and gives searches to up to three specialists. A writer answers from what they found, and a critic checks the answer. Open **Agents that worked on this** under an answer to see who did what.
+
+| Ask about | Where the specialist looks |
+| --- | --- |
+| Policies, cases, roles or background | The local files |
+| "What did we decide earlier on INTAKE-02?" | Your own record log. Sign in with a role that may read records |
+| "What is the latest USGS turbidity?" | USGS at Hackberry Bay and Open-Meteo near Blumenau. Nothing you typed is sent |
+| "Find papers on turbidity" | arXiv, only when the server has `HYDROSHIELD_OUTSIDE_SEARCH=1` |
+
 ## 7. Finish on the results
 
 Every page under **Indicators** starts with the same three steps: **1 · Reading**, **2 · Rule** and **3 · Human decision**. A chip says whether the data is real, synthetic or simulated. Below that is one chart or table. Everything else is in closed sections.
@@ -167,7 +176,7 @@ Triage and challenger normally use the same model, so the second check is not in
 | SegFormer-B0 | Reference for the camera water mask, named in the [risk design](../configs/staged_water_risk.yaml) | No approved camera model |
 | YOLO11n-seg | A newer [candidate](ADR-021-YOLO11N-SEG-WATER-SEGMENTATION.md) for the same camera mask. The camera service can load either type | Candidate, not approved |
 | SmolLM2-135M with LoRA | Words public observations for the [research study](PUBLIC_INDICATOR_PIPELINE.md) | Offline only. The agents and Hydro don't use it |
-| Your OpenRouter, Gemini or Groq model | Triage, challenger and Hydro | Used only with your key |
+| Your OpenRouter, Gemini or Groq model | Research team, triage, challenger and the Hydro team | Used only with your key |
 
 The local demo's camera service runs a small generated test model, not a trained one.
 
@@ -178,8 +187,8 @@ The path depends on the case. With a key, these two cases go different ways:
 | | INTAKE-01 | INTAKE-02 |
 | --- | --- | --- |
 | What the facts show | Both readings are valid and above the limit | One reading is missing and the sensor is stale |
-| Effort | One AI agent | Two AI agents, because the case is on hold |
-| Path | Plan, evidence and camera status, triage, citation check, person | The same, with the challenger after triage |
+| Effort | Research team and one deciding agent | Research team and two deciding agents, because the case is on hold |
+| Path | Plan, evidence and camera status, research team, triage, citation check, person | The same, with the challenger after triage |
 | If triage is unsure | It can ask for a second check | The second check always runs |
 | Suggested step | Refer to the water-quality analyst | Check the sensor feed. The hold stays |
 
@@ -194,9 +203,9 @@ The review coordinator is a fixed program, not an AI. It writes the plan, starts
 ```mermaid
 flowchart TB
   accTitle: The coordinator, its workers and the person
-  accDescr: The review coordinator plans the review. It gives work to the evidence, camera status, satellite, triage, challenger, citation and guardrail steps, and each one reports back to it. The coordinator then waits for a person, who approves or rejects. The handover monitor reads the handoffs, decisions and receipts, and sends notes to the person. It has no path back to the coordinator.
+  accDescr: The review coordinator plans the review. It gives work to the evidence, camera status, satellite, research team, triage, challenger, citation and guardrail steps, and each one reports back to it. The coordinator then waits for a person, who approves or rejects. The handover monitor reads the handoffs, decisions and receipts, and sends notes to the person. It has no path back to the coordinator.
   coordinator[Review coordinator<br/>fixed rules] <--> evidence[Evidence] & camera[Camera status] & satellite[Satellite]
-  coordinator <--> triage[Triage<br/>AI] & challenger[Challenger<br/>AI] & citations[Citation check] & guardrail[Guardrail]
+  coordinator <--> research[Research team<br/>AI] & triage[Triage<br/>AI] & challenger[Challenger<br/>AI] & citations[Citation check] & guardrail[Guardrail]
   coordinator --> person[Person] --> records[(Handoffs, decisions, receipts)]
   records --> monitor[Handover monitor<br/>fixed rules] -.->|notes only| person
 ```
@@ -223,6 +232,7 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 | Review one case | Agentic actions | `POST /agents/api/review` | `backend/agents/crew.py` |
 | Satellite maps | Agentic actions, with a SAT case | `POST /agents/api/satellite` | `backend/agents/satellite.py`, `earth_engine.py` |
 | Review flow, plan and saved steps | Run history | `/agents/api/runs` | `backend/agents/flow.py`, `checkpoints.py` |
+| Research team | Run history, as the step before triage | None | `backend/agents/research.py` |
 | Agent tools | Run history, beside each step | None | `backend/agents/tool_agents.py` |
 | Agent memory | Run history, under Memory used | None | `backend/agents/memory.py` |
 | Citation check | Run history, under Claims | None | `backend/agents/citations.py` |
@@ -231,7 +241,7 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 | A2A format | Agentic actions, under Show A2A JSON | `/agents/api/runs/{run_id}/a2a`, `/agents/{agent}/message:send` | `backend/agents/a2a.py`, `a2a_format.py` |
 | Labels and test cases | Run history | `/agents/api/runs/{trace_id}/label` | `backend/agents/runs.py`, `backend/evals/` |
 | Other AI apps (MCP) | None, local only | stdio or `127.0.0.1:8791/mcp` | `backend/agents_mcp.py` |
-| Research from arXiv | None, through MCP only | None | `backend/research_arxiv.py` |
+| Research from arXiv | MCP. Hydro only with `HYDROSHIELD_OUTSIDE_SEARCH=1` | None | `backend/research_arxiv.py` |
 | Demo sign-in | Button at the top right | `/demo/session`, `/demo/roles` | `src/hydroshield/sessions.py`, `backend/role_routes.py` |
 | Account settings | Menu at the top right | `/demo/account` | `src/hydroshield/accounts.py`, `backend/account_routes.py` |
 | Handover monitor | Agentic actions, and the bell | `GET /agents/api/handovers` | `backend/agents/monitor.py` |
@@ -241,7 +251,7 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 | Record log, downloads and check | Agentic actions | `/agents/api/exports/...` | `backend/agents/store.py` |
 | Typed messages | Agentic actions | `/agents/api/contracts` | `backend/agents/contracts.py` |
 | AI key and connection test | API key and runtime | `/agents/api/key`, `/agents/api/live-test` | `backend/agents/providers.py` |
-| Questions about scenarios and policies | Hydro bubble | `/agents/api/hydro/chat` | `backend/agents/hydro_chat.py`, `knowledge.py` |
+| Questions about scenarios and policies | Hydro bubble | `/agents/api/hydro/chat` | `backend/agents/hydro_chat.py`, `answer_team.py`, `sources.py`, `knowledge.py` |
 | Languages | Menu beside the bell | `/i18n/en.json`, `pt-BR.json`, `th.json` | `frontend/demo/language.js`, `backend/agents/portuguese.py`, `thai.py` |
 | Shared records of the public site | System overview, hosted only | `/ready` | `backend/agents/shared.py` |
 | Counts and event log | System overview | `/agents/api/overview`, `/agents/api/events`, `/demo/events` | `backend/agents/overview.py`, `src/hydroshield/events.py` |
@@ -254,10 +264,11 @@ Each feature has one place on the dashboard. [Feature status](FEATURE_STATUS.md)
 ```mermaid
 flowchart LR
   accTitle: How a review moves between agents
-  accDescr: The plan sends the case to evidence and camera status in parallel, or to the satellite agent. The brief joins them. Triage and challenger each call read tools before they answer. The citation check, the guardrail and the review follow, then the run stops until a person decides.
+  accDescr: The plan sends the case to evidence and camera status in parallel, or to the satellite agent. The brief joins them. The research team searches the scenarios, except for a satellite case. Triage and challenger each call read tools before they answer. The citation check, the guardrail and the review follow, then the run stops until a person decides.
   plan --> evidence & vision --> brief
   plan --> satellite --> brief
-  brief --> triage
+  brief --> research[research team] --> triage
+  brief -->|satellite| triage
   brief -->|rules only| guardrail
   triage <--> tools[read tools] <--> challenger
   triage -->|on hold, or asks| challenger --> citations
@@ -269,6 +280,8 @@ The review is a [LangGraph](https://docs.langchain.com/oss/python/langgraph/over
 The steps are saved as the run goes, so a stopped run continues from the last finished step. The run pauses at the person with LangGraph's `interrupt`. LangSmith tracing is turned off in code, so no case data goes there.
 
 The guardrail is plain code. It repeats the limits before a person sees the case: no hold was lost, the step is permitted, cited facts belong to the case, every claim has a source, and the AI stayed within its token limit. It can add a hold and never clear one. Limits on a request, such as the role and the number of calls, stay where the request comes in.
+
+The research team is a graph of its own. A planner gives a search to one or two specialists, for rules, cases, operations or background. Each one searches only its own part, keeps what helps, and may search once more with better words. Triage then reasons over those sections and has no search tool. If the team fails, triage goes on without them. [ADR-027](ADR-027-AGENT-SWARM.md) has the design.
 
 Triage and challenger are agents made with [`create_agent`](https://docs.langchain.com/oss/python/langchain/agents), which replaced LangGraph's older `create_react_agent`. Each one calls tools in a loop and ends with its one final tool.
 
@@ -285,7 +298,7 @@ The case type sets the tools. An agent can't name another case, tenant or role, 
 
 | Data in HydroShield-data | Case | Steps before triage | Read tools |
 | --- | --- | --- | --- |
-| Intake, river and treated-water readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02, FLOOD-01, WATER-01 | Evidence, camera status | `get_case_facts`, `get_camera_status`, `search_scenarios`, `search_background`, `get_recall_memory` |
+| Intake, river and treated-water readings, sensor health and lab results (synthetic) | INTAKE-01, INTAKE-02, FLOOD-01, WATER-01 | Evidence, camera status, research team | `get_case_facts`, `get_camera_status`, `get_recall_memory`. Only the challenger also has `search_scenarios` and `search_background` |
 | Sen1Floods11 scenes (public) | SAT-01, SAT-02 | Satellite | `get_case_facts`, `get_satellite_result`, `get_recall_memory` |
 | BATADAL replay of tank levels and pressures (public, simulated) | None | None | None. It has no water-quality readings, and its [main check](WATER_QUALITY_AND_LLM_MVP.md#scores-in-the-batadal-replay) found 0 of 5 attacks |
 
@@ -296,7 +309,7 @@ A satellite case never gets the scenarios, because they say how the model scored
 ```mermaid
 flowchart LR
   accTitle: Tools for each kind of case
-  accDescr: An intake case gives both agents the case facts, camera status, scenario search and earlier decisions. A satellite case gives the case facts, satellite result and earlier decisions. Triage ends by proposing a permitted step. The challenger ends by raising a concern or none. Then a person decides.
+  accDescr: An intake case gives both agents the case facts, camera status, scenario sections and earlier decisions. A satellite case gives the case facts, satellite result and earlier decisions. Triage ends by proposing a permitted step. The challenger ends by raising a concern or none. Then a person decides.
   intake[Intake case] --> r1[facts, camera status,<br/>scenarios, earlier decisions]
   scene[Satellite scene] --> r2[facts, satellite result,<br/>earlier decisions]
   r1 & r2 --> triage -->|propose_action| challenger -->|raise_concern| person

@@ -18,9 +18,10 @@ from threading import Lock
 from time import monotonic
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from . import own_model
 from .http_input import RequestError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,11 +40,26 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
     redis_url: SecretStr | None = None  # Only for a check from your own computer. The local demo keeps its records in SQLite.
-    hydroshield_ai_provider: Literal["openrouter", "gemini", "groq"] | None = None
+    hydroshield_ai_provider: Literal["openrouter", "gemini", "groq", "own"] | None = None
+    hydroshield_llm_url: str | None = None  # A model on the owner's own server. It comes before a paid key, unless a provider is named.
+    hydroshield_llm_model: str | None = None
+    hydroshield_llm_fast_model: str | None = None
+    hydroshield_llm_token: SecretStr | None = None
     hydroshield_allow_server_key: bool = False
     hydroshield_access_token: SecretStr | None = None
     hydroshield_server_key_calls_per_hour: int = Field(default=20, ge=1)
     hydroshield_server_key_tokens_per_day: int = Field(default=100_000, ge=1)
+
+    @model_validator(mode="after")
+    def own_server(self):
+        if self.hydroshield_llm_url:
+            if not self.hydroshield_llm_model:
+                raise ValueError("HYDROSHIELD_LLM_URL also needs HYDROSHIELD_LLM_MODEL.")
+            own_model.checked_address(self.hydroshield_llm_url, self.hydroshield_llm_token)
+        return self
+
+    def own_key(self) -> SecretStr:
+        return self.hydroshield_llm_token or own_model.LOCAL_KEY
 
     def names_set(self) -> list[str]:
         return [name.upper() for name in NAMES.values() if getattr(self, name)]
@@ -51,6 +67,8 @@ class Settings(BaseSettings):
     def chosen(self) -> tuple[str, SecretStr] | None:
         """The provider and key to use: the preferred one, or the first that is set."""
         found = {name: key for name, field in NAMES.items() if (key := getattr(self, field))}
+        if self.hydroshield_llm_url and self.hydroshield_ai_provider in (None, "own"):
+            return own_model.NAME, self.own_key()
         for name, key in found.items():
             if name.lower() == self.hydroshield_ai_provider:
                 return name, key
@@ -156,7 +174,7 @@ def main() -> None:
         wanted = ", ".join(f"{name.upper()}=" for name in NAMES.values())
         print(f"   NOTE: your .env file has text, but no line starts with a name that works: {wanted}")
     if chosen:
-        print(f"   AI provider in use   {chosen[0]}")
+        print(f"   AI provider in use   {chosen[0]}{f', model {settings.hydroshield_llm_model}' if chosen[0] == own_model.NAME else ''}")
     if open_to_others(path):
         print("   WARNING: other people on this computer can read your .env file. Run: chmod 600 .env")
 

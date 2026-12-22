@@ -35,14 +35,15 @@ class AdkEngine(SavedRuns):
     def __init__(self, flow: Flow) -> None:
         super().__init__(flow)
         self._runs: dict[str, tuple[dict, RunContext]] = {}  # The key and the question stay out of ADK's session.
-        names = ("plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "guardrail", "review")
+        names = ("plan", "evidence", "vision", "satellite", "brief", "research", "triage", "challenger", "citations", "guardrail", "review")
         at = {name: node(self._work(name), name=name) for name in names}
         both = JoinNode(name="both_reads")
         pause, record = node(self._pause, name="person"), node(self._record, name="receipt")
         self._runner = InMemoryRunner(agent=Workflow(name="hydroshield_review", edges=[
             (START, at["plan"], {"intake": (at["evidence"], at["vision"]), "satellite": at["satellite"]}),
             (at["evidence"], both), (at["vision"], both), (both, at["brief"]), (at["satellite"], at["brief"]),
-            (at["brief"], {"triage": at["triage"], "guardrail": at["guardrail"]}),
+            (at["brief"], {"research": at["research"], "triage": at["triage"], "guardrail": at["guardrail"]}),
+            (at["research"], at["triage"]),
             (at["triage"], {"challenger": at["challenger"], "citations": at["citations"], "guardrail": at["guardrail"]}),
             (at["challenger"], at["citations"]), (at["citations"], at["guardrail"]), (at["guardrail"], at["review"]),
             (at["review"], pause), (pause, record)]))

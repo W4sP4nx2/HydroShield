@@ -33,7 +33,7 @@ def test_a_run_with_ai_fills_every_table_and_leaks_nothing(make, tmp_path):  # n
     assert all(row["tenant_id"] == "demo" and row["created_at"] and row["record_seq"] for found in rows.values() for row in found)
     run, calls = rows["runs"][0], rows["model_calls"]
     assert run["role"] == "supervisor" and run["tokens"] == sum(call["tokens"] for call in calls) and run["provider"] == "OpenRouter"
-    assert {call["agent"] for call in calls} == {"triage", "challenger"} and len(calls) > 2  # One row for each call.
+    assert {call["agent"] for call in calls} == {"research", "triage", "challenger"} and len(calls) > 2  # One row for each call.
     assert [hold["state"] for hold in rows["holds"]] == ["SET", "KEPT"] and rows["holds"][0]["set_by"] == "evidence"
     assert rows["decisions"][0]["reviewer_role"] == "supervisor" and rows["handoffs"][-1]["to_step"] == "OT lead"
     assert all(step["payload_sha256"] for step in rows["handoffs"])

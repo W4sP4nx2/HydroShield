@@ -7,6 +7,7 @@ import math
 import re
 import zlib
 from collections import Counter
+from collections.abc import Callable
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock
@@ -108,15 +109,18 @@ class Knowledge:
                 "documents": len(sources), "sources": sources,
                 "scenarios": [item["heading"].split(" > ")[-1] for item in passages if item["kind"] == KINDS[0]]}
 
-    def search(self, query: str, limit: int = 5, kind: str = KINDS[0]) -> list[dict]:
-        """Return the best passages of one kind, or none when they do not cover the question."""
-        name = (sha256(query.encode()).hexdigest(), limit, kind)
+    def search(self, query: str, limit: int = 5, kind: str = KINDS[0], within: Callable[[str], bool] | None = None) -> list[dict]:
+        """Return the best passages of one kind, or none when they do not cover the question. `within` keeps the search to some headings."""
+        with self._lock:
+            self._load()
+        part = sorted({item["heading"] for item in self.data["passages"] if item["kind"] == kind and within(item["heading"])}) if within else None
+        name = (sha256(query.encode()).hexdigest(), limit, kind, part and sha256("\n".join(part).encode()).hexdigest())
         if (saved := self._found.get(name)) is None:
-            saved = json.dumps(self._search(query, limit, kind))
+            saved = json.dumps(self._search(query, limit, kind, part))
             self._found.put(name, saved, len(saved))
         return json.loads(saved)
 
-    def _search(self, query: str, limit: int, kind: str) -> list[dict]:
+    def _search(self, query: str, limit: int, kind: str, part: list[str] | None) -> list[dict]:
         with self._lock:
             self._load()
             idf, terms = self._idf[kind], list(dict.fromkeys(words(query)))
@@ -128,7 +132,8 @@ class Knowledge:
             hits = self._client.query_points(
                 COLLECTION, using="bm25", limit=limit, with_payload=True,
                 query_filter=models.Filter(must=[
-                    models.FieldCondition(key=name, match=models.MatchValue(value=value)) for name, value in (("tenant", self._tenant), ("kind", kind))]),
+                    models.FieldCondition(key=name, match=models.MatchValue(value=value)) for name, value in (("tenant", self._tenant), ("kind", kind))]
+                    + ([models.FieldCondition(key="heading", match=models.MatchAny(any=part))] if part is not None else [])),
                 query=models.SparseVector(indices=[_token(word) for word in known], values=[1.0] * len(known))).points
         unknown = math.log(1 + sum(item["kind"] == kind for item in self.data["passages"]) * 2)
         total = sum(idf.get(word, unknown) for word in terms)

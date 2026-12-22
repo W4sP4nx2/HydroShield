@@ -52,7 +52,7 @@ def agents_router(base_url: str, transport: httpx.AsyncBaseTransport | None = No
         if sent := [f"{name}={request.cookies[name]}" for name in FORWARDED_COOKIES if name in request.cookies]:
             headers["cookie"] = "; ".join(sent)
         try:
-            async with httpx.AsyncClient(transport=transport, timeout=90, trust_env=False) as client:
+            async with httpx.AsyncClient(transport=transport, timeout=150, trust_env=False) as client:
                 reply = await client.request(request.method, f"{base_url}{path}", params=request.query_params, content=bytes(body), headers=headers)
         except httpx.HTTPError:
             raise HTTPException(503, "The agent service is not running. Start the demo with scripts/run_demo.sh.") from None

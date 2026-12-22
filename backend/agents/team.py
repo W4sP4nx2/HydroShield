@@ -22,8 +22,8 @@ from .store import Item, RecordLog, tenant_of
 from .team_contracts import (
     ASKS, GROUPS, TITLES, TOLD, CaseEvent, CaseEventFeed, CaseEventQuery, Conversation, MonitorNote, SavedMessage, TeamMessage, fingerprint)
 
-ORDER = {"plan": 1, "evidence": 2, "satellite": 2, "vision": 3, "brief": 4, "triage": 5, "challenger": 6, "citations": 7, "guardrail": 8, "review": 9}
-LATER = 10  # What people do after the review, in the order it happened.
+ORDER = {"plan": 1, "evidence": 2, "satellite": 2, "vision": 3, "brief": 4, "research": 5, "triage": 6, "challenger": 7, "citations": 8, "guardrail": 9, "review": 10}
+LATER = 11  # What people do after the review, in the order it happened.
 MAX_REFUSED = 10  # For one run, so that repeated attempts can't fill the log.
 # The demo account that plays each receiving role. The names come from HANDOFFS in contracts.py.
 RECEIVERS = {"Water-quality analyst": RoleId.ANALYST, "Satellite analyst": RoleId.ANALYST, "Qualified laboratory": RoleId.ANALYST,
@@ -77,6 +77,9 @@ def _told(name: str, state: dict, update: dict, goto: list[str], extra: dict) ->
     if name == "brief":
         text = f"{len(update['packet']['facts'])} checked facts and {len(update['packet']['allowed_actions'])} permitted steps."
         return ("EvidenceHandoff", update["packet"], text), [("ai_skipped", None)] if goto == ["guardrail"] else []
+    if name == "research":
+        handed = {"passages": update.get("passages", {}), "background": update.get("background", [])}
+        return ("ResearchHandoff", handed, f"Sections found: {len(handed['passages'])}. Background read: {len(handed['background'])}."), []
     if name == "triage":
         if not update.get("choice"):
             failure = extra.get("failure") or {"category": "OTHER", "provider_status": None}

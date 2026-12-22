@@ -84,6 +84,7 @@ class Gemini:
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self.model = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
         self.backup = os.getenv("GEMINI_BACKUP_MODEL", "gemini-3.8-flash")  # Used only when the first is overloaded.
+        self.fast = os.getenv("GEMINI_FAST_MODEL") or self.model  # For the many small search calls of the research team.
         self._client = httpx.Client(base_url=BASE_URL, transport=transport, trust_env=False)
 
     def _once(self, method: str, path: str, key: SecretStr, body: dict | None, timeout: float) -> httpx.Response:
@@ -95,10 +96,10 @@ class Gemini:
         except httpx.HTTPError:
             raise ProviderError("Could not reach Gemini.", "CONNECTION_ERROR") from None
 
-    def _send(self, method: str, path: str, key: SecretStr, body: dict | None = None) -> dict[str, Any]:
+    def _send(self, method: str, path: str, key: SecretStr, body: dict | None = None, first: str | None = None) -> dict[str, Any]:
         """Retry short limits and overload with growing waits, then try the backup model."""
         end = monotonic() + BUDGET_SECONDS
-        models = [self.model, self.backup] if body else [self.model]
+        models = list(dict.fromkeys([first or self.model, self.backup])) if body else [self.model]
         failure = ProviderError("Gemini is not available.", "NOT_AVAILABLE")
         for model in models:
             for attempt in range(TRIES):
@@ -125,7 +126,7 @@ class Gemini:
         self._send("GET", f"/models/{self.model}", key)
 
     def choose(self, key: SecretStr, *, system: str, packet: dict, schema: dict, max_tokens: int = 300,
-               images: tuple[bytes, ...] = ()) -> tuple[dict, dict]:
+               images: tuple[bytes, ...] = (), fast: bool = False) -> tuple[dict, dict]:
         """Return one schema-bound choice and its usage. No tools are offered and nothing is stored."""
         started = perf_counter()
         payload = self._send("POST", "/interactions", key, {
@@ -136,7 +137,7 @@ class Gemini:
                 for image in images)],
             "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
             "generation_config": {"thinking_level": "low", "max_output_tokens": max(MIN_OUTPUT, max_tokens)},
-        })
+        }, self.fast if fast else None)
         try:
             if payload["status"] != "completed":
                 raise ValueError

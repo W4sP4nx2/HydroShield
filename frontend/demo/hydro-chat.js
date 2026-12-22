@@ -40,6 +40,26 @@
     return `AI answer · ${reply.usage.model.split('/').pop()} · ${(reply.usage.latency_ms / 1000).toFixed(1)} s · ${count} ${count === 1 ? 'source' : 'sources'} · ${reply.label}`;
   }
 
+  const TEAM = {rules: 'Rules specialist', cases: 'Case specialist', operations: 'Operations specialist', background: 'Background specialist',
+    records: 'Records specialist', gauges: 'Public data specialist', papers: 'Paper specialist', writer: 'Writer', critic: 'Critic'};
+
+  // Which agents worked on the answer. Counts only: the server never sends what they asked for.
+  function showTeam(item, team = []) {
+    if (!team.length) return;
+    const list = document.createElement('ol');
+    for (const {agent, searches, kept} of team) {
+      const line = document.createElement('li');
+      line.append(Object.assign(document.createElement('span'), {textContent: TEAM[agent]}));
+      for (const [name, count] of [['searches:', searches], ['sections:', kept]]) {
+        if (count || name === 'sections:') line.append(' · ', Object.assign(document.createElement('span'), {textContent: name}), ` ${count}`);
+      }
+      list.append(line);
+    }
+    const box = Object.assign(document.createElement('details'), {className: 'hydro-team'});
+    box.append(Object.assign(document.createElement('summary'), {textContent: 'Agents that worked on this'}), list);
+    item.append(box);
+  }
+
   function showQuestions(questions) {
     byId('hydro-starters')?.remove();
     const list = Object.assign(document.createElement('div'), {id: 'hydro-starters', className: 'hydro-starters'});
@@ -51,13 +71,13 @@
     byId('hydro-log').append(list);
   }
 
-  function showKeyState({active, own}) {
+  function showKeyState({active, own, provider}) {
     if (support) {
       byId('hydro-key-form').hidden = byId('hydro-key-note').hidden = true;
       byId('hydro-forget').hidden = !own;
       return;
     }
-    byId('hydro-mode').textContent = active ? 'AI with your key' : 'No AI key';
+    byId('hydro-mode').textContent = !active ? 'No AI key' : !own && provider === 'Own server' ? 'AI on our own server' : 'AI with your key';
     byId('hydro-key-form').hidden = active;
     byId('hydro-key-note').hidden = active;
     byId('hydro-forget').hidden = !own;
@@ -79,6 +99,7 @@
       item.firstChild.textContent = reply.notice ? `${reply.notice}\n\n${reply.answer}` : reply.answer;
       showSources(item, reply.sources);
       item.append(Object.assign(document.createElement('small'), {textContent: madeBy(reply)}));
+      showTeam(item, reply.team);
       if (local) await local.render();
       if (reply.suggestions.length) showQuestions(reply.suggestions);
       turns.push({role: 'user', text: message}, {role: 'hydro', text: reply.answer.slice(0, MAX_TURN)});
@@ -96,7 +117,7 @@
   }
 
   function welcome() {
-    bubble('hydro', support ? 'Ask about a demo signal or policy. Choose LangGraph or Google ADK to preview a case with the support team.' : 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer only from them and show which one I used. For water governance I can also quote labelled UN background.');
+    bubble('hydro', support ? 'Ask about a demo signal or policy. Choose LangGraph or Google ADK to preview a case with the support team.' : 'Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer from them and show which one I used. I can also quote UN background, public readings or your earlier decisions. Those are always labelled.');
     showQuestions(support ? ['River rising fast', 'Suspected contamination', 'Pollution at outfall', 'What is the alert escalation policy?'] :
       roleQuestions[role] ?? roleQuestions.everyone);
     void window.HydroShieldAgentReview.load();

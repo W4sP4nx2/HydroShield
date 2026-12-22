@@ -1594,6 +1594,22 @@ figure.map-panel {
   font-size: 11px;
 }
 
+.hydro-team {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hydro-team ol {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.hydro-team li {
+  padding: 1px 0;
+  border: 0;
+}
+
 .hydro-link {
   padding: 0;
   border: 0;

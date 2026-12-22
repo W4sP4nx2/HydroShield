@@ -1,7 +1,7 @@
-"""The review as a LangGraph graph: plan, read in parallel, choose, challenge, check citations and limits, then wait for a person.
+"""The review as a LangGraph graph: plan, read in parallel, research, choose, challenge, check citations and limits, then wait for a person.
 
-The path depends on the case. The coordinator picks the reads and the effort. Triage and challenger are LangGraph
-agents that call typed tools (tool_agents.py). Triage may finish or ask for a second check. Code sets the least that must run.
+The path depends on the case. The coordinator picks the reads and the effort. The research team finds the scenario sections
+(research.py), so triage only reasons over them. Triage and challenger are LangGraph agents that call typed tools (tool_agents.py). Triage may finish or ask for a second check. Code sets the least that must run.
 
 Each node receives only the fields in its own input model, and may write only the fields in WRITES.
 The hold moves one way: its reducer keeps it once any step sets it. The person step records a decision and
@@ -42,15 +42,17 @@ from .contracts import (
     VisionHandoff, checked, receipt_for)
 from .crew import AgentInputError, Crew
 from .guardrail import GuardrailCheck
-from .knowledge import Knowledge
+from .knowledge import Knowledge, KnowledgeUnavailable
 from .memory import CaseMemory
 from .openrouter import ProviderError
+from .research import FILES, SPECIALISTS
 from .run_contracts import CasePlan, HumanChoice, Passage, RunRecord, RunSettings, RunStep, TierUse
 from .store import Item, RecordLog, tenant_of
 from .tool_agents import Budget, Desk
 
 TOKEN_CAP = 12000  # For one run, over every AI call of both agents.
 AI_SECONDS = 30  # No new AI call starts after this. The hosted function stops at 60 seconds.
+RESEARCH_TOKENS, RESEARCH_SECONDS, RESEARCH_TASKS = 5000, 12, 2  # The rest of the run is kept for triage and the challenger.
 TIMEOUTS = {"evidence": 5, "satellite": 30, "vision": 6}
 LEVELS = ("RULES", "TRIAGE", "FULL")
 _READERS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="read")
@@ -157,10 +159,17 @@ class BriefInput(Fields):
     held: bool
 
 
+class ResearchInput(Fields):
+    packet: Evidence
+
+
 class TriageInput(Fields):
     trace_id: str
     packet: Evidence
     core: dict
+    passages: Passages
+    background: list[dict]
+    usage: list[dict]
 
 
 class ChallengerInput(Fields):
@@ -219,12 +228,13 @@ class PersonInput(Fields):
 WRITES = {
     "plan": {"case_plan", "effort"}, "evidence": {"packet", "held"}, "satellite": {"packet", "camera", "held"},
     "vision": {"camera"}, "brief": {"packet", "core", "memory_use", "mode", "notice"},
+    "research": {"passages", "background", "memory_use", "usage"},
     "triage": {"choice", "passages", "background", "memory_use", "mode", "notice", "usage", "effort"},
     "challenger": {"concern", "background", "held", "memory_use", "usage"},
     "citations": {"reasons", "dropped"}, "guardrail": {"guard", "held"}, "review": {"result"}, "person": {"receipt"},
 }
 READS: dict[str, type[Fields]] = {
-    "plan": PlanInput, "evidence": ReadInput, "satellite": ReadInput, "vision": ReadInput, "brief": BriefInput, "triage": TriageInput,
+    "plan": PlanInput, "evidence": ReadInput, "satellite": ReadInput, "vision": ReadInput, "brief": BriefInput, "research": ResearchInput, "triage": TriageInput,
     "challenger": ChallengerInput, "citations": CitationsInput, "guardrail": GuardInput, "review": ReviewInput,
     "person": PersonInput}
 _FIELDS = {name: TypeAdapter(Annotated[field.annotation, *field.metadata] if field.metadata else field.annotation)
@@ -394,7 +404,9 @@ class Flow:
         reads = [name for name, _ in lines]
         lines.append(("brief", "Joins the results into one set of checked facts."))
         if effort != "RULES":
-            lines.append(("triage", "Calls its read tools, then proposes one of the permitted steps."))
+            if not satellite:
+                lines.append(("research", "Sends specialists to search the rules, the cases and the background."))
+            lines.append(("triage", "Weighs the facts and the sections found, then proposes one of the permitted steps."))
         if effort == "FULL":
             lines.append(("challenger", "Calls its read tools, then looks for a reason to hold the proposed step."))
         if effort != "RULES":
@@ -454,7 +466,9 @@ class Flow:
         core = self._memory(context).core(state.case_id, packet["facts"], state.case_plan, state.held)
         if core is None:
             return {**update, "mode": "RULES_FALLBACK", "notice": "The case is too large for the AI. The fixed rules chose this step."}, ["guardrail"]
-        return {**update, "core": core[0], "memory_use": [core[1]]}, ["triage"]
+        return {**update, "core": core[0], "memory_use": [core[1]]}, [
+            # The scenarios say how the model scored on a scene, which is the answer. So a scene gets no research.
+            "triage" if state.case_id.startswith("SAT-") else "research"]
 
     def _memory(self, context: RunContext) -> CaseMemory:
         return CaseMemory(self.store, self.knowledge, context.scope, self.cache)
@@ -465,11 +479,32 @@ class Flow:
         return Desk(packet=packet, tenant=settings["tenant"], role=RoleId(settings["role"]), memory=self._memory(context),
                     settings={**settings, "effort": effort}, budget=Budget(spent, settings["token_cap"], context.deadline))
 
+    def _research(self, state: ResearchInput, context: RunContext) -> tuple:
+        """Find the sections this case needs. Triage goes on without them when the search fails."""
+        if context.key is None:
+            return {}, ["triage"]
+        try:
+            found, ledger = self.crew.ai.research(
+                context.key, self.knowledge, context.question or "Which rules and scenario sections decide the next step for this case?",
+                {name: text for name, text in state.packet["facts"].items() if name != "V1"}, FILES, cap=RESEARCH_TOKENS,
+                deadline=min(context.deadline, monotonic() + RESEARCH_SECONDS * self.crew.router.seconds(context.key) / AI_SECONDS), tasks=RESEARCH_TASKS)
+        except KnowledgeUnavailable:
+            return {}, ["triage"], {"done": ["The search is not available."]}
+        passages, use = self._memory(context).keep(found.passages)
+        spent = ledger.usage()
+        done = [f"{SPECIALISTS[line['specialist']].title}: searches {line['searches']}, sections kept {line['kept']}" for line in found.lines]
+        extra = {"done": done, "calls": ledger.calls, **{name: spent[name] for name in ("model", "provider", "tokens", "cached") if name in spent}}
+        if found.failure:
+            extra |= {"outcome": "FAILED", "failure": found.failure.failure()}
+        return {"passages": passages, "background": found.background, "memory_use": [use],
+                "usage": [{"agent": "research", **spent}] if spent else []}, ["triage"], extra
+
     def _triage(self, state: TriageInput, context: RunContext) -> tuple:
         """Propose a step, then hand over to the challenger or straight to the citation check."""
         if context.key is None:
             return {"mode": "RULES_FALLBACK", "notice": "The AI key is gone. The fixed rules chose this step."}, ["guardrail"]
-        desk = self._desk(state.packet, context, 0, state.core["effort"])
+        desk = self._desk(state.packet, context, sum(item["tokens"] or 0 for item in state.usage), state.core["effort"])
+        desk.passages, desk.studied = dict(state.passages), state.background
         try:
             choice = self.crew.ai.triage(context.key, desk, context.question, state.core).model_dump(mode="json")
         except ProviderError as error:

@@ -56,6 +56,7 @@ def names(tools):
 def test_the_case_and_the_role_set_the_tools(tmp_path):
     reads = ["get_case_facts", "get_camera_status", "search_scenarios", "search_background", "get_recall_memory"]
     assert names(read_tools(desk(tmp_path))) == reads
+    assert names(read_tools(desk(tmp_path), "triage")) == [name for name in reads if not name.startswith("search_")]  # The research team searches for it.
     assert names(read_tools(desk(tmp_path, "everyone"))) == reads[:4]  # Looking around does not open the case history.
     assert names(read_tools(desk(tmp_path, packet=dict(SCENE)))) == ["get_case_facts", "get_satellite_result", "get_recall_memory"]
     assert names(read_tools(Desk(evidence_agent("INTAKE-02")))) == reads[:2]
@@ -83,17 +84,19 @@ def test_tool_arguments_refuse_anything_extra(model, value):
 
 
 def test_triage_reads_then_proposes(tmp_path):
-    agents, seen = calls([("get_case_facts", {}), ("search_scenarios", {"query": "stale sensor"}), ("get_recall_memory", {})],
+    agents, seen = calls([("get_case_facts", {}), ("get_recall_memory", {})],
                          [("propose_action", GOOD)])
     table = desk(tmp_path)
+    table.passages = {"K1": {"source": "docs/SCENARIOS.md", "heading": "Sensor policy", "text": "At most two minutes."}}  # From the research team.
     assert agents.triage(SecretStr(KEY), table, "").action == "CHECK_SENSOR_FEED"
     offered = [{tool["function"]["name"] for tool in body["tools"]} for body in seen]
     assert "propose_action" not in offered[0] and "propose_action" in offered[1]  # Reading comes first.
     assert all(body["tool_choice"] == "required" for body in seen)
-    assert sorted(table.called) == ["get_case_facts", "get_recall_memory", "propose_action", "search_scenarios"]
-    assert "K1" in table.passages and {item["tier"] for item in table.memory_use} == {"archival", "recall"}
+    assert sorted(table.called) == ["get_case_facts", "get_recall_memory", "propose_action"]
+    assert json.loads(seen[0]["messages"][1]["content"])["research"]["sections"]["K1"]["heading"] == "Sensor policy"
+    assert {item["tier"] for item in table.memory_use} == {"recall"}
     assert "V1" not in table.facts  # The camera tool was not called, so its fact cannot be cited.
-    assert {"facts", "scenarios", "earlier"} == {name for result in tool_results(seen[1]) for name in result}
+    assert {"facts", "earlier"} == {name for result in tool_results(seen[1]) for name in result}
 
 
 @pytest.mark.parametrize("answer", [
@@ -116,9 +119,9 @@ def test_an_agent_that_does_not_finish_is_stopped(tmp_path, turns):
 
 
 def test_the_last_call_may_only_finish(tmp_path):
-    agents, seen = calls(*[[("get_case_facts", {})]] * 3, [("propose_action", GOOD)])
+    agents, seen = calls(*[[("get_case_facts", {})]] * 2, [("propose_action", GOOD)])
     agents.triage(SecretStr(KEY), desk(tmp_path), "")
-    assert [tool["function"]["name"] for tool in seen[3]["tools"]] == ["propose_action"]
+    assert [tool["function"]["name"] for tool in seen[2]["tools"]] == ["propose_action"]
 
 
 def test_a_raised_concern_cannot_be_taken_back(tmp_path):
@@ -169,10 +172,10 @@ def test_config_and_context_reach_the_tools_but_the_key_is_not_in_the_config(tmp
 
 def test_scenario_search_is_cached_and_bounded(tmp_path, monkeypatch):
     searches, real = [], Knowledge.search
-    monkeypatch.setattr(Knowledge, "search", lambda self, *args: searches.append(args) or real(self, *args))
+    monkeypatch.setattr(Knowledge, "search", lambda self, *args, **more: searches.append(args) or real(self, *args, **more))
     flow = build(tmp_path, provider(triage=GOOD))
     flow.start("INTAKE-02", graph.RunContext("local", SecretStr(KEY)))
-    assert len(searches) == 2  # Both agents sent the same two searches: scenarios and background.
+    assert len(searches) == 3  # One by the specialist, then scenarios and background by the challenger.
     cache = ToolCache(items=2, seconds=60)
     for number in range(5):
         assert cache.remember("n", str(number), lambda number=number: {"value": number}) == {"value": number}
@@ -200,15 +203,15 @@ def test_tokens_of_a_failed_agent_are_still_counted(tmp_path):
     flow = build(tmp_path, httpx.MockTransport(handle))
     result = flow.start("INTAKE-02", graph.RunContext("local", SecretStr(KEY)))
     assert (result["mode"], result["hold"]) == ("RULES_FALLBACK", True)
-    assert json.loads(flow.store.rows("run")[0].body)["tokens"] == 140
+    assert json.loads(flow.store.rows("run")[0].body)["tokens"] == 280  # Two calls of the research team and two of triage.
 
 
 def test_background_is_read_for_context_and_can_never_be_cited(tmp_path):
     """The tool gives no ID, so a claim, a step or a concern that leans on background is refused."""
     table = desk(tmp_path)
     agents, seen = calls([("get_case_facts", {}), ("search_background", {"query": "water governance"}),
-                          ("search_scenarios", {"query": "water governance shared by governments"})], [("propose_action", GOOD)])
-    agents.triage(SecretStr(KEY), table, "", {})
+                          ("search_scenarios", {"query": "water governance shared by governments"})], [("raise_concern", {"concern": "NONE", "cited_fact_ids": ["C1"]})])
+    agents.challenge(SecretStr(KEY), table, "CHECK_SENSOR_FEED")
     results = tool_results(seen[-1])
     found = next(item for item in results if "background" in item)
     assert found["may_be_cited"] is False and found["background"] and not any("id" in item for item in found["background"])

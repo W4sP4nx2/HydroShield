@@ -47,6 +47,7 @@ def samples(make):  # noqa: F811
     return {
         "case-plan": run["plan"], "run-trace": run, "human-choice": {"decision": "REJECT", "reviewer": "T", "at": AT, "role": "supervisor"},
         "run-settings": {"thread_id": "a" * 32, "trace_id": "a" * 32, "tenant": "demo", "role": "operator", "provider": "Gemini", "token_cap": 12000},
+        "research-handoff": {"passages": {"K1": {"source": "docs/SCENARIOS.md", "heading": "h", "text": "t"}}, "background": []},
         "tool-read": {}, "tool-search-scenarios": {"query": "stale sensor rule"}, "tool-search-background": {"query": "water governance"},
         "handover-notes": client.get("/api/handovers").json,
         "tool-propose-action": {**triage, "reasons": [], "next": "FINISH"}, "tool-raise-concern": challenge,

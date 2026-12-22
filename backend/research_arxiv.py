@@ -1,4 +1,6 @@
-"""Find water research on arXiv for an analyst. Outside reading only: it never feeds a case or the Hydro chat.
+"""Find water research on arXiv for an analyst. Outside reading only: it never feeds a case.
+
+The Hydro chat uses it only with HYDROSHIELD_OUTSIDE_SEARCH=1, and then labels each paper as outside research (agents/sources.py).
 
 arXiv allows one request every three seconds over one connection, and asks callers to cache for a day.
 Thank you to arXiv for use of its open access interoperability.

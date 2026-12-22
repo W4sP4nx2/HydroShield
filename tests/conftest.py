@@ -17,5 +17,5 @@ os.environ.pop("DATABASE_URL", None)
 os.environ["HYDROSHIELD_JWT_SECRET"] = "tests-only-" * 4
 # Tests never read a person's own AI keys.
 os.environ["HYDROSHIELD_ENV_FILE"] = ""
-for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "REDIS_URL", "DATABASE_URL_UNPOOLED"):
+for name in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "REDIS_URL", "DATABASE_URL_UNPOOLED", "HYDROSHIELD_LLM_URL"):
     os.environ.pop(name, None)

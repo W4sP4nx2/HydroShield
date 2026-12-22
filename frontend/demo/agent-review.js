@@ -34,14 +34,14 @@ window.HydroShieldAgentReview = (() => {
     }
   }
 
-  function showKey(source) {
+  function showKey(source, provider = null) {
     const own = source === 'session' || source === 'browser';
     const active = own || source === 'server';
     const pill = byId('byok-state');
     pill.textContent = own ? 'Your key is active' : active ? 'Environment key active' : 'No key';
     pill.className = `pill ${active ? 'teal' : 'amber'}`;
     byId('byok-forget').hidden = !own;
-    onKeyChange({active, own});
+    onKeyChange({active, own, provider});
   }
 
   function showModel(provider, model) {
@@ -133,7 +133,7 @@ window.HydroShieldAgentReview = (() => {
         throw new Error('Open the dashboard from the local server to use your key.');
       }
       const data = await call('state');
-      showKey(data.key_source);
+      showKey(data.key_source, data.provider);
       cameraHost = `Camera model (${data.camera_model_host})`;
       byId('records-note').textContent = data.records_note;
       byId('records-note').hidden = !data.records_note;
