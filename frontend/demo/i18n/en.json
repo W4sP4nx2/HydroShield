@@ -610,7 +610,7 @@
  "hydro.your_question": "Your question",
  "hydro.ask_about_a_case_or_policy": "Ask about a case or policy",
  "hydro.optional_google_may_use_and_review": "Optional. Google may use and review what you send with a free Gemini key. Never enter real data.",
- "hydro.answers_come_only_from_hydroshield_s": "Answers about cases and policies come only from HydroShield's demo scenarios. Questions about water governance may use labelled UN background. The water data is synthetic. Hydro can't judge drinking-water safety.",
+ "hydro.answers_come_only_from_hydroshield_s": "Answers about cases and policies come only from HydroShield's demo scenarios. Questions about water governance may use labelled UN background. The water data is synthetic. Hydro can't judge drinking-water safety yet.",
  "hydro.ask_me_about_the_water_scenarios": "Ask me about the water scenarios: the demo policies, the water-quality readings and the cases. I answer from them and show which one I used. I can also quote UN background, public readings or your earlier decisions. Those are always labelled.",
  "hydro.i_m_hydro_i_answer_only": "I'm Hydro. I answer only from HydroShield's water scenarios: the demo policies, the water-quality readings and the cases INTAKE-01, INTAKE-02, FLD-01, FLOOD-01, WATER-01, SAT-01 and SAT-02. I also cover alerts, plant alarms and what each role does. The water data is synthetic. For context on water governance I can quote UN background sources. I can't judge drinking-water safety.",
  "hydro.i_can_t_judge_drinking_water": "I can't judge drinking-water safety, treatment or equipment control. Contact the water utility and its qualified laboratory.",
