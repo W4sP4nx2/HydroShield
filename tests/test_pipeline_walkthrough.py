@@ -22,7 +22,7 @@ def test_queue_walkthrough_is_local_and_read_only(intake_url):
             page.set_default_timeout(6000)
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(intake_url, wait_until="networkidle")
+            page.goto(intake_url + "/#indicators", wait_until="networkidle")
             tour = page.locator("#pipeline-tour")
             sync.expect(tour).to_be_visible()
             requests = []

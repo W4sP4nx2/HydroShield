@@ -55,7 +55,7 @@ const waterEvidence = [
     title: 'Drinking water', owner: 'Water-quality analyst',
     indicators: [
       ['Finished-water turbidity', '0.30 NTU', 'Current'],
-      ['Free chlorine residual', '0.55 mg/L', 'Current'],
+      ['Free chlorine residual at the plant', '0.55 mg/L', 'Current'],
       ['E. coli verification', 'Lab result pending', 'Missing result'],
     ],
     status: 'Verification pending', tone: 'amber',
@@ -206,8 +206,14 @@ function renderOperations() {
     return item;
   }));
   byId('handoff-title').textContent = 'Refer to ' + record.destination;
+  const open = !record.handoff && record.triggered;
+  const {can, who} = window.HydroShieldRoles;
   byId('handoff-help').textContent = 'Review the signal before recording the local referral.';
-  byId('handoff-form').hidden = Boolean(record.handoff || !record.triggered);
+  byId('handoff-form').hidden = !open || !can('refer');
+  byId('handoff-waiting').hidden = !open || can('refer');
+  byId('handoff-waiting').textContent = !['http:', 'https:'].includes(location.protocol) ? 'Open the dashboard from the local server to decide this case.'
+    : who('refer') === 'no role' ? 'Checking permissions…'  // The permission table has not arrived yet.
+      : 'Waiting for: ' + who('refer') + '. Sign in with that demo account at the top of the page to continue.';
   byId('handoff-result').textContent = record.handoff
     ? 'Handoff recorded locally by ' + record.handoff.reviewer + ' for the ' + record.destination + ' at ' + record.handoff.time.slice(11, 19) + ' UTC.'
     : '';
@@ -216,7 +222,7 @@ function renderOperations() {
 byId('handoff-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const reviewer = byId('reviewer').value.trim();
-  if (!selectedCase.triggered || selectedCase.handoff || !reviewer || !byId('review-confirm').checked) return;
+  if (!window.HydroShieldRoles.can('refer') || !selectedCase.triggered || selectedCase.handoff || !reviewer || !byId('review-confirm').checked) return;
   selectedCase.handoff = {reviewer, time: new Date().toISOString()};
   event.currentTarget.reset();
   renderOperations();
@@ -303,8 +309,9 @@ document.addEventListener('click', (event) => {
   else navigate(next);
 });
 
-window.addEventListener('hashchange', () => navigate(location.hash.slice(1) || 'indicators'));
-navigate(location.hash.slice(1) || 'indicators', false);
+window.addEventListener('hashchange', () => navigate(location.hash.slice(1) || 'start'));
+navigate(location.hash.slice(1) || 'start', false);
+if (!document.querySelector('.view:not([hidden])')) navigate('start', false); // An unknown address.
 
 function refreshKeys() {
   const keys = sandbox.listKeys();
@@ -1314,6 +1321,7 @@ for (const control of document.querySelectorAll('[data-map-place]')) {
 }
 updateScopeHint();
 renderOperations();
+window.HydroShieldRoles.watch(() => renderOperations());
 renderWater();
 renderCyber();
 renderPilot();

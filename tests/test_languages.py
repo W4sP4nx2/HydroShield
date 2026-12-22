@@ -109,7 +109,7 @@ def test_a_portuguese_answer_passes_the_same_citation_check(tmp_path, monkeypatc
     browser = client(tmp_path, monkeypatch, {"answer": answer, "citations": [1], "scope": "ANSWERED"}, seen)
     reply = chat(browser, "Por que INTAKE-02 está em espera?", language="pt-BR").json
     assert reply["mode"] == mode and "INTAKE-02" in reply["sources"][0]["heading"]
-    assert "Brazilian Portuguese" in json.dumps(seen[0])
+    assert any("Brazilian Portuguese" in json.dumps(body) for body in seen)  # The writer is told, not the planner.
 
 
 def test_an_unknown_language_is_refused(tmp_path, monkeypatch):
@@ -144,7 +144,7 @@ def test_a_thai_answer_passes_the_same_citation_check(tmp_path, monkeypatch, ans
     browser = client(tmp_path, monkeypatch, {"answer": answer, "citations": [1], "scope": "ANSWERED"}, seen)
     reply = chat(browser, "ทำไม INTAKE-02 ถึงพักไว้?", language="th").json
     assert reply["mode"] == mode and "INTAKE-02" in reply["sources"][0]["heading"]
-    assert "in Thai" in json.dumps(seen[0])
+    assert any("in Thai" in json.dumps(body) for body in seen)  # The writer is told, not the planner.
 
 
 def test_thai_greetings_and_follow_ups_are_understood(tmp_path, monkeypatch):

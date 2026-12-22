@@ -119,7 +119,20 @@ def test_bad_research_answers_are_refused(tmp_path, content, status):
         library(tmp_path, [], content, status).search("flood")
 
 
-def test_research_never_feeds_cases_or_hydro():
+def test_research_never_feeds_a_case_and_hydro_needs_a_setting(tmp_path, monkeypatch):
+    """Only the tool router knows arXiv, and it offers it to the chat when the owner turns it on. No step of a review can reach it."""
+    from backend.agents.knowledge import Knowledge
+    from backend.agents.sources import Tools
+    from backend.agents.store import open_store
+    from hydroshield.roles import RoleId
+
     folder = os.path.join(os.path.dirname(agents_mcp.__file__), "agents")
-    assert not any("arxiv" in open(os.path.join(folder, name), encoding="utf-8").read().lower()
-                   for name in os.listdir(folder) if name.endswith(".py"))
+    knows = {name for name in os.listdir(folder) if name.endswith(".py") and "research_arxiv" in open(os.path.join(folder, name), encoding="utf-8").read()}
+    assert knows == {"sources.py"}
+    for name in ("flow.py", "crew.py", "adk_engine.py", "memory.py", "guardrail.py"):
+        assert "sources" not in [word for line in open(os.path.join(folder, name), encoding="utf-8") if line.startswith("from .") for word in line.replace(",", " ").split()]
+    router = Tools(open_store(tmp_path), Knowledge())
+    monkeypatch.delenv("HYDROSHIELD_OUTSIDE_SEARCH", raising=False)
+    assert "papers" not in router.offered("Any papers on turbidity?", "demo:local", RoleId.SUPERVISOR)
+    monkeypatch.setenv("HYDROSHIELD_OUTSIDE_SEARCH", "1")
+    assert "papers" in router.offered("Any papers on turbidity?", "demo:local", RoleId.SUPERVISOR)

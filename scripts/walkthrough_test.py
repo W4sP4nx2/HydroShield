@@ -205,7 +205,7 @@ class Walk:
         return "INTAKE-01 acknowledged and handed over, and its alert closed. INTAKE-02 sent to the OT lead, still on hold. Wrong approver refused"
 
     def review(self) -> str:
-        self.http.delete("/agents/api/key")
+        self.call("DELETE", "/agents/api/key")
         for case in ("INTAKE-01", "INTAKE-02"):
             self.reviews[case] = self.call("POST", "/agents/api/review", {"case_id": case, "question": ""})
         first, second = self.reviews["INTAKE-01"], self.reviews["INTAKE-02"]
@@ -256,7 +256,7 @@ class Walk:
             chat = self.call("POST", "/agents/api/hydro/chat", {"message": "Why is INTAKE-02 on hold?"})
             need(chat["mode"] == "AI_ASSISTED", chat["notice"] or "Hydro did not use the AI")
         finally:
-            self.http.delete("/agents/api/key")
+            self.call("DELETE", "/agents/api/key")
         need(self.call("GET", "/agents/api/state")["key_source"] is None, "The key was not removed")
         self.saved(result["review_id"])
         calls = ", ".join(f"{item['agent']} {item['latency_ms']} ms, {item['tokens']} tokens" for item in result["usage"])

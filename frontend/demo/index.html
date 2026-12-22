@@ -31,6 +31,7 @@
   <script defer src="system-overview.js"></script>
   <script defer src="cluster.js"></script>
   <script defer src="city-support.js"></script>
+  <script defer src="hydro-models.js"></script>
   <script defer src="hydro-chat.js"></script>
   <script defer src="case-frame.js"></script>
   <script defer src="river.js"></script>
@@ -57,7 +58,7 @@
 <body>
   <a class="skip" href="#workspace">Skip to workspace</a>
   <header class="masthead">
-    <a class="brand" href="#indicators" aria-label="HydroShield indicators">
+    <a class="brand" href="#start" aria-label="HydroShield start page">
       <span class="emblem" aria-hidden="true"></span><span>Hydro<span class="brand-accent">Shield</span></span>
     </a>
     <div class="masthead-actions">
@@ -79,6 +80,7 @@
   <div class="workspace">
     <aside class="sidebar">
       <nav aria-label="Workspace" class="navigation">
+        <button class="nav-primary" data-nav="start" data-group="start" aria-controls="start"><span class="nav-icon" aria-hidden="true">✦</span>Get started</button>
         <button class="nav-primary" data-nav="indicators" data-group="indicators" aria-controls="nav-indicators"><span class="nav-icon" aria-hidden="true">▥</span>Indicators</button>
         <div class="nav-pages" role="group" aria-label="Indicators sections" id="nav-indicators" data-group-panel="indicators">
           <button data-nav="indicators">Overview</button>
@@ -106,7 +108,27 @@
       </nav>
     </aside>
     <main id="workspace" tabindex="-1">
-      <section class="view" id="indicators" data-group="indicators">
+      <section class="view" id="start" data-group="start" hidden>
+        <h1>How can I help you get started?</h1>
+        <div id="start-chat"></div>
+        <div id="start-questions"></div>
+        <h2>Explore</h2>
+        <div class="start-cards">
+          <button type="button" class="start-card" data-nav="indicators">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m5 10V4m6 16v-7m5 7V8"/></svg>
+            <span class="start-eyebrow">Water signals</span><strong>Indicators</strong><span>Regional map, flood review, water readings and satellite evidence.</span>
+          </button>
+          <button type="button" class="start-card" data-nav="operations">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="start-eyebrow">People decide</span><strong>Human controls</strong><span>Review the evidence and approve each simulated handoff.</span>
+          </button>
+          <button type="button" class="start-card" data-nav="plugins">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5m6-5v5M5 8h14M7 8v4a5 5 0 0 0 10 0V8m-5 9v4"/></svg>
+            <span class="start-eyebrow">Data sources</span><strong>Plugins</strong><span>Connect climate data sources and preview the local APIs.</span>
+          </button>
+        </div>
+      </section>
+      <section class="view" id="indicators" data-group="indicators" hidden>
         <template id="regional-template">
           <div class="reg-tools">
             <label>Region<select id="reg-country"><option value="br">Brazil</option><option value="th">Thailand</option><option disabled>Others · Locked</option></select></label>
@@ -444,6 +466,7 @@
             <label class="confirm-review"><input type="checkbox" id="review-confirm" required> I reviewed this case</label>
             <button class="button primary" type="submit" id="approve">Approve handoff</button>
           </form>
+          <p class="context-inline" id="handoff-waiting" hidden></p>
           <div id="handoff-result" tabindex="-1" role="status" aria-live="polite"></div>
         </article>
         </div>
@@ -471,9 +494,9 @@
             <div><dt>pH</dt><dd>Unreported</dd></div>
             <div><dt>Alum dose · mg/L</dt><dd>Unreported</dd></div>
             <div><dt>Fluoride · mg/L</dt><dd>Unreported</dd></div>
-            <div><dt>Free chlorine · mg/L</dt><dd id="water-residual">Unreported</dd></div>
+            <div><dt>Free chlorine · mg/L</dt><dd id="water-residual">Unreported</dd><dd class="muted" id="water-residual-source" hidden></dd></div>
           </dl>
-          <small>Finished-water example. Alum dose is a treatment input. Missing readings require verification.</small>
+          <small>Free chlorine is the latest reading of case WATER-01. Alum dose is a treatment input. Missing readings require verification.</small>
         </article>
         <details class="panel stacked fold" aria-labelledby="water-table-title">
           <summary id="water-table-title">Other water points and checks</summary>
@@ -1231,16 +1254,25 @@
       <button type="button" id="hydro-close" class="button subtle">Close</button>
     </div>
     <div id="hydro-log" class="hydro-log" role="log" aria-live="polite" tabindex="0" aria-label="Conversation with Hydro"></div>
-    <form id="hydro-key-form" class="hydro-form" autocomplete="off">
+    <form id="hydro-key-form" class="hydro-form" autocomplete="off" hidden>
       <input id="hydro-key" type="password" maxlength="220" autocomplete="off" spellcheck="false" required aria-label="Your OpenRouter, Gemini or Groq key" aria-describedby="hydro-key-note" placeholder="Paste your API key">
       <button class="button subtle">Check and use</button>
     </form>
-    <p id="hydro-key-note" class="hydro-note">Optional. Google may use and review what you send with a free Gemini key. Never enter real data.</p>
+    <p id="hydro-key-note" class="hydro-note" hidden>Optional. Google may use and review what you send with a free Gemini key. Never enter real data.</p>
     <p id="hydro-key-status" class="hydro-note" role="status"></p>
-    <form id="hydro-form" class="hydro-form">
-      <input id="hydro-input" maxlength="300" autocomplete="off" required aria-label="Your question" placeholder="Ask about a case or policy">
-      <button class="button primary">Send</button>
-    </form>
+    <div class="hydro-composer">
+      <form id="hydro-form">
+        <textarea id="hydro-input" rows="1" maxlength="300" autocomplete="off" required aria-label="Your question" placeholder="Ask about a case or policy"></textarea>
+        <button class="hydro-send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+      </form>
+      <div class="hydro-tools" id="hydro-tools">
+        <button type="button" id="hydro-new" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="hydro-context" aria-label="Context window" title="Context window" aria-expanded="false" aria-controls="hydro-context-info"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke-width="2.4" aria-hidden="true"><circle cx="10" cy="10" r="7.5" stroke="var(--border)"/><circle id="hydro-context-ring" cx="10" cy="10" r="7.5" stroke="var(--accent)" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 10 10)"/></svg></button>
+        <button type="button" id="hydro-model" title="Choose a model" aria-expanded="false" aria-controls="hydro-models"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/></svg><span id="hydro-model-name">Choose a model</span><span aria-hidden="true">▾</span></button>
+      </div>
+      <div id="hydro-models" class="hydro-pop" role="group" aria-label="Choose a model" hidden></div>
+      <div id="hydro-context-info" class="hydro-pop" role="group" aria-label="Context window" hidden></div>
+    </div>
     <p class="hydro-note">Answers about cases and policies come only from HydroShield's demo scenarios. Questions about water governance may use labelled UN background. The water data is synthetic. Hydro can't judge drinking-water safety. <button type="button" id="hydro-forget" class="hydro-link" hidden>Forget key</button></p>
   </section>
 </body>

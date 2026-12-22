@@ -27,7 +27,7 @@ from hydroshield.sessions import ACCESS, Signer, signing_secret
 
 from backend.signal_cases import SIGNALS
 
-from . import a2a, access, alerts, cards, duty, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, roster, runs, team
+from . import a2a, access, alerts, cards, duty, health, hydro_chat, image_check, live_tests, monitor, instructions, overview, records, roster, runs, sources, team
 from .access import current_role
 from .cleanup import sweep
 from .contracts import AGENTS, ContractError, SatelliteScene, checked
@@ -38,7 +38,7 @@ from .knowledge import Knowledge
 from .limits import Limits
 from .openrouter import ProviderError
 from .overview import AiUse
-from .providers import KEY_HELP, Providers
+from .providers import KEY_HELP, SECONDS, Providers
 from .satellite import ModelUnavailable, SatelliteModel
 from .settings import ServerKey, env_file, is_public, open_to_others, read_settings
 from .shared import VisitorStore, redis_address
@@ -195,14 +195,15 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     address = redis_address() if os.getenv("HYDROSHIELD_AGENT_KEY_MODE") == "header" and not os.getenv("DATABASE_URL") else None
     store, metrics = VisitorStore(state_dir, address) if address else open_store(state_dir), Metrics()
     metrics.ai = AiUse(log)
-    router = Providers(transport, metrics.ai.called)
+    settings = read_settings()
+    router = Providers(transport, metrics.ai.called, settings)
     sessions = Sessions(router.forget)
     byok = OpenRouterByok(transport)
     extra_hosts = tuple(
         name.strip().lower() for name in os.getenv("HYDROSHIELD_AGENT_ALLOWED_HOSTS", "").split(",") if name.strip())
     # "header": the browser sends its key with each request and this process keeps nothing.
     header_mode = os.getenv("HYDROSHIELD_AGENT_KEY_MODE", "session") == "header"
-    own_key = ServerKey(read_settings(), is_public(header_mode, extra_hosts), lambda name, key: router.describe(key)["provider"] == name)
+    own_key = ServerKey(settings, is_public(header_mode, extra_hosts), lambda name, key: router.describe(key)["provider"] == name)
     router.on_spend = own_key.used
     if own_key.unknown:
         log.add("settings", "KEY_NOT_RECOGNISED", level="WARNING", reason=own_key.unknown)
@@ -332,7 +333,9 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
         if key():
             spend()
         request_id = request.headers.get("X-Request-ID") if cluster.enabled() else None
-        context = RunContext(scope(), key(), question, current_role(), request_id=request_id or None)
+        value = key()
+        context = RunContext(scope(), value, question, current_role(), request_id=request_id or None,
+                             deadline=monotonic() + (router.seconds(value) if value else SECONDS))
         if engine == "adk":
             from .adk_engine import review as adk_review  # Only here, so that a LangGraph run never waits for it.
 
@@ -432,7 +435,8 @@ def create_app(*, transport: httpx.BaseTransport | None = None, vision: httpx.Cl
     records.register(app, store, flow, scope, owned_by, header_mode, metrics.count, lambda: limits.spend("decision", g.session_id))
     runs.register(app, store, scope, run_review, metrics.count)
     a2a.register(app, crew, key, spend, run_review, talk)
-    hydro_chat.register(app, router, key, spend, metrics.count, library)
+    outside = sources.Tools(store, library)
+    hydro_chat.register(app, router, key, spend, metrics.count, crew.ai, library, lambda question: outside.offered(question, scope(), current_role()))
     health.register(app, crew, scenes, library, store)
     return app
 

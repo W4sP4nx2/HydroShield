@@ -10,7 +10,7 @@ pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
 from backend.agents.gemini import explain  # noqa: E402
 from backend.agents.providers import Providers  # noqa: E402
-from tests.agent_mocks import tool_reply  # noqa: E402
+from tests.agent_mocks import team_reply, tool_reply  # noqa: E402
 from tests.test_agents import acting  # noqa: E402
 
 GEMINI_KEY, ROUTER_KEY = "AQ." + "b" * 40, "sk-or-v1-" + "a" * 32
@@ -46,7 +46,7 @@ def google(triage=TRIAGE, *, status="completed", code=200, seen=None, image=None
                 "steps": [{"type": "thought", "signature": "s"}, *({"type": "function_call", "id": f"c{len(body['input'])}{number}", "name": name, "arguments": args}
                                                  for number, (name, args) in enumerate(calls))]})
         fields = body["response_format"]["schema"]["properties"]
-        answer = ({"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"} if "citations" in fields else
+        answer = team_reply(body["response_format"]["schema"], json.loads(body["input"][0]["text"])) or ({"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"} if "citations" in fields else
                   (image or {"water": "SOME", "view": "CLEAR"}) if "water" in fields else
                   {name: spec["enum"][0] for name, spec in fields.items()} if "lead" in fields or "focus" in fields else triage)
         return httpx.Response(200, json={
@@ -76,7 +76,7 @@ def test_gemini_runs_both_agents_and_the_hold_stays(make):
     seen = []
     result = review(make(google(seen=seen)))
     assert (result["mode"], result["hold"], result["concern"]["code"]) == ("AI_ASSISTED", True, "NONE")
-    assert [item["provider"] for item in result["usage"]] == ["Gemini", "Gemini"]
+    assert [item["provider"] for item in result["usage"]] == ["Gemini"] * 3
     assert {request.url.host for request in seen} == {"generativelanguage.googleapis.com"}
     body = json.loads(seen[-1].content)
     assert body["store"] is False and body["generation_config"]["tool_choice"] == "any"

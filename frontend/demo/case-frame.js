@@ -66,6 +66,16 @@ window.HydroShieldFrame = (() => {
     if (setup.case) follow(page, setup.case);
   }
 
+  // The card above the case shows its newest reading, never an earlier one.
+  function residual({readings, met}) {
+    const last = readings.at(-1);
+    const missing = !last || last.value === null;
+    byId('water-residual').textContent = missing ? 'Unreported' : last.value.toFixed(2);
+    byId('water-residual').classList.toggle('below-limit', !missing && Boolean(met));
+    byId('water-residual-source').textContent = missing ? '' : `${last.place} · ${last.at.slice(0, 10)} ${last.at.slice(11, 16)} UTC`;
+    byId('water-residual-source').hidden = missing;
+  }
+
   // A case that the agents review. The page reads where it stands. A review starts only when somebody asks for one.
   function follow(page, caseId) {
     const {mount, record} = window.HydroShieldDuty;
@@ -81,6 +91,7 @@ window.HydroShieldFrame = (() => {
       }
       try {
         const found = await call(`duty/${caseId}`);
+        if (page === 'water') residual(found.view);
         const open = Boolean(found.run_id) && found.view.decision === null;
         view.show(found.run_id ? found : {...found, view: {...found.view, choices: []}});
         start.hidden = open;

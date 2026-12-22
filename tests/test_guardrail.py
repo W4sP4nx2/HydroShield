@@ -69,7 +69,7 @@ def test_the_roster_is_the_team_that_runs(make):  # noqa: F811
     assert found == roster() and team.keys() == TITLES.keys()
     for name, reads in graph.READS.items():
         assert team[name]["reads"] == list(reads.model_fields) and set(team[name]["writes"]) == graph.WRITES[name]
-    assert {name for name, item in team.items() if item["settled_by"] == "AI"} == set(tool_agents.MODEL_CALLS)
+    assert {name for name, item in team.items() if item["settled_by"] == "AI"} == {*tool_agents.MODEL_CALLS, "research"}
     assert {name for name, item in team.items() if item["settled_by"] == "PERSON"} == {"person", "receiver"}
     assert {name for name, item in team.items() if "held" in item["writes"]} == {"evidence", "satellite", "challenger", "guardrail"}
     assert all((ROOT / item["code"]).is_file() for item in team.values())

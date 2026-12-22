@@ -127,7 +127,7 @@ window.HydroShieldLang = (() => {
   }
 
   function showNames(element) {
-    if (skipped(element)) return;
+    if (skipped(element.matches('textarea') ? element.parentElement : element)) return; // A text box keeps what was typed, not its label.
     const before = originals.get(element) ?? {};
     const after = {};
     for (const name of NAMES) {

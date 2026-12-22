@@ -93,9 +93,9 @@ def test_river_controls_and_compact_chart(intake_url):
             expect(page.locator("#river-data")).to_be_hidden()
             expect(page.locator("#river-state")).to_have_text("Unavailable")
             page.goto(intake_url + "/#water")
-            expect(page.locator("#water-residual")).to_have_text("0.55")
+            expect(page.locator("#water-residual")).to_have_text("Unreported")  # No agent service here, so no reading.
             expect(page.locator(".analytes")).to_contain_text("Fluoride · mg/L")
-            expect(page.locator(".analytes dd").get_by_text("Unreported",exact=True)).to_have_count(3)
+            expect(page.locator(".analytes dd").get_by_text("Unreported",exact=True)).to_have_count(4)
             page.goto(intake_url + "/#evidence")
             expect(page.locator("#scene-retry")).to_be_visible()
             assert not errors

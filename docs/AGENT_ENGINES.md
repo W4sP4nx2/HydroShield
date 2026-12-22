@@ -23,10 +23,10 @@ LangGraph takes longer than Python mostly because the product saves each finishe
 ```mermaid
 flowchart LR
   accTitle: One review, the same in every engine
-  accDescr: The coordinator plans. Evidence and camera status are read side by side, or the satellite step runs instead. Triage follows, then the challenger if the case needs it, the citation check, the guardrail and the review. The run stops for a person. After the decision the receipt is written, and the handover monitor reads the records and sends notes.
+  accDescr: The coordinator plans. Evidence and camera status are read side by side, or the satellite step runs instead. The research team searches the scenarios, unless it is a satellite case. Triage follows, then the challenger if the case needs it, the citation check, the guardrail and the review. The run stops for a person. After the decision the receipt is written, and the handover monitor reads the records and sends notes.
   plan --> evidence & vision --> brief
   plan --> satellite --> brief
-  brief --> triage --> challenger --> citations --> guardrail --> review --> person --> receipt
+  brief --> research[research team] --> triage --> challenger --> citations --> guardrail --> review --> person --> receipt
   triage --> citations
   receipt -.-> monitor[handover monitor]
 ```

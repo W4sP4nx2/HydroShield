@@ -54,10 +54,10 @@ def test_effort_follows_the_case(make):  # noqa: F811
     assert review(client).json["effort"] == "RULES" and not seen
     client.post("/api/key", json={"key": KEY})
     held = review(client, "INTAKE-02").json
-    assert (held["effort"], [item["agent"] for item in held["usage"]]) == ("FULL", ["triage", "challenger"])
+    assert (held["effort"], [item["agent"] for item in held["usage"]]) == ("FULL", ["research", "triage", "challenger"])
     simple = keyed(make)
     result = review(simple).json
-    assert (result["effort"], len(result["usage"]), result["concern"]) == ("TRIAGE", 1, None)
+    assert (result["effort"], len(result["usage"]), result["concern"]) == ("TRIAGE", 2, None)
     assert "Not needed" in result["trace"][3]["detail"]
 
 
@@ -78,7 +78,7 @@ def test_plan_is_saved_and_must_match_its_effort(make):  # noqa: F811
 
 
 def test_token_cap_skips_the_second_check_and_holds_the_case(flow):
-    used = iter([100, 4000, 100, 100])
+    used = iter([50, 50, 100, 4000, 100, 100])  # The planner, a specialist, then triage.
 
     def handle(request):
         return httpx.Response(200, json=openrouter_tools(json.loads(request.content), CAUTIOUS, next(used)))
@@ -116,9 +116,9 @@ REFER = {"action": "REFER_WATER_QUALITY", "cited_fact_ids": ["R1"], "question_sc
 def test_two_cases_take_different_paths(flow):
     _, simple = route(flow, scripted(REFER), "INTAKE-01")
     _, held = route(flow, scripted(HELD), "INTAKE-02")
-    assert [name for name in simple if name not in ("evidence", "vision")] == ["plan", "brief", "triage", "citations", "guardrail", "review"]
+    assert [name for name in simple if name not in ("evidence", "vision")] == ["plan", "brief", "research", "triage", "citations", "guardrail", "review"]
     assert [name for name in held if name not in ("evidence", "vision")] == [
-        "plan", "brief", "triage", "challenger", "citations", "guardrail", "review"]
+        "plan", "brief", "research", "triage", "challenger", "citations", "guardrail", "review"]
 
 
 def test_triage_may_ask_for_a_second_check(flow):
@@ -260,7 +260,7 @@ def test_memory_has_budgets_and_no_way_to_write_a_hold(tmp_path):
     assert memory.core("INTAKE-01", {"C1": "x" * 7000}, {"effort": "FULL"}, True) is None
     passages, archival = memory.archive({"text": "Why is INTAKE-02 on hold?"})
     assert list(passages)[0] == "K1" and archival["chars"] <= BUDGETS["archival"]
-    assert {name for name in dir(CaseMemory) if not name.startswith("_")} == {"core", "recall", "archive", "background", "note"}
+    assert {name for name in dir(CaseMemory) if not name.startswith("_")} == {"core", "recall", "archive", "keep", "background", "note"}
     assert not {"hold", "action", "decision"} & set(AgentNote.model_fields)
     for bad in ({"case_id": "INTAKE-01", "limit": 50}, {"case_id": "INTAKE-01", "hold": False}):
         with pytest.raises(ContractError):
@@ -274,7 +274,7 @@ def test_earlier_decisions_reach_the_ai_without_names(make):  # noqa: F811
     client.post("/api/decision", json={"review_id": first["review_id"], "decision": "REJECT", "reviewer": "Zoltan"})
     client.post("/api/key", json={"key": KEY})
     result = review(client, "INTAKE-02").json
-    body = json.loads(seen[2].content)  # The key check and the first call come before it.
+    body = next(json.loads(request.content) for request in seen if b'\\"earlier' in request.content)
     assert json.loads(body["messages"][1]["content"])["memory"]["on_hold"] is True
     assert any("chose REJECT" in result.get("earlier", [""])[0] for result in tool_results(body))
     assert "Zoltan" not in json.dumps(body)
@@ -330,7 +330,7 @@ def test_a_failed_second_check_leaves_its_reason_and_the_hold(make, status, cate
 
     def answer(request):
         asked.append(request)
-        if b"challenger" in request.content.lower() or len(asked) > 2:
+        if b"challenger" in request.content.lower() or len(asked) > 5:
             return httpx.Response(status, json={"error": {"message": "secret words from the provider"}})
         return good.handler(request)
     client = make(httpx.MockTransport(answer))
@@ -350,4 +350,4 @@ def test_a_timeout_is_recorded_without_a_status(make):  # noqa: F811
     client = make(httpx.MockTransport(slow))
     client.post("/api/key", json={"key": KEY})
     steps = trace(client, review(client, "INTAKE-02").json)["run"]["steps"]
-    assert [step["failure"] for step in steps if step.get("failure")] == [{"category": "TIMEOUT", "provider_status": None}]
+    assert [step["failure"] for step in steps if step.get("failure")] == [{"category": "TIMEOUT", "provider_status": None}] * 2  # The research team, then triage.

@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip("flask")
 from backend.agents.app import create_app  # noqa: E402
-from tests.agent_mocks import openrouter_tools  # noqa: E402
+from tests.agent_mocks import openrouter_json, openrouter_tools  # noqa: E402
 from tests.test_agents import acting  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
@@ -25,7 +25,7 @@ def provider(request):
             {"concern": "NONE"} if final["name"] == "raise_concern" else
             {"action": final["parameters"]["properties"]["action"]["enum"][0], "question_scope": "NO_QUESTION"})}))
     answer = {"answer": "A reading is missing.", "citations": [1], "scope": "ANSWERED"}
-    return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+    return httpx.Response(200, json=openrouter_json(body, answer))
 
 
 @pytest.mark.parametrize("mode", ["session", "header"])

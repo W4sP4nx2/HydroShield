@@ -13,7 +13,7 @@ from .contracts import (
     Reason, ReviewId, Scope, Text)
 
 # Runs from before the agents had tools also used "scenarios" and "lookup".
-Node = Literal["plan", "evidence", "satellite", "vision", "scenarios", "brief", "triage", "lookup", "challenger", "citations",
+Node = Literal["plan", "evidence", "satellite", "vision", "scenarios", "brief", "research", "triage", "lookup", "challenger", "citations",
                "guardrail", "review", "person"]
 ToolName = Literal["get_case_facts", "search_scenarios", "get_satellite_result", "get_camera_status", "get_recall_memory",
                    "search_background", "propose_action", "raise_concern"]
@@ -50,6 +50,13 @@ class Passage(Contract):
     source: Text
     heading: Text
     text: str = Field(min_length=1, max_length=4000)
+
+
+class ResearchHandoff(Contract):
+    """What the research team hands to triage. It has no field for a step, a hold or an answer."""
+
+    passages: dict[FactId, Passage]
+    background: list[Passage]
 
 
 class ToolArgs(BaseModel):
@@ -90,7 +97,7 @@ class RunSettings(Contract):
     trace_id: ReviewId
     tenant: TenantId
     role: RoleId
-    provider: Literal["OpenRouter", "Gemini", "Groq"] | None
+    provider: Literal["OpenRouter", "Gemini", "Groq", "Own server"] | None
     token_cap: int = Field(gt=0)
 
 
@@ -265,6 +272,7 @@ class RunDetail(Contract):
 CONTRACTS.update({
     "case-plan": (CasePlan, "Review coordinator", "Every agent and the record log", "The blocks match the effort level. A person always comes last."),
     "run-trace": (RunRecord, "Review coordinator", "The record log and dashboard", "Field names, models and tokens. Never a prompt, question or key."),
+    "research-handoff": (ResearchHandoff, "Research team", "Triage", "Sections from the search index, word for word. No step, hold or answer."),
     "run-settings": (RunSettings, "Review coordinator", "LangGraph config", "No key and no question."),
     "tool-read": (NoArgs, "Triage or Challenger", "Read tools", "No fields: the run fixes the case, tenant and role."),
     "tool-search-scenarios": (SearchArgs, "Triage or Challenger", "Scenario library", "Read only. A satellite scene never gets this tool."),
