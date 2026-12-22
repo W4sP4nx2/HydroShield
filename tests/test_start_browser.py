@@ -76,3 +76,28 @@ def test_the_start_page_chat_model_and_context(intake_url):
             assert not errors
         finally:
             browser.close()
+
+
+def test_the_last_language_picked_wins(intake_url):
+    """A slow Thai file must not replace the English that was picked after it."""
+    waiting = []
+    with sync.sync_playwright() as playwright:
+        chromium = os.environ.get("HYDROSHIELD_CHROMIUM_PATH", playwright.chromium.executable_path)
+        if not Path(chromium).is_file():
+            pytest.skip("Chromium is required for the local browser test")
+        browser = playwright.chromium.launch(executable_path=chromium, headless=True)
+        try:
+            page = browser.new_page()
+            page.set_default_timeout(6000)
+            page.route("**/i18n/th.json", waiting.append)
+            page.goto(intake_url)
+            with page.expect_request("**/i18n/th.json"):
+                page.locator("#language").select_option("th")
+            page.locator("#language").select_option("en")
+            with page.expect_response("**/i18n/th.json"):
+                waiting[0].continue_()
+            page.wait_for_timeout(300)
+            assert page.evaluate("document.documentElement.lang") == "en"
+            sync.expect(page.locator("#start h1")).to_have_text("How can I help you get started?")
+        finally:
+            browser.close()

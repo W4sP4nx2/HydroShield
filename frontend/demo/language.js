@@ -172,8 +172,13 @@ window.HydroShieldLang = (() => {
     return response.json();
   }
 
+  let choice = 0;
+
   async function choose(name) {
-    if (name !== 'en') use(...await Promise.all([catalog('en'), catalog(name)]));
+    const turn = ++choice;
+    const words = name === 'en' ? null : await Promise.all([catalog('en'), catalog(name)]);
+    if (turn !== choice) return; // A newer choice was made while this one loaded.
+    if (words) use(...words);
     watcher.disconnect();
     language = name;
     document.documentElement.lang = name;
