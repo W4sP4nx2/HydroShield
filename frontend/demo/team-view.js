@@ -3,7 +3,7 @@
 // The agents' conversation: one line for each typed message of a run. The server keeps the messages. This script only shows them.
 window.HydroShieldTeam = (() => {
   const NAMES = {plan: 'Orchestrator', evidence: 'Evidence', vision: 'Camera', satellite: 'Satellite', brief: 'Brief', triage: 'Triage',
-    challenger: 'Challenger', citations: 'Citation check', guardrail: 'Guardrail', review: 'Review coordinator', person: 'Person', receiver: 'Receiving team', monitor: 'Handover monitor'};
+    research: 'Research team', challenger: 'Challenger', citations: 'Citation check', guardrail: 'Guardrail', review: 'Review coordinator', person: 'Person', receiver: 'Receiving team', monitor: 'Handover monitor'};
   const PEOPLE = ['person', 'receiver'];
   // One original robot head on a 24 by 24 grid. Each agent has one mark at the lower right, where a person's role icon has its own.
   const HEAD = 'M9 7V4M6 7h6a3 3 0 0 1 3 3v3.5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3Z';
@@ -15,6 +15,7 @@ window.HydroShieldTeam = (() => {
     satellite: 'M16 22a6 6 0 0 1 6-6M19.2 22a2.8 2.8 0 0 1 2.8-2.8',
     brief: 'M19 15v7M15.5 18.5h7',
     triage: 'M19 22v-3l-3-3.5M19 19l3-3.5',
+    research: 'M18 15a2.6 2.6 0 1 0 .01 0M20 19.4l2 2',
     challenger: 'M19 14.5v4M19 21.6v.1',
     citations: 'M17.5 15.5c-1.5.8-1.8 2-1.8 4h2.2M22 15.5c-1.5.8-1.8 2-1.8 4h2.2',
     guardrail: 'M19 14.4l3.4 1.3v2.7c0 1.9-1.4 3.2-3.4 4c-2-.8-3.4-2.1-3.4-4v-2.7Z',

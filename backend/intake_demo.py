@@ -12,14 +12,14 @@ from typing import Literal
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from hydroshield import cluster
 from hydroshield.events import install
 from hydroshield.roles import Permission, tenant
-from hydroshield.sessions import Sessions, Signer, hosted, open_keys, signing_secret
+from hydroshield.sessions import RedisKeys, Sessions, Signer, hosted, open_keys, signing_secret
 
 from .account_routes import account_router
 from .agents_proxy import agents_router, agents_url
@@ -40,6 +40,7 @@ from .event_routes import register as register_events
 from .health_routes import register as register_health
 from .role_routes import require, role_router
 from .routing_demo import routing_router
+from .shared_ledger import LedgerUnavailable, SharedLedger
 
 ROOT = Path(__file__).resolve().parents[1]
 COOKIE = "hydroshield_intake_run"
@@ -227,7 +228,10 @@ def create_app(
         raise RuntimeError("The public demo cannot join a local cluster")
     if cluster.enabled():
         cluster.validate()
-    ledger = DemoLedger(state_path)
+    local_ledger = DemoLedger(state_path)
+    keys = open_keys()
+    # Copies of the public site do not share a disk, so decisions go where the sign-in sessions already are.
+    ledger = SharedLedger(keys, tenant()) if public_demo and isinstance(keys, RedisKeys) else local_ledger
     cases = evaluated_cases()
     public_gauge = PublicGauge()
     edge_application = None
@@ -264,6 +268,10 @@ def create_app(
 
         register_agent_brief(app, edge_application)  # Never on the public demo, which has no edge API.
 
+    @app.exception_handler(LedgerUnavailable)
+    async def ledger_unavailable(_: Request, error: LedgerUnavailable) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 503, headers={"Cache-Control": "no-store"})
+
     def demo_page(
         request: Request, path: Path, headers: dict[str, str]
     ) -> Response:
@@ -277,7 +285,7 @@ def create_app(
         return result
 
     def dashboard_ready() -> str:
-        with ledger.connection() as db:
+        with local_ledger.connection() as db:
             db.execute("SELECT 1 FROM intake_handoff_receipts LIMIT 1").fetchall()
         if cluster.enabled():
             cluster.cache().ping()
@@ -286,7 +294,7 @@ def create_app(
         return f"Page and local records available, {len(cases)} intake cases loaded."
 
     register_health(app, dashboard_ready)
-    sessions = app.state.sessions = Sessions(Signer(tenant(), signing_secret()), open_keys())
+    sessions = app.state.sessions = Sessions(Signer(tenant(), signing_secret()), keys)
     if public_demo:
         # The public catalog is read-only. No connection state or outbound MCP routes.
         plugins = None

@@ -55,6 +55,7 @@ class Groq(OpenRouter):
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         super().__init__(transport)
         self.model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.fast = os.getenv("GROQ_FAST_MODEL") or self.model
 
     def _explain(self, reply: httpx.Response) -> tuple[str, str]:
         return explain(reply)
@@ -67,6 +68,8 @@ class Groq(OpenRouter):
         try:
             return super()._send(method, path, key, body)
         except ProviderError as error:
+            if error.code == "BAD_ANSWER" and body:  # Groq threw the model's malformed answer away. Asking once more often works, but not at temperature 0.
+                return super()._send(method, path, key, {**body, "temperature": 0.3})
             wait = re.search(r"in (\d+) seconds", str(error)) if error.code == "RATE_LIMIT" else None
             if wait is None or int(wait[1]) > MAX_WAIT:
                 raise

@@ -46,7 +46,7 @@ def dashboard(intake_url):
 def test_plugins_navigation_filters_sort_and_languages(dashboard):
     page = dashboard
     nav = page.locator(".navigation")
-    sync.expect(nav.locator(".nav-primary")).to_have_count(4)
+    sync.expect(nav.locator(".nav-primary")).to_have_count(5)
     sync.expect(nav.get_by_role("button", name="Plugins")).to_have_attribute("aria-current", "page")
     nav.get_by_role("button", name="Human controls").click()
     sync.expect(page.locator("#plugins")).to_be_hidden()

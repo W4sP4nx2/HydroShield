@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("flask")
 from hydroshield.sessions import ACCESS  # noqa: E402
 from backend.agents.app import create_app  # noqa: E402
-from tests.agent_mocks import openrouter_tools  # noqa: E402
+from tests.agent_mocks import openrouter_json, openrouter_tools  # noqa: E402
 
 KEY = "sk-or-v1-" + "a" * 32
 # Not the rules' own step, so the second check runs on a simple case too.
@@ -31,11 +31,7 @@ def provider(triage=None, challenge=None, *, status=200, seen=None):
         body = json.loads(request.content)
         if "tools" in body:
             return httpx.Response(200, json=openrouter_tools(body, lambda final: challenge if final["name"] == "raise_concern" else triage))
-        answer = triage
-        return httpx.Response(200, json={
-            "model": "test-model", "usage": {"total_tokens": 10, "cost": 0.0001},
-            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}],
-        })
+        return httpx.Response(200, json=openrouter_json(body, triage))
     return httpx.MockTransport(handle)
 
 
@@ -80,7 +76,7 @@ def test_key_is_used_but_never_returned_or_written(make, tmp_path, caplog):
         result = review(client)
         done = client.post("/api/decision", json={
             "review_id": result.json["review_id"], "decision": "APPROVE", "reviewer": "larry"})
-    assert result.json["mode"] == "AI_ASSISTED" and len(result.json["usage"]) == 2
+    assert result.json["mode"] == "AI_ASSISTED" and len(result.json["usage"]) == 3
     assert all(request.headers["Authorization"] == f"Bearer {KEY}" for request in seen)
     output = saved.text + result.text + done.text + caplog.text + (tmp_path / "agents.sqlite3").read_bytes().decode("latin-1")
     assert KEY not in output and KEY not in client.get("/api/state").text

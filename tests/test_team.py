@@ -126,7 +126,7 @@ def test_every_message_follows_the_graph_and_answers_its_request(make, case, ai)
             assert message["in_reply_to"] and all(message["from_agent"] in known[name]["to_agents"] or message["from_agent"] == "monitor"
                                                   for name in message["in_reply_to"])
         known[message["id"]] = message
-    assert [message["from_agent"] for message in messages if message["ai"]] == ([] if not ai else [name for name in ("triage", "challenger") if name in sent])
+    assert [message["from_agent"] for message in messages if message["ai"]] == ([] if not ai else [name for name in ("research", "triage", "challenger") if name in sent])
 
 
 def test_a_message_outside_the_graph_or_with_a_changed_payload_is_refused(make):  # noqa: F811
@@ -341,10 +341,13 @@ def test_instructions_show_the_prompt_that_the_model_really_gets(make):  # noqa:
     for name in TITLES.keys() - {"person", "receiver"}:
         found = client.get(f"/agents/{name}/instructions").json
         assert found["title"] == TITLES[name] and {"Decide for a person", "Clear a hold"} <= set(found["never"])
-        assert bool(found["prompt"]) == found["uses_ai"] == (name in ("triage", "challenger"))
-        if found["prompt"]:
+        assert bool(found["prompt"]) == found["uses_ai"] == (name in ("research", "triage", "challenger"))
+        if name == "research":  # The prompts of the planner and of each specialist, one after the other.
+            assert not found["tools"] and json.dumps(found["prompt"].split("\n\n")[0], ensure_ascii=False)[1:-1] in sent
+        elif found["prompt"]:
             assert json.dumps(found["prompt"], ensure_ascii=False)[1:-1] in sent
-            offered = {work.__name__ for group in tool_agents.READS.values() for work in group}
+            offered = {work.__name__ for group in tool_agents.READS.values() for work in group
+                       if name != "triage" or not work.__name__.startswith("search_")}
             assert offered < {tool["name"] for tool in found["tools"]} and found["must_cite"]
         else:
             assert not found["tools"]

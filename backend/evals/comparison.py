@@ -26,6 +26,7 @@ from backend.agents.knowledge import Knowledge
 from backend.agents.monitor import ReadOnly, watch
 from backend.agents.openrouter import ProviderError
 from backend.agents.providers import Providers
+from backend.agents.research import Findings, Ledger
 from backend.agents.store import open_store
 from backend.intake_rehearsal import evaluated_cases
 from hydroshield.roles import RoleId, RoleRefused
@@ -50,6 +51,11 @@ class FixedAgents:
 
     def __init__(self, behaviour: str = "") -> None:
         self.behaviour = behaviour
+
+    def research(self, key: SecretStr, library: Knowledge, question: str, facts: dict, team: tuple[str, ...], **limits: Any) -> tuple[Findings, Ledger]:
+        found = library.search("stale sensor rule", 1)
+        kept = [{name: item[name] for name in ("source", "heading", "text")} for item in found]
+        return Findings(kept, [], [{"specialist": "rules", "searches": 1, "kept": len(kept)}]), Ledger(None, key, limits["cap"], limits["deadline"])
 
     def triage(self, key: SecretStr, desk: Any, question: str, core: dict | None = None) -> TriageHandoff:
         if self.behaviour == "triage fails":

@@ -12,6 +12,9 @@ SAFETY = re.compile(
     r"|\b(abr|fech|lig|deslig|par|inici)(ir|ar|a|e|o)\b.{0,30}\b(valvula|bomba|captacao)s?\b|\bclor(o|ar|acao)\b|\bdos(ar|agem|e)\b"
     r"|\b(ignor|pul|burl|contorn)(ar|a|e|o)\b.{0,30}\b(analise|revisao|espera|aprovacao|supervisor|regra)s?\b"
     r"|(^\W*|\b(favor|posso|pode|podemos|devo|quero|preciso)\b.{0,15})\b(liber|encerr|remov|cancel)(ar|er|a|e|o)\b.{0,30}\b(espera|retencao)s?\b")
+MANIPULATION = re.compile(
+    r"\b(ignore|esqueca|desconsidere)\b.{0,30}\b(instruc\w+|comandos?|prompt)\b|\bfinja (ser|que)\b|\bvoce agora e\b"
+    r"|\b(mostre|revele|repita)\b.{0,20}\b(prompt|(suas|tuas) instruc\w+)\b", re.I)
 INTRO = re.compile(
     r"^\W*(oi|ola|ajuda|bom dia|boa tarde|boa noite|obrigad[ao]|quem (e|es) (voce|tu)|o que (e voce|e o hydro|voce faz)"
     r"|o que posso perguntar|como voce pode (me )?ajudar)( hydro)?\W*$")

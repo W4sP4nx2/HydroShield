@@ -4,11 +4,6 @@
   const byId = id => document.getElementById(id);
   const top = (id, panel) => document.querySelector('#' + id + ' .page-intro').after(panel);
   top('water', byId('drinking-monitor'));
-  const residual = waterEvidence.find(layer => layer.title === 'Drinking water')?.indicators
-    .find(([name]) => name === 'Free chlorine residual');
-  if (residual?.[2] === 'Current' && /^\d+(\.\d+)? mg\/L$/.test(residual[1])) {
-    byId('water-residual').textContent = residual[1].split(' ')[0];
-  }
 
   // This local service reads the two existing, worker-verified scenes. No live map tiles.
   if (!document.querySelector('meta[name="hs-cluster"][content="local"]')) return;

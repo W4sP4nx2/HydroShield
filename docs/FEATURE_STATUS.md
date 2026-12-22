@@ -34,7 +34,7 @@ Checked on 17 December 2026. Each stage has one table: **collect, summarise, con
 | Flood review | Synthetic | Invented gauge and a drawn camera view | `test_intake_demo_browser.py` |
 | Pilot results | Simulation | Invented pilot | `test_pilot_comparison.py` |
 | Framework comparison | Simulation | 30 invented cases | `test_agent_engines.py` |
-| Hydro chat | Synthetic, with separate background | Scenarios, plus UN water reports | `test_hydro_chat.py` |
+| Hydro chat | Synthetic, with separate background | Scenarios, plus UN water reports | `test_hydro_chat.py`, `test_hydro_models.py`, `test_start_browser.py` |
 | System overview | Tool | Real counts of synthetic cases | `test_system_overview.py` |
 
 ## 3. Conclude: rules, agents, a person, a record
@@ -47,6 +47,7 @@ Checked on 17 December 2026. Each stage has one table: **collect, summarise, con
 | AI suggestions | Synthetic | Visitor's own key. Fixed rules answer without one | `test_agents.py` |
 | Handoffs, bell and action cards | Synthetic | The same cases | `test_handovers.py`, `test_alerts.py` |
 | Records, receipts and downloads | Synthetic | Redis on the public site, SQLite locally | `test_agent_records.py` |
+| Intake decisions | Synthetic | Redis on the public site, SQLite locally | `test_shared_intake.py` |
 
 **Around the stages:** sign-in, account settings, languages, the API playground and MCP are tools. NIST controls, [scenarios](SCENARIOS.md) and the [walkthrough](WALKTHROUGH.md) are guidance.
 

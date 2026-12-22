@@ -13,7 +13,7 @@ from .flow import READS, WRITES
 from .memory import BUDGETS
 from .team_contracts import DUTIES, MESSAGES, Pattern, Settles
 
-CODE = {"citations": "backend/agents/citations.py", "guardrail": "backend/agents/guardrail.py", "monitor": "backend/agents/monitor.py",
+CODE = {"research": "backend/agents/research.py", "citations": "backend/agents/citations.py", "guardrail": "backend/agents/guardrail.py", "monitor": "backend/agents/monitor.py",
         "triage": "backend/agents/tool_agents.py", "challenger": "backend/agents/tool_agents.py", "receiver": "backend/agents/cards.py"}
 # Not steps of the graph, so their reads are named here.
 OTHERS = {"monitor": (["handoffs", "decisions", "receipts"], []), "receiver": (["HandoffRecord"], ["CardSeen"])}

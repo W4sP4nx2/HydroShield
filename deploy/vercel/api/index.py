@@ -1,6 +1,7 @@
 """Vercel function: the HydroShield dashboard and operator walkthrough (synthetic data only).
 
-State lives in /tmp and resets when an instance is recycled. There is no key here.
+Intake decisions are shared through Redis for six hours when the site has one. Other state lives in /tmp and resets when an
+instance is recycled. There is no key here.
 vercel.json routes /agents/* to the agents function and the listed /edge paths, none of which write, to the model service on Railway.
 """
 

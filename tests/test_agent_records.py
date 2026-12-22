@@ -248,7 +248,7 @@ def test_refused_answer_is_not_reused(make):  # noqa: F811
     client.post("/api/key", json={"key": KEY})
     review(client)
     review(client)
-    assert len(seen_requests) == 5  # One key check, then two calls for each question.
+    assert len(seen_requests) == 9  # One key check, then a planner, a specialist and two triage calls for each question.
 
 
 def test_key_is_removed_when_nobody_comes_back(monkeypatch):

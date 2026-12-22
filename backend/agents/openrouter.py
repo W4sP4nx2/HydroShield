@@ -12,8 +12,11 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
+from .models import PickedModel, picked
+
 BASE_URL = "https://openrouter.ai/api/v1"
 KEY_FORMAT = re.compile(r"sk-or-[A-Za-z0-9_-]{16,200}")
+REASONING_OUTPUT = 4096  # Thinking counts against the output limit, so leave room for a short JSON answer.
 ADVICE = {
     400: "The model or provider rejected the request.",
     401: "OpenRouter rejected the API key.",
@@ -64,11 +67,15 @@ def tool_call(call_id: object, name: object, args: object) -> dict:
 
 class OpenRouter:
     name, url = "OpenRouter", BASE_URL
+    model = PickedModel()
+    fast = PickedModel()  # A picked model also does the small search calls.
+    seconds = 30
 
     def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
         self.model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4.1-mini")
+        self.fast = os.getenv("OPENROUTER_FAST_MODEL") or self.model  # For the many small search calls of the research team.
         self.provider = os.getenv("OPENROUTER_PROVIDER", "azure")
-        self._client = httpx.Client(base_url=self.url, timeout=30, transport=transport, trust_env=False)
+        self._client = httpx.Client(base_url=self.url, timeout=self.seconds, transport=transport, trust_env=False)
 
     def _explain(self, reply: httpx.Response) -> tuple[str, str]:
         """A code and safe wording for a refused request. The provider's own text is never shown."""
@@ -81,7 +88,7 @@ class OpenRouter:
                 method, path, json=body, headers={"Authorization": f"Bearer {key.get_secret_value()}"}
             )
         except httpx.TimeoutException:
-            raise ProviderError(f"{self.name} took longer than 30 seconds.", "TIMEOUT") from None
+            raise ProviderError(f"{self.name} took longer than {self.seconds} seconds.", "TIMEOUT") from None
         except httpx.HTTPError:
             raise ProviderError(f"Could not reach {self.name}.", "CONNECTION_ERROR") from None
         if reply.status_code != 200:
@@ -94,11 +101,11 @@ class OpenRouter:
         self._send("GET", "/key", key)
 
     def choose(self, key: SecretStr, *, system: str, packet: dict, schema: dict,
-               max_tokens: int = 300, images: tuple[bytes, ...] = ()) -> tuple[dict, dict]:
+               max_tokens: int = 300, images: tuple[bytes, ...] = (), fast: bool = False) -> tuple[dict, dict]:
         """Return one schema-bound choice and its usage. No tools are offered."""
         started = perf_counter()
         payload = self._send("POST", "/chat/completions", key, {
-            **self._limits(max_tokens),
+            **self._limits(max_tokens), "model": self.fast if fast else self.model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": self._content(packet, images)},
@@ -151,10 +158,15 @@ class OpenRouter:
 
     def _limits(self, max_tokens: int) -> dict:
         """The model, its output limit and the privacy rules for each request."""
+        choice = picked(self.name)
+        if choice and choice.reasons:
+            return {"model": self.model, "max_tokens": max(max_tokens, REASONING_OUTPUT), "reasoning": {"effort": "low", "exclude": True},
+                    "provider": self._routing()}
         return {"model": self.model, "temperature": 0, "max_tokens": max_tokens, "provider": self._routing()}
 
     def _routing(self) -> dict:
-        return {"only": [self.provider], "allow_fallbacks": False, "require_parameters": True, "zdr": True, "data_collection": "deny"}
+        choice = picked(self.name)
+        return {"only": [choice.route if choice and choice.route else self.provider], "allow_fallbacks": False, "require_parameters": True, "zdr": True, "data_collection": "deny"}
 
     def _usage(self, payload: dict, started: float) -> dict:
         usage = payload.get("usage")

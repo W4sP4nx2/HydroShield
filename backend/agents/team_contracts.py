@@ -15,11 +15,11 @@ from .contracts import (
     Text, TriageHandoff, VisionHandoff, read)
 from .duty_contracts import CaseView, DutyNote, Findings
 from .guardrail import GuardrailCheck
-from .run_contracts import CasePlan, HumanChoice, StepFailure, Time
+from .run_contracts import CasePlan, HumanChoice, ResearchHandoff, StepFailure, Time
 
 EventKind = Literal["started", "evidence_checked", "ai_reviewed", "ai_skipped", "not_checked", "citation_dropped", "waiting_for_decision",
                     "decided", "handed_off", "acknowledged", "monitor_note", "refused", "case_acknowledged", "gap_flagged"]
-Member = Literal["plan", "evidence", "vision", "satellite", "brief", "triage", "challenger", "citations", "guardrail", "review", "person", "receiver",
+Member = Literal["plan", "evidence", "vision", "satellite", "brief", "research", "triage", "challenger", "citations", "guardrail", "review", "person", "receiver",
                  "monitor"]
 Chip = Literal["HOLD", "NO_HOLD", "AI_REVIEWED", "RULES_ONLY", "NOT_CHECKED", "CLAIM_DROPPED", "WAITING", "APPROVED", "REJECTED", "HANDED_OFF",
                "ACKNOWLEDGED", "LATE", "SEEN", "GAP"]
@@ -82,20 +82,20 @@ class MonitorNote(Contract):
 
 
 MESSAGES: dict[str, type[BaseModel]] = {model.__name__: model for model in (
-    CasePlan, EvidenceHandoff, VisionHandoff, TriageHandoff, ConcernNote, CitationCheck, GuardrailCheck, ReviewResult, HumanChoice, HandoffRecord, CardSeen,
+    CasePlan, EvidenceHandoff, VisionHandoff, ResearchHandoff, TriageHandoff, ConcernNote, CitationCheck, GuardrailCheck, ReviewResult, HumanChoice, HandoffRecord, CardSeen,
     StepFailure, Refusal, MonitorNote, DutyNote)}
-MessageKind = Literal["CasePlan", "EvidenceHandoff", "VisionHandoff", "TriageHandoff", "ConcernNote", "CitationCheck", "GuardrailCheck", "ReviewResult",
+MessageKind = Literal["CasePlan", "EvidenceHandoff", "VisionHandoff", "ResearchHandoff", "TriageHandoff", "ConcernNote", "CitationCheck", "GuardrailCheck", "ReviewResult",
                       "HumanChoice", "HandoffRecord", "CardSeen", "StepFailure", "Refusal", "MonitorNote", "DutyNote"]
 
 
 TITLES: dict[str, str] = {
-    "plan": "Orchestrator", "evidence": "Evidence", "vision": "Camera", "satellite": "Satellite", "brief": "Brief", "triage": "Triage",
+    "plan": "Orchestrator", "evidence": "Evidence", "vision": "Camera", "satellite": "Satellite", "brief": "Brief", "research": "Research team", "triage": "Triage",
     "challenger": "Challenger", "citations": "Citation check", "guardrail": "Guardrail", "review": "Review coordinator", "person": "Person", "receiver": "Receiving team",
     "monitor": "Handover monitor"}
 # Who may speak to whom. The steps of the graph come first, then the people. A test compares this with real runs.
 EDGES: dict[str, tuple[str, ...]] = {
     "plan": ("evidence", "vision", "satellite"), "evidence": ("brief",), "vision": ("brief",), "satellite": ("brief",),
-    "brief": ("triage", "guardrail"), "triage": ("challenger", "citations", "guardrail"), "challenger": ("citations",), "citations": ("guardrail",),
+    "brief": ("research", "triage", "guardrail"), "research": ("triage",), "triage": ("challenger", "citations", "guardrail"), "challenger": ("citations",), "citations": ("guardrail",),
     "guardrail": ("review",),
     "review": ("person",), "person": ("review", "receiver"), "receiver": ("monitor",), "monitor": ("person",)}
 # Runs from before the guardrail step went straight to the review. Their conversations must still open.
@@ -105,7 +105,7 @@ Settles = Literal["RULES", "AI", "PERSON"]
 # The job on the support desk, the pattern it stands for, and who settles the step. AI only ever suggests.
 DUTIES: dict[str, tuple[str, Pattern, Settles]] = {
     "plan": ("Dispatcher", "HANDOFF", "RULES"), "evidence": ("Intake reader", "SPECIALIST", "RULES"), "vision": ("Camera reader", "SPECIALIST", "RULES"),
-    "satellite": ("Satellite reader", "SPECIALIST", "RULES"), "triage": ("Desk analyst", "SPECIALIST", "AI"), "brief": ("Fact clerk", "HANDOFF", "RULES"),
+    "satellite": ("Satellite reader", "SPECIALIST", "RULES"), "research": ("Librarians", "SPECIALIST", "AI"), "triage": ("Desk analyst", "SPECIALIST", "AI"), "brief": ("Fact clerk", "HANDOFF", "RULES"),
     "review": ("Case summary", "HANDOFF", "RULES"), "challenger": ("Second opinion", "CRITIC", "AI"), "citations": ("Quality check", "CRITIC", "RULES"),
     "monitor": ("Handover watch", "CRITIC", "RULES"), "guardrail": ("Limit check", "GUARDRAIL", "RULES"),
     "person": ("Operator and supervisor", "PERSON", "PERSON"), "receiver": ("Follow-up", "PERSON", "PERSON")}
@@ -113,6 +113,7 @@ DUTIES: dict[str, tuple[str, Pattern, Settles]] = {
 ASKS: dict[str, tuple[str, str | None]] = {
     "evidence": ("Apply the fixed rule to the readings.", "EvidenceHandoff"), "vision": ("Say whether the camera model may be used.", "VisionHandoff"),
     "satellite": ("Compare the two water maps of this scene.", "EvidenceHandoff"), "brief": ("Join the results into one set of facts.", "EvidenceHandoff"),
+    "research": ("Find the rules and sections this case needs.", "ResearchHandoff"),
     "triage": ("Propose one permitted step and cite facts.", "TriageHandoff"), "challenger": ("Look for a reason to hold this step.", "ConcernNote"),
     "citations": ("Check each claim against its sources.", "CitationCheck"), "guardrail": ("Repeat the limits before a person sees the case.", "GuardrailCheck"),
     "review": ("Put the result together for a person.", "ReviewResult"),

@@ -25,7 +25,7 @@ from backend.agents.store import open_store, owner  # noqa: E402
 from hydroshield.roles import ROLES, Permission, RoleId  # noqa: E402
 from hydroshield.sessions import ACCESS, MemoryKeys, Sessions, Signer  # noqa: E402
 from tests.test_agents import acting, make, review  # noqa: E402, F401
-from tests.agent_mocks import openrouter_tools  # noqa: E402
+from tests.agent_mocks import openrouter_json, openrouter_tools  # noqa: E402
 
 httpx = pytest.importorskip("httpx")
 CASES = {"INTAKE-01": False, "INTAKE-02": True, "FLOOD-01": True, "WATER-01": True, "SAT-01": True, "SAT-02": True}  # Case: on hold.
@@ -46,7 +46,8 @@ def answer(request):
             action = re.search(r'"(?:enum|const)": ?\[?"([A-Z_]+)"', json.dumps(tool["parameters"]["properties"]["action"]) + json.dumps(tool["parameters"].get("$defs", {})))
             return {"action": action[1], "cited_fact_ids": ["C1"], "question_scope": "ANSWERED_BY_EVIDENCE"}
         return httpx.Response(200, json=openrouter_tools(body, final))
-    return httpx.Response(500)
+    found = openrouter_json(body)
+    return httpx.Response(500) if found["choices"][0]["message"]["content"] == "null" else httpx.Response(200, json=found)
 
 
 def broken(request):

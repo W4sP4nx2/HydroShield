@@ -146,7 +146,7 @@ def clean_usage(usage: dict) -> dict:
 
 
 class AgentUsage(Usage):
-    agent: Literal["triage", "challenger"]
+    agent: Literal["research", "triage", "challenger"]
 
 
 class EvidenceHandoff(Contract):
@@ -486,6 +486,7 @@ class HydroQuestion(Contract):
     message: str = Field(min_length=1, max_length=300)
     history: list[HydroTurn] = Field(default_factory=list, max_length=6)
     language: Literal["en", "pt-BR", "th"] = "en"
+    model: str = Field(default="", max_length=80)  # One of backend/agents/models.py. Empty means the usual model.
 
 
 class HydroDraft(Contract):
@@ -506,6 +507,15 @@ class HydroUsage(Contract):
     model: str
     latency_ms: int = Field(ge=0)
     cached: bool = False
+    tokens: int | None = None
+
+
+class HydroStep(Contract):
+    """What one agent of the Hydro team did. Counts only."""
+
+    agent: Literal["rules", "cases", "operations", "background", "records", "gauges", "papers", "writer", "critic"]
+    searches: int = Field(ge=0, le=2)
+    kept: int = Field(ge=0, le=12)  # Sections kept, cited or checked.
 
 
 class HydroAnswer(Contract):
@@ -519,6 +529,7 @@ class HydroAnswer(Contract):
     sources: list[HydroSource]
     suggestions: list[str]
     usage: HydroUsage | None
+    team: list[HydroStep] = Field(default_factory=list, max_length=8)  # Empty when no AI answered.
 
     @model_validator(mode="after")
     def limits(self):

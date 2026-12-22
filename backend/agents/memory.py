@@ -71,6 +71,12 @@ class CaseMemory:
         kept, use = _page("archival", [(item["heading"] + item["text"], item) for item in items])
         return {f"K{number}": item for number, item in enumerate(kept, 1)}, use
 
+    def keep(self, found: list[dict]) -> tuple[dict[str, dict], dict]:
+        """Give the sections that the research team chose an ID each, inside the budget of this tier."""
+        items = [checked(Passage, item) for item in found]
+        kept, use = _page("archival", [(item["heading"] + item["text"], item) for item in items])
+        return {f"K{number}": item for number, item in enumerate(kept, 1)}, use
+
     def background(self, query: dict) -> list[dict]:
         """Search the UN background pages, for context only."""
         query = {"limit": 1, **checked(ArchiveQuery, query)}

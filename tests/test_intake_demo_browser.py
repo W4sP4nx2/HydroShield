@@ -129,7 +129,7 @@ def test_compact_workspace_keeps_sections_and_readiness_in_sync(intake_url, widt
                 })
 
             page.route("**/demo/research/savages-crossing", serve_public_gauge)
-            assert page.goto(intake_url).status == 200
+            assert page.goto(intake_url + "/#indicators").status == 200
             navigation = page.get_by_role("navigation", name="Workspace", exact=True)
             indicators = navigation.get_by_role("group", name="Indicators sections")
             settings = navigation.get_by_role("group", name="Technical settings sections")
@@ -531,7 +531,7 @@ def test_dashboard_duplicate_review_restores_and_exports_bound_decision(intake_u
         browser = playwright.chromium.launch(executable_path=chromium, headless=True)
         try:
             page = browser.new_page(accept_downloads=True)
-            assert page.goto(intake_url).status == 200
+            assert page.goto(intake_url + "/#indicators").status == 200
             page.get_by_role("button", name="Technical settings", exact=True).click()
             page.get_by_role("button", name="Duplicate review", exact=True).click()
             sync.expect(page.get_by_role("heading", name="Duplicate review")).to_be_visible()

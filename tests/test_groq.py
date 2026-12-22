@@ -63,6 +63,18 @@ def test_a_short_limit_is_waited_out_once(make, monkeypatch):  # noqa: F811
     assert review(make(httpx.MockTransport(handle), key=GROQ_KEY), "INTAKE-01")["mode"] == "AI_ASSISTED" and waits == [3]
 
 
+def test_a_malformed_answer_is_asked_for_once_more(make):  # noqa: F811
+    asked, good = [], provider()
+
+    def handle(request):
+        if request.method == "POST":
+            asked.append(json.loads(request.content)["temperature"])
+            if len(asked) == 1:
+                return httpx.Response(400, json={"error": {"code": "tool_use_failed"}})
+        return good.handle_request(request)
+    assert review(make(httpx.MockTransport(handle), key=GROQ_KEY), "INTAKE-01")["mode"] == "AI_ASSISTED" and asked[:2] == [0, 0.3]
+
+
 def test_groq_says_why_it_cannot_check_an_image(make):  # noqa: F811
     reply = make(provider(), key=GROQ_KEY).post("/api/image-check", json={"scene_id": "SAT-01"})
     assert reply.status_code != 200 and "cannot read images" in reply.json["error"]

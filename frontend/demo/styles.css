@@ -1594,6 +1594,22 @@ figure.map-panel {
   font-size: 11px;
 }
 
+.hydro-team {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hydro-team ol {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.hydro-team li {
+  padding: 1px 0;
+  border: 0;
+}
+
 .hydro-link {
   padding: 0;
   border: 0;
@@ -2948,6 +2964,8 @@ details.panel.fold:not([open]) {
 .analytes dt, #scene-pair figcaption { color: var(--muted); font-size: 13px; }
 .analytes dd { margin: 3px 0; font-weight: 600; }
 #water-residual { color: var(--accent); }
+#water-residual.below-limit { color: var(--amber); }
+.analytes #water-residual-source { font-size: 12px; font-weight: 400; }
 #scene-pair { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 12px 0 6px; }
 #scene-pair figure { margin: 0; }
 #scene-pair img { display: block; width: 100%; max-height: 270px; object-fit: contain; border-radius: 6px; background: var(--panel-deep); }
@@ -3303,3 +3321,88 @@ details.panel.fold:not([open]) {
 .reg-public #reg-values b { font-size:19px; padding:4px 0; }
 #regional-board.reg-public #reg-replay { margin:9px 0 15px; color:var(--accent); }
 .reg-public .reg-inspector { gap:3px; }
+
+/* The chat box: one field, one row of small tools. */
+.hydro-composer {
+  position: relative;
+  flex: none;
+  margin: 0 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.hydro-composer:focus-within { border-color: var(--accent); }
+.hydro-composer textarea {
+  display: block; width: 100%; min-height: 44px; max-height: 160px; padding: 12px 14px 4px;
+  border: 0; outline: 0; resize: none; field-sizing: content; background: none; color: var(--text); font: inherit; font-size: 14px;
+}
+.hydro-composer textarea::placeholder { color: var(--muted); }
+.hydro-tools { display: flex; align-items: center; gap: 2px; padding: 0 48px 7px 7px; }
+.hydro-tools button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 7px;
+  border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 12px;
+}
+.hydro-tools button:hover, .hydro-tools button[aria-expanded="true"] { background: #1a2c40; color: var(--text); }
+#hydro-model { margin-left: auto; min-width: 0; }
+#hydro-model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hydro-send {
+  position: absolute; right: 8px; bottom: 7px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 8px; background: var(--accent); color: var(--page);
+}
+.hydro-composer:has(textarea:placeholder-shown) .hydro-send { background: none; color: var(--muted); }
+.hydro-pop {
+  position: absolute; right: 7px; bottom: 46px; z-index: 5; width: min(270px, calc(100% - 14px)); max-height: 300px; overflow-y: auto; padding: 6px;
+  border: 1px solid var(--border); border-radius: 12px; background: #14253a; box-shadow: 0 12px 32px #0009; font-size: 13px;
+}
+.hydro-pop p { margin: 0; padding: 4px 8px; }
+.hydro-pop .hydro-pop-title { display: flex; justify-content: space-between; padding-top: 7px; color: var(--muted); font-size: 11px; }
+.hydro-pop button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 34px; padding: 5px 8px;
+  border: 0; border-radius: 7px; background: none; color: var(--text); text-align: left;
+}
+.hydro-pop button small { color: var(--muted); font-size: 11px; }
+.hydro-pop button:hover { background: #20344b; }
+.hydro-pop button[aria-pressed="true"] { color: var(--accent); }
+
+#hydro-context-info { right: auto; left: 7px; }
+
+/* Get started: the same chat, docked in the page. */
+.hydro-panel.docked .hydro-pop { top: calc(100% - 4px); bottom: auto; max-height: 340px; }
+#start { max-width: 1120px; margin-inline: auto; padding-top: clamp(12px, 6vh, 64px); }
+#start h1 {
+  margin: 0 0 28px; outline: 0; text-align: center; font-size: clamp(25px, 3vw, 34px); font-weight: 500; line-height: 1.2; letter-spacing: -.02em;
+  background: linear-gradient(90deg, #fff 35%, var(--accent)); background-clip: text; -webkit-background-clip: text; color: transparent;
+}
+#start-chat {
+  padding: 18px 0 6px;
+  background: radial-gradient(#29394b 1px, transparent 1.2px) center / 14px 14px;
+  position: relative;
+}
+#start-chat::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at center, transparent, var(--page)); }
+.hydro-panel.docked { position: relative; inset: auto; z-index: 2; width: min(700px, 100%); height: auto; margin-inline: auto; border: 0; background: none; }
+.hydro-panel.docked .hydro-head:not(:has(#support-engine)), .hydro-panel.docked #hydro-close { display: none; }
+.hydro-panel.docked .hydro-log { flex: none; max-height: 48vh; padding: 0; background: var(--page); }
+.hydro-panel.docked .hydro-log:empty { display: none; }
+.hydro-panel.docked .hydro-composer { margin: 0 0 10px; outline: 1px solid #1a2c40; outline-offset: 4px; }
+.hydro-panel.docked .hydro-composer textarea { min-height: 66px; padding: 15px 16px 6px; font-size: 15px; }
+.hydro-panel.docked .hydro-form { padding-inline: 0; }
+.hydro-panel.docked > .hydro-note { padding: 4px 0 6px; text-align: center; }
+#start-questions { margin: 12px 0 40px; }
+#start-questions .hydro-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
+#start-questions button, .hydro-starters button { border-radius: 8px; background: var(--panel); color: var(--text); }
+#start-questions button:hover, .hydro-starters button:hover { border-color: var(--accent); }
+#start h2 { margin: 0 0 14px; font-size: 18px; }
+.start-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.start-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; text-align: left;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--panel); color: var(--muted); font-size: 13px;
+}
+.start-card:hover { border-color: var(--accent); }
+.start-card svg { color: var(--accent); }
+.start-card strong { color: var(--text); font-size: 16px; }
+.start-eyebrow { margin-top: 6px; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+@media (max-width: 760px) {
+  .start-cards { grid-template-columns: 1fr; }
+  #start { padding-top: 0; }
+  #start h1 { margin-bottom: 14px; }
+}

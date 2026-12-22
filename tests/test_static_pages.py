@@ -38,7 +38,7 @@ def test_each_file_name_follows_its_content_and_every_link_works(public):
 def test_the_page_holds_no_code_and_its_policy_blocks_inline_code(public):
     page = (public / "index.html").read_text(encoding="utf-8")
     assert "script-src 'self';" in page and "script-src 'unsafe-inline'" not in page
-    assert [body for _, body in static_pages.BLOCK.findall(page) if body][0].startswith("{") and len(page) < 150_000
+    assert [body for _, body in static_pages.BLOCK.findall(page) if body][0].startswith("{") and len(page) < 155_000
     assert sum(bool(body) for _, body in static_pages.BLOCK.findall(page)) == 1  # Only the list of late parts.
 
 

@@ -51,7 +51,7 @@
     const hydro=byId('hydro-bubble');
     const dock=()=>{
       if (small.matches && !overview.hidden) title.after(hydro);
-      else if (hydro.parentElement===intro) byId('hydro-panel').before(hydro);
+      else if (hydro.parentElement===intro) document.body.append(hydro);
     };
     small.addEventListener('change',dock);
     new MutationObserver(dock).observe(overview,{attributes:true,attributeFilter:['hidden']});

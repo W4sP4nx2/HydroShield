@@ -109,6 +109,20 @@ def ask(boss: Visitor, language: str) -> dict:
             "cost_usd": usage.get("cost_usd"), "answer": reply["answer"][:600]}
 
 
+def try_models(boss: Visitor, name: str) -> Iterator[dict]:
+    """Ask Hydro the same question with each model that this key can use. The answer has to come from the model that was picked."""
+    offered = boss.call("hydro/status", method="GET")[1].get("models", [])
+    for model in (item for item in offered if item["provider"] == NAMES[name]):
+        status, reply = boss.call("hydro/chat", {"message": QUESTIONS["en"], "language": "en", "model": model["id"]})
+        usage = reply.get("usage") or {}
+        answered_by = usage.get("model")
+        yield {"model": model["id"], "mode": reply.get("mode", "ERROR"), "notice": reply.get("notice") or reply.get("error"), "answered_by": answered_by,
+               "same_model": bool(answered_by) and answered_by.startswith(model["id"]), "sources": len(reply.get("sources", [])), "context": model["context"],
+               "tokens": usage.get("tokens"), "latency_ms": usage.get("latency_ms"), "cached": usage.get("cached"), "answer": str(reply.get("answer"))[:600],
+               "ok": status == 200 and reply["mode"] == "AI_ASSISTED" and bool(answered_by) and answered_by.startswith(model["id"]) and bool(usage.get("tokens"))}
+        sleep(PAUSE.get(name, 0))
+
+
 def look(boss: Visitor, scene: str) -> dict:
     """Ask the AI what the public satellite image shows. The answer may never change the case."""
     status, reply = boss.call("image-check", {"scene_id": scene})
@@ -124,11 +138,14 @@ def say(name: str, title: str, row: dict) -> None:
 
 
 def run_provider(name: str, key: str, steps: list[str]) -> dict:
-    boss, report = Visitor("supervisor"), {"provider": NAMES[name], "cases": [], "images": [], "hydro": [], "stopped": None}
+    boss, report = Visitor("supervisor"), {"provider": NAMES[name], "cases": [], "images": [], "hydro": [], "models": [], "stopped": None}
     status, reply = boss.call("key", {"key": key})
     if status != 200:
         return {**report, "stopped": str(reply.get("error") or reply.get("detail"))[:200]}
     try:
+        for row in try_models(boss, name):
+            report["models"].append(row)
+            say(name, row["model"].split("/")[-1], row)
         for step in steps:
             sleep(PAUSE.get(name, 0))
             if step in QUESTIONS:
@@ -265,11 +282,22 @@ def write() -> None:
     DOC.write_text(f"{text.split(START)[0]}{START}\n" + "\n".join(lines).strip() + f"\n{END}{text.split(END)[1]}", encoding="utf-8")
 
 
+def follow(key: str) -> None:
+    """The written walkthrough, on its own fresh copy. The report holds no key."""
+    import walkthrough_test
+
+    print("\nNow the walkthrough, step by step.\n")
+    rows = walkthrough_test.run(key)
+    text = json.dumps({"finished_at_utc": datetime.now(timezone.utc).isoformat(), "steps": rows}, indent=2)
+    (REPORT.parent / "walkthrough.json").write_text(KEY.sub("[key removed]", text) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--provider", choices=tuple(KEYS))
     parser.add_argument("--missing", action="store_true", help="run only what this provider has not answered yet")
     parser.add_argument("--write", action="store_true", help="update the document from the saved results")
+    parser.add_argument("--walkthrough", action="store_true", help="then follow docs/WALKTHROUGH.md with the same key")
     options = parser.parse_args()
     if options.write:
         write()
@@ -292,11 +320,13 @@ def main() -> None:
         except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as error:
             new = {"started_at_utc": started, "provider": NAMES[name], "cases": [], "images": [], "hydro": [], "stopped": type(error).__name__}
             print(f"LOOK  {NAMES[name]}  {new['stopped']}")
-        if not any(new.get(part) for part in ("cases", "images", "hydro")):
+        if not any(new.get(part) for part in ("cases", "images", "hydro", "models")):
             sys.exit(f"Nothing was tested and nothing was saved. {KEY.sub('[key removed]', str(new['stopped']))}")
         results = [item for item in before if item["provider"] != NAMES[name]] + [joined(earlier, new)]
         REPORT.parent.mkdir(exist_ok=True)
         REPORT.write_text(KEY.sub("[key removed]", json.dumps({"providers": results}, indent=1, ensure_ascii=False)))
+        if options.walkthrough:
+            follow(key)
         print(f"\nDone. Results are in runs/{REPORT.name}, without the key. You can close this window.")
 
 

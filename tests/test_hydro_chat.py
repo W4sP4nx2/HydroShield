@@ -12,6 +12,8 @@ from backend.agents.app import create_app  # noqa: E402
 from backend.agents.hydro_chat import BACKGROUND, LABEL  # noqa: E402
 from backend.agents.knowledge import INDEX, Knowledge, KnowledgeUnavailable  # noqa: E402
 
+from tests.agent_mocks import openrouter_json  # noqa: E402
+
 KEY = "sk-or-v1-" + "a" * 32
 BUILDER = runpy.run_path(str(Path(__file__).parents[1] / "scripts/build_hydro_index.py"))
 
@@ -22,9 +24,10 @@ def client(tmp_path, monkeypatch, answer=None, seen=None):
     def provider(request):
         if request.url.path.endswith("/key"):
             return httpx.Response(200, json={})
+        body = json.loads(request.content)
         if seen is not None:
-            seen.append(json.loads(request.content))
-        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]})
+            seen.append(body)
+        return httpx.Response(200, json=openrouter_json(body, answer))
 
     browser = create_app(transport=httpx.MockTransport(provider), state_dir=tmp_path).test_client()
     if answer:
@@ -246,4 +249,4 @@ def test_the_model_is_told_that_background_is_not_about_a_site(tmp_path, monkeyp
     seen = []
     browser = client(tmp_path, monkeypatch, {"answer": "The UN WWDR 2006 report says water governance is shared.", "citations": [1], "scope": "ANSWERED"}, seen)
     reply = chat(browser, "What is water governance?").json
-    assert reply["mode"] == "AI_ASSISTED" and reply["label"] in BACKGROUND.values() and "never apply them to a site" in json.dumps(seen[0])
+    assert reply["mode"] == "AI_ASSISTED" and reply["label"] in BACKGROUND.values() and any("never apply them to a site" in json.dumps(body) for body in seen)
